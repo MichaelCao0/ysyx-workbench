@@ -7,6 +7,7 @@
 
 #include "verilated.h"
 #include "Vnpc.h"
+#include "npc_emu.h"
 
 static constexpr uint32_t kPmemBase = 0x80000000u;
 static constexpr uint32_t kPmemSize = 128u * 1024u * 1024u;
@@ -22,6 +23,7 @@ static bool g_ebreak = false;
 static std::mt19937 g_rng(0x12345678u);
 static uint64_t g_status_cycle = ~0ull;
 static uint32_t g_status_value = 0;
+static NpcEmu g_ref;
 
 static uint32_t read_word(const uint32_t off) {
   return static_cast<uint32_t>(pmem[off]) |
@@ -101,15 +103,18 @@ static bool load_image(const char* const path) {
 int main(int argc, char** argv) {
   const char* image = nullptr;
   uint64_t max_cycles = kDefaultMaxCycles;
+  bool difftest = false;
   for (int i = 1; i < argc; ++i) {
     if (std::strcmp(argv[i], "--max-cycles") == 0 && i + 1 < argc) {
       max_cycles = std::strtoull(argv[++i], nullptr, 0);
+    } else if (std::strcmp(argv[i], "--difftest") == 0) {
+      difftest = true;
     } else if (image == nullptr) {
       image = argv[i];
     }
   }
   if (image == nullptr) {
-    std::fprintf(stderr, "Usage: %s <image.bin> [--max-cycles N]\n", argv[0]);
+    std::fprintf(stderr, "Usage: %s <image.bin> [--max-cycles N] [--difftest]\n", argv[0]);
     return 2;
   }
 
@@ -127,13 +132,45 @@ int main(int argc, char** argv) {
   top->rst = 0;
   g_cycles = 0;
   g_ebreak = false;
+  g_status_cycle = ~0ull;
+
+  if (difftest) {
+    npc_emu_init(&g_ref);
+    std::memcpy(g_ref.mem, pmem.data(), kPmemSize);
+  }
 
   bool trapped = false;
   uint32_t trap_code = 0;
   uint32_t trap_pc = 0;
+  bool diff_failed = false;
   for (uint64_t i = 0; i < max_cycles; ++i) {
     g_ebreak = false;
     single_cycle(top);
+    if (difftest) {
+      npc_emu_step(&g_ref);
+      if (g_ref.last_was_load &&
+          (g_ref.last_load_addr - kPmemBase) >= kPmemSize) {
+        const uint32_t r = g_ref.last_load_rd;
+        g_ref.regs[r] = static_cast<uint32_t>(top->dbg_gprs[r]);
+      }
+      bool mismatch = (static_cast<uint32_t>(top->dbg_pc) != g_ref.pc);
+      for (int r = 0; r < 16; ++r) {
+        if (static_cast<uint32_t>(top->dbg_gprs[r]) != g_ref.regs[r]) mismatch = true;
+      }
+      if (mismatch) {
+        std::printf("DiffTest FAIL at cycle %llu: PC dut=0x%08x ref=0x%08x\n",
+                    static_cast<unsigned long long>(i + 1),
+                    static_cast<uint32_t>(top->dbg_pc), g_ref.pc);
+        for (int r = 0; r < 16; ++r) {
+          const uint32_t d = static_cast<uint32_t>(top->dbg_gprs[r]);
+          if (d != g_ref.regs[r]) {
+            std::printf("  x%d: dut=0x%08x ref=0x%08x\n", r, d, g_ref.regs[r]);
+          }
+        }
+        diff_failed = true;
+        break;
+      }
+    }
     if (g_ebreak) {
       trapped = true;
       trap_code = static_cast<uint32_t>(top->dbg_gprs[10]);
@@ -143,7 +180,9 @@ int main(int argc, char** argv) {
   }
 
   int status;
-  if (!trapped) {
+  if (diff_failed) {
+    status = 1;
+  } else if (!trapped) {
     std::printf("TIMEOUT after %llu cycles at pc=0x%08x\n",
                 static_cast<unsigned long long>(g_cycles), static_cast<uint32_t>(top->dbg_pc));
     status = 2;

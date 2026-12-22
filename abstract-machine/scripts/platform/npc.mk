@@ -26,6 +26,6 @@ image: image-dep
 	@$(OBJCOPY) -S --set-section-flags .bss=alloc,contents -O binary $(IMAGE).elf $(IMAGE).bin
 
 run: insert-arg
-	@$(NPC_HOME)/build/npc/Vnpc $(IMAGE).bin
+	@$(NPC_HOME)/build/npc/Vnpc $(IMAGE).bin $(NPC_ARGS)
 
 .PHONY: insert-arg

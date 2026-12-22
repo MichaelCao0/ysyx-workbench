@@ -19,7 +19,7 @@ else ifeq ($(TOP_MODULE),minirv)
 else ifeq ($(TOP_MODULE),npc)
   DEFAULT_BUILD_DIR := build/npc
   VSRC := vsrc/minirv.v vsrc/npc.v
-  CSRC := csrc/npc.cpp
+  CSRC := csrc/npc.cpp csrc/npc_emu.cpp
   NXDC_FILE := constr/npc.nxdc
 else
   DEFAULT_BUILD_DIR := build
