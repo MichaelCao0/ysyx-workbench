@@ -9,7 +9,7 @@ ifeq ($(TOP_MODULE),light)
 else ifeq ($(TOP_MODULE),scpu)
   DEFAULT_BUILD_DIR := build/scpu
   VSRC := vsrc/scpu.v
-  CSRC := csrc/scpu.cpp
+  CSRC := csrc/scpu.cpp csrc/semu.cpp
   NXDC_FILE := constr/scpu.nxdc
 else
   DEFAULT_BUILD_DIR := build
