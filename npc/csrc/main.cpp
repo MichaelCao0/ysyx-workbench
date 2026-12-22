@@ -1,15 +1,16 @@
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
+#include <nvboard.h>
 #include "verilated.h"
 #include "verilated_fst_c.h"
 #include "Vtop.h"
 
-int main(int argc, char** argv) {
-  VerilatedContext* const contextp = new VerilatedContext;
-  contextp->commandArgs(argc, argv);
-  contextp->traceEverOn(true);
+void nvboard_bind_all_pins(Vtop* top);
 
-  Vtop* const top = new Vtop{contextp};
+static int run_self_check(Vtop* const top, VerilatedContext* const contextp) {
+  contextp->traceEverOn(true);
   VerilatedFstC* const tfp = new VerilatedFstC;
   top->trace(tfp, 99);
   tfp->open("build/wave.fst");
@@ -33,10 +34,7 @@ int main(int argc, char** argv) {
   }
 
   tfp->close();
-  top->final();
   delete tfp;
-  delete top;
-  delete contextp;
 
   if (failures == 0) {
     std::printf("dual-switch: PASS (%d vectors)\n", kCycles);
@@ -44,4 +42,39 @@ int main(int argc, char** argv) {
   }
   std::printf("dual-switch: FAIL (%d/%d vectors)\n", failures, kCycles);
   return 1;
+}
+
+int main(int argc, char** argv) {
+  bool board_mode = false;
+  int max_updates = -1;
+  for (int i = 1; i < argc; ++i) {
+    if (std::strcmp(argv[i], "--board") == 0) {
+      board_mode = true;
+    } else if (std::strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
+      max_updates = std::atoi(argv[++i]);
+    }
+  }
+
+  VerilatedContext* const contextp = new VerilatedContext;
+  contextp->commandArgs(argc, argv);
+  Vtop* const top = new Vtop{contextp};
+
+  int status = 0;
+  if (board_mode) {
+    nvboard_bind_all_pins(top);
+    nvboard_init();
+    int updates = 0;
+    while (nvboard_update()) {
+      top->eval();
+      if (max_updates > 0 && ++updates >= max_updates) break;
+    }
+    nvboard_quit();
+  } else {
+    status = run_self_check(top, contextp);
+  }
+
+  top->final();
+  delete top;
+  delete contextp;
+  return status;
 }
