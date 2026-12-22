@@ -100,19 +100,20 @@ static RunResult run_case(Vminirv* const top, const char* name, const uint32_t* 
   }
 
   bool halted = false;
-  int step = 0;
-  for (; step < max_steps; ++step) {
+  int executed = 0;
+  while (executed < max_steps) {
     g_ebreak = false;
     single_cycle(top);
     minirv_emu_step(&ref);
-    if (!compare_state(top, ref, name, step + 1)) return {false, false, step + 1};
+    ++executed;
+    if (!compare_state(top, ref, name, executed)) return {false, false, executed};
     if (g_ebreak) {
       halted = true;
       break;
     }
   }
 
-  return {true, halted, step + 1};
+  return {true, halted, executed};
 }
 
 static int expect_reg(const Vminirv* top, int i, uint32_t expected) {
@@ -143,7 +144,7 @@ static const uint32_t kDocProgram[] = {
 
 // Exercise every minirv instruction, including negative addi, lui, lw/lbu/sw/sb and ebreak.
 static const uint32_t kOpsProgram[] = {
-    0xfff00093, 0x00500113, 0x002081b3, 0x12345237, 0x10000293,
+    0xfff00093, 0x07b00013, 0x00500113, 0x002081b3, 0x12345237, 0x10000293,
     0x0042a023, 0x0002a303, 0x0012c383, 0xabc00413, 0x008281a3,
     0x0002a483, 0x00100073,
 };
