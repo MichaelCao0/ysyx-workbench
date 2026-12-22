@@ -16,6 +16,11 @@ else ifeq ($(TOP_MODULE),minirv)
   VSRC := vsrc/minirv.v
   CSRC := csrc/minirv.cpp csrc/minirv_emu.cpp
   NXDC_FILE := constr/minirv.nxdc
+else ifeq ($(TOP_MODULE),npc)
+  DEFAULT_BUILD_DIR := build/npc
+  VSRC := vsrc/minirv.v vsrc/npc.v
+  CSRC := csrc/npc.cpp
+  NXDC_FILE := constr/npc.nxdc
 else
   DEFAULT_BUILD_DIR := build
   VSRC := vsrc/top.v
@@ -43,7 +48,7 @@ $(BIN): $(VSRC) $(CSRC) $(AUTO_BIND) $(NVBOARD_ARCHIVE)
 	  $(addprefix -CFLAGS , $(CXXFLAGS)) $(addprefix -LDFLAGS , $(LDFLAGS)) \
 	  --Mdir $(OBJ_DIR) --exe -o $(abspath $(BIN))
 
-.PHONY: all sim sim-board sim-board-test sim-light sim-light-board sim-light-board-test sim-scpu sim-scpu-board sim-scpu-board-test sim-minirv lint clean
+.PHONY: all sim sim-board sim-board-test sim-light sim-light-board sim-light-board-test sim-scpu sim-scpu-board sim-scpu-board-test sim-minirv build-npc lint clean
 
 all: sim
 
@@ -77,6 +82,9 @@ sim-scpu-board-test:
 
 sim-minirv:
 	$(MAKE) TOP_MODULE=minirv sim
+
+build-npc:
+	$(MAKE) TOP_MODULE=npc build/npc/Vnpc
 
 lint:
 	$(VERILATOR) --lint-only -Wall --top-module $(TOP_MODULE) $(VSRC)

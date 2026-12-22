@@ -1,6 +1,8 @@
 // E5: minirv RV32E-subset single-cycle core
 // Instructions: add, addi, lui, lw, lbu, sw, sb, jalr, ebreak
-module minirv (
+module minirv #(
+  parameter [31:0] RESET_PC = 32'h00000000
+) (
   input  clk,
   input  rst,
   output [31:0] dbg_pc,
@@ -81,7 +83,7 @@ module minirv (
 
   always @(posedge clk) begin
     if (rst) begin
-      pc <= 32'd0;
+      pc <= RESET_PC;
       for (i = 0; i < 16; i = i + 1) gpr[i] <= 32'd0;
     end else begin
       pc <= next_pc;
