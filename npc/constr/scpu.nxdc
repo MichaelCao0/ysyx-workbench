@@ -1,0 +1,5 @@
+top=scpu
+
+# E4 sCPU: 8 switches and LEDs 0..7
+sw (SW7, SW6, SW5, SW4, SW3, SW2, SW1, SW0)
+led (LD7, LD6, LD5, LD4, LD3, LD2, LD1, LD0)

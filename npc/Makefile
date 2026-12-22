@@ -6,6 +6,11 @@ ifeq ($(TOP_MODULE),light)
   VSRC := vsrc/light.v
   CSRC := csrc/light.cpp
   NXDC_FILE := constr/light.nxdc
+else ifeq ($(TOP_MODULE),scpu)
+  DEFAULT_BUILD_DIR := build/scpu
+  VSRC := vsrc/scpu.v
+  CSRC := csrc/scpu.cpp
+  NXDC_FILE := constr/scpu.nxdc
 else
   DEFAULT_BUILD_DIR := build
   VSRC := vsrc/top.v
@@ -33,7 +38,7 @@ $(BIN): $(VSRC) $(CSRC) $(AUTO_BIND) $(NVBOARD_ARCHIVE)
 	  $(addprefix -CFLAGS , $(CXXFLAGS)) $(addprefix -LDFLAGS , $(LDFLAGS)) \
 	  --Mdir $(OBJ_DIR) --exe -o $(abspath $(BIN))
 
-.PHONY: all sim sim-board sim-board-test sim-light sim-light-board sim-light-board-test lint clean
+.PHONY: all sim sim-board sim-board-test sim-light sim-light-board sim-light-board-test sim-scpu sim-scpu-board sim-scpu-board-test lint clean
 
 all: sim
 
@@ -55,6 +60,15 @@ sim-light-board:
 
 sim-light-board-test:
 	SDL_VIDEODRIVER=dummy $(MAKE) TOP_MODULE=light sim-board-test
+
+sim-scpu:
+	$(MAKE) TOP_MODULE=scpu sim
+
+sim-scpu-board:
+	$(MAKE) TOP_MODULE=scpu sim-board
+
+sim-scpu-board-test:
+	SDL_VIDEODRIVER=dummy $(MAKE) TOP_MODULE=scpu sim-board-test
 
 lint:
 	$(VERILATOR) --lint-only -Wall --top-module $(TOP_MODULE) $(VSRC)
