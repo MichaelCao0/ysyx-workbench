@@ -1,0 +1,6 @@
+top=top
+
+# E4 dual-switch: SW0=a, SW1=b, LD0=f (f = a ^ b)
+a SW0
+b SW1
+f LD0
