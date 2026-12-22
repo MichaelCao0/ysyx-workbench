@@ -1,11 +1,21 @@
 VERILATOR ?= verilator
 TOP_MODULE ?= top
-BUILD_DIR ?= build
+
+ifeq ($(TOP_MODULE),light)
+  DEFAULT_BUILD_DIR := build/light
+  VSRC := vsrc/light.v
+  CSRC := csrc/light.cpp
+  NXDC_FILE := constr/light.nxdc
+else
+  DEFAULT_BUILD_DIR := build
+  VSRC := vsrc/top.v
+  CSRC := csrc/main.cpp
+  NXDC_FILE := constr/top.nxdc
+endif
+
+BUILD_DIR ?= $(DEFAULT_BUILD_DIR)
 OBJ_DIR := $(BUILD_DIR)/obj_dir
 BIN := $(BUILD_DIR)/V$(TOP_MODULE)
-VSRC := $(wildcard vsrc/*.v)
-CSRC := $(wildcard csrc/*.cpp)
-
 VERILATOR_FLAGS := --cc --exe --build -j 0 -Wall --top-module $(TOP_MODULE) --trace-fst
 
 include $(NVBOARD_HOME)/scripts/nvboard.mk
@@ -13,7 +23,7 @@ include $(NVBOARD_HOME)/scripts/nvboard.mk
 CXXFLAGS += $(addprefix -I, $(INC_PATH))
 
 AUTO_BIND := $(BUILD_DIR)/auto_bind.cpp
-$(AUTO_BIND): constr/top.nxdc $(NVBOARD_HOME)/scripts/auto_pin_bind.py
+$(AUTO_BIND): $(NXDC_FILE) $(NVBOARD_HOME)/scripts/auto_pin_bind.py
 	mkdir -p $(BUILD_DIR)
 	python3 $(NVBOARD_HOME)/scripts/auto_pin_bind.py $< $@
 
@@ -23,7 +33,7 @@ $(BIN): $(VSRC) $(CSRC) $(AUTO_BIND) $(NVBOARD_ARCHIVE)
 	  $(addprefix -CFLAGS , $(CXXFLAGS)) $(addprefix -LDFLAGS , $(LDFLAGS)) \
 	  --Mdir $(OBJ_DIR) --exe -o $(abspath $(BIN))
 
-.PHONY: all sim sim-board sim-board-test lint clean
+.PHONY: all sim sim-board sim-board-test sim-light sim-light-board sim-light-board-test lint clean
 
 all: sim
 
@@ -36,6 +46,15 @@ sim-board: $(BIN)
 
 sim-board-test: $(BIN)
 	SDL_VIDEODRIVER=dummy ./$(BIN) --board --frames 30
+
+sim-light:
+	$(MAKE) TOP_MODULE=light sim
+
+sim-light-board:
+	$(MAKE) TOP_MODULE=light sim-board
+
+sim-light-board-test:
+	SDL_VIDEODRIVER=dummy $(MAKE) TOP_MODULE=light sim-board-test
 
 lint:
 	$(VERILATOR) --lint-only -Wall --top-module $(TOP_MODULE) $(VSRC)
