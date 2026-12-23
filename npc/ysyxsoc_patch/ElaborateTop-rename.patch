@@ -1,0 +1,11 @@
+--- /home/michaelcao/ysyx-workbench/ysyxSoC/ready-to-run/minirv/ElaborateTop.v.bak	2026-12-22 19:43:48.886650304 +0800
++++ /home/michaelcao/ysyx-workbench/ysyxSoC/ready-to-run/minirv/ElaborateTop.v	2026-12-22 19:43:49.026650298 +0800
+@@ -482,7 +482,7 @@
+     .io_in_0_rvalid      (_cmp_io_in_0_rvalid),
+     .io_in_0_rdata  (_cmp_io_in_0_rdata)
+   );
+-  ysyx_00000000 core0 (
++  ysyx_michaelcao core0 (
+     .clock            (clock),
+     .reset            (reset),
+     .io_ifu_addr      (_cpu_io_ifu_addr),
