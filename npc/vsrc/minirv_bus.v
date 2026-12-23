@@ -1,6 +1,7 @@
 // E7: minirv multi-cycle core with SimpleBus (valid/ready) instruction and data interfaces
 module minirv_bus #(
-  parameter [31:0] RESET_PC = 32'h00000000
+  parameter [31:0] RESET_PC = 32'h00000000,
+  parameter [31:0] MARCHID = 32'h6d696368
 ) (
   input clock,
   input reset,
@@ -34,6 +35,7 @@ module minirv_bus #(
   reg [2:0] state_r;
   reg retire_r;
   reg halted_r;
+  reg [63:0] mcycle_r;
   integer i;
 
   wire [6:0] opcode = inst_r[6:0];
@@ -57,6 +59,19 @@ module minirv_bus #(
   wire is_sb = (opcode == 7'b0100011) && (funct3 == 3'b000);
   wire is_jalr = (opcode == 7'b1100111) && (funct3 == 3'b000);
   wire is_ebreak = (inst_r == 32'h00100073);
+  wire is_csrrs = (opcode == 7'b1110011) && (funct3 == 3'b010);
+  wire [11:0] csr_addr = inst_r[31:20];
+  reg [31:0] csr_rdata;
+
+  always @(*) begin
+    case (csr_addr)
+      12'hF11: csr_rdata = 32'h79737978;  // mvendorid = ASCII "ysyx"
+      12'hF12: csr_rdata = MARCHID;       // marchid placeholder derived from user name
+      12'hB00: csr_rdata = mcycle_r[31:0];
+      12'hB80: csr_rdata = mcycle_r[63:32];
+      default: csr_rdata = 32'd0;
+    endcase
+  end
   wire is_load = is_lw || is_lbu;
   wire is_store = is_sw || is_sb;
   wire is_mem = is_load || is_store;
@@ -102,6 +117,9 @@ module minirv_bus #(
       wb_data = pc_r + 32'd4;
       next_pc = (rs1_val + imm_i) & 32'hfffffffe;
       regwrite = 1'b1;
+    end else if (is_csrrs) begin
+      wb_data = csr_rdata;
+      regwrite = 1'b1;
     end
   end
 
@@ -113,8 +131,10 @@ module minirv_bus #(
       state_r <= ST_IDLE;
       retire_r <= 1'b0;
       halted_r <= 1'b0;
+      mcycle_r <= 64'd0;
     end else begin
       retire_r <= 1'b0;
+      mcycle_r <= mcycle_r + 64'd1;
       case (state_r)
         ST_IDLE: state_r <= ST_WAIT_IFU;
         ST_WAIT_IFU: begin

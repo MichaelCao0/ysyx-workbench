@@ -3,10 +3,35 @@
 void __am_timer_init() {
 }
 
+#ifdef __PLATFORM_YSYXSOC
+static inline uint32_t __read_mcycle(void) {
+  uint32_t v;
+  asm volatile("csrr %0, mcycle" : "=r"(v));
+  return v;
+}
+
+static inline uint32_t __read_mcycleh(void) {
+  uint32_t v;
+  asm volatile("csrr %0, mcycleh" : "=r"(v));
+  return v;
+}
+#endif
+
 void __am_timer_uptime(AM_TIMER_UPTIME_T *uptime) {
+#ifdef __PLATFORM_YSYXSOC
+  uint32_t hi, lo, hi2;
+  do {
+    hi = __read_mcycleh();
+    lo = __read_mcycle();
+    hi2 = __read_mcycleh();
+  } while (hi != hi2);
+  // k=1: the 25MHz clock drives both the CPU and the SoC.
+  uptime->us = (((uint64_t)hi << 32) | lo) / 25;
+#else
   uint32_t lo = *(volatile uint32_t *)0x20000000;
   uint32_t hi = *(volatile uint32_t *)0x20000004;
   uptime->us = ((uint64_t)hi << 32) | lo;
+#endif
 }
 
 void __am_timer_rtc(AM_TIMER_RTC_T *rtc) {
