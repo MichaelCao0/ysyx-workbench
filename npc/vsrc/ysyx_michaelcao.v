@@ -15,6 +15,7 @@ module ysyx_michaelcao (
   input io_lsu_respValid,
   input [31:0] io_lsu_rdata
 );
+  /* verilator lint_off PINCONNECTEMPTY */
   minirv_bus #(.RESET_PC(32'h30000000)) cpu (
     .clock(clock), .reset(reset),
     .io_ifu_reqValid(io_ifu_reqValid), .io_ifu_addr(io_ifu_addr),
@@ -25,4 +26,5 @@ module ysyx_michaelcao (
     .io_lsu_respValid(io_lsu_respValid), .io_lsu_rdata(io_lsu_rdata),
     .dbg_pc(), .dbg_gprs(), .dbg_retire(), .dbg_halted(), .dbg_inst()
   );
+  /* verilator lint_on PINCONNECTEMPTY */
 endmodule
