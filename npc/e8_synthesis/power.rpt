@@ -1,0 +1,28 @@
+Design : ysyx_michaelcao
+Operating Conditions: ICS_N55_H7BL_tt_mos_TYP_1.2_25
+Analysis Effort : low
+Wire Load Model : ZeroWireload
+Global Operating Voltage = 1.2
+
+Dynamic Power Units = 1mW
+Leakage Power Units = 1nW
+
+Cell Internal Power  =  752.3408 uW
+Net Switching Power  =   24.3890 uW
+Total Dynamic Power  =  776.7297 uW
+Cell Leakage Power   =    2.0615 uW
+
+                 Internal         Switching           Leakage            Total
+Power Group      Power            Power               Power              Power   (   %    )  Attrs
+--------------------------------------------------------------------------------------------------
+io_pad             0.0000            0.0000            0.0000            0.0000  (   0.00%)
+memory             0.0000            0.0000            0.0000            0.0000  (   0.00%)
+black_box          0.0000            0.0000            0.0000            0.0000  (   0.00%)
+clock_network      0.0000            0.0000            0.0000            0.0000  (   0.00%)  i
+register           0.7339        9.6572e-03          239.6767            0.7438  (  95.51%)
+sequential         0.0000            0.0000            0.0000            0.0000  (   0.00%)
+combinational  1.8420e-02        1.4732e-02         1821.8559        3.4974e-02  (   4.49%)
+--------------------------------------------------------------------------------------------------
+Total              0.7523 mW     2.4389e-02 mW      2061.5326 nW         0.7788 mW
+
+i - Including register clock pin internal power
