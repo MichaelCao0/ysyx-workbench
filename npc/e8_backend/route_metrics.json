@@ -1,0 +1,622 @@
+{
+    "schema_version": 3,
+    "analysis_revision": "quality-gates-v4",
+    "tool": "ecc",
+    "step": "route",
+    "design": "npc",
+    "status": "success",
+    "metrics": [
+        {
+            "id": "core_area",
+            "display_name": "Core Area",
+            "value": 25856.6,
+            "unit": "um^2",
+            "category": "area_cost",
+            "direction": "lower_is_better",
+            "scope": "final_route",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "route_metrics",
+            "rating": {
+                "gate": false,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/route.db.json",
+                "selector": "/Design Layout/core_area"
+            }
+        },
+        {
+            "id": "core_utilization",
+            "display_name": "Core Utilization",
+            "value": 0.42,
+            "unit": "ratio",
+            "category": "area_cost",
+            "direction": "target_range",
+            "scope": "final_route",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "route_metrics",
+            "rating": {
+                "gate": false,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/route.db.json",
+                "selector": "/Design Layout/core_usage"
+            }
+        },
+        {
+            "id": "die_area",
+            "display_name": "Die Area",
+            "value": 27159,
+            "unit": "um^2",
+            "category": "area_cost",
+            "direction": "lower_is_better",
+            "scope": "final_route",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "route_metrics",
+            "rating": {
+                "gate": false,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/route.db.json",
+                "selector": "/Design Layout/die_area"
+            }
+        },
+        {
+            "id": "die_height",
+            "display_name": "Die Height",
+            "value": 165,
+            "unit": "um",
+            "category": "area_cost",
+            "direction": "trend_only",
+            "scope": "final_route",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "route_metrics",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/route.db.json",
+                "selector": "/Design Layout/die_bounding_height"
+            }
+        },
+        {
+            "id": "die_utilization",
+            "display_name": "Die Utilization",
+            "value": 0.4,
+            "unit": "ratio",
+            "category": "area_cost",
+            "direction": "target_range",
+            "scope": "final_route",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "route_metrics",
+            "rating": {
+                "gate": false,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/route.db.json",
+                "selector": "/Design Layout/die_usage"
+            }
+        },
+        {
+            "id": "die_width",
+            "display_name": "Die Width",
+            "value": 164.6,
+            "unit": "um",
+            "category": "area_cost",
+            "direction": "trend_only",
+            "scope": "final_route",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "route_metrics",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/route.db.json",
+                "selector": "/Design Layout/die_bounding_width"
+            }
+        },
+        {
+            "id": "instance_count",
+            "display_name": "Instance Count",
+            "value": 4463,
+            "unit": "count",
+            "category": "area_cost",
+            "direction": "trend_only",
+            "scope": "final_route",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "route_metrics",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/route.db.json",
+                "selector": "/Design Statis/num_instances"
+            }
+        },
+        {
+            "id": "io_pin_count",
+            "display_name": "IO Pin Count",
+            "value": 173,
+            "unit": "count",
+            "category": "routability_physical",
+            "direction": "trend_only",
+            "scope": "final_route",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "route_metrics",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/route.db.json",
+                "selector": "/Design Statis/num_iopins"
+            }
+        },
+        {
+            "id": "net_count",
+            "display_name": "Net Count",
+            "value": 3863,
+            "unit": "count",
+            "category": "routability_physical",
+            "direction": "trend_only",
+            "scope": "final_route",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "route_metrics",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/route.db.json",
+                "selector": "/Design Statis/num_nets"
+            }
+        },
+        {
+            "id": "peak_memory_mb",
+            "display_name": "Peak Memory",
+            "value": 0,
+            "unit": "MB",
+            "category": "runtime",
+            "direction": "lower_is_better",
+            "scope": "route_execution",
+            "corner": null,
+            "project_role": "trend",
+            "step_role": "secondary",
+            "analysis_group": "runtime",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/route.step.json",
+                "selector": "/run/peak_memory_mb"
+            }
+        },
+        {
+            "id": "route_dr_total_patch_count",
+            "display_name": "Route DR Patches",
+            "value": 2155,
+            "unit": "count",
+            "category": "routability_physical",
+            "direction": "lower_is_better",
+            "scope": "final_route",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "route_metrics",
+            "rating": {
+                "gate": false,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/route.step.json",
+                "selector": "/route/DR"
+            }
+        },
+        {
+            "id": "route_dr_total_via_count",
+            "display_name": "Route DR Via Count",
+            "value": 23885,
+            "unit": "count",
+            "category": "routability_physical",
+            "direction": "lower_is_better",
+            "scope": "final_route",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "route_metrics",
+            "rating": {
+                "gate": false,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/route.step.json",
+                "selector": "/route/DR"
+            }
+        },
+        {
+            "id": "route_dr_total_violation_count",
+            "display_name": "Route DR Violations",
+            "value": 0,
+            "unit": "count",
+            "category": "routability_physical",
+            "direction": "lower_is_better",
+            "scope": "final_route",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "route_metrics",
+            "rating": {
+                "gate": false,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/route.step.json",
+                "selector": "/route/DR"
+            }
+        },
+        {
+            "id": "route_dr_total_wirelength",
+            "display_name": "Route DR Wirelength",
+            "value": 118970.9189999905,
+            "unit": "um",
+            "category": "routability_physical",
+            "direction": "lower_is_better",
+            "scope": "final_route",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "route_metrics",
+            "rating": {
+                "gate": false,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/route.step.json",
+                "selector": "/route/DR"
+            }
+        },
+        {
+            "id": "route_la_total_demand",
+            "display_name": "Route LA Demand",
+            "value": 69682,
+            "unit": "count",
+            "category": "routability_physical",
+            "direction": "trend_only",
+            "scope": "final_route",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "route_metrics",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/route.step.json",
+                "selector": "/route/LA"
+            }
+        },
+        {
+            "id": "route_la_total_overflow",
+            "display_name": "Route LA Overflow",
+            "value": 2,
+            "unit": "count",
+            "category": "routability_physical",
+            "direction": "lower_is_better",
+            "scope": "final_route",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "route_metrics",
+            "rating": {
+                "gate": false,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/route.step.json",
+                "selector": "/route/LA"
+            }
+        },
+        {
+            "id": "route_via_count",
+            "display_name": "Route Via Count",
+            "value": 23885,
+            "unit": "count",
+            "category": "routability_physical",
+            "direction": "lower_is_better",
+            "scope": "final_route",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "route_metrics",
+            "rating": {
+                "gate": false,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/route.db.json",
+                "selector": "/Nets/num_via"
+            }
+        },
+        {
+            "id": "route_wirelength",
+            "display_name": "Route Wirelength",
+            "value": 118970.919,
+            "unit": "um",
+            "category": "routability_physical",
+            "direction": "lower_is_better",
+            "scope": "final_route",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "route_metrics",
+            "rating": {
+                "gate": false,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/route.db.json",
+                "selector": "/Nets/wire_len"
+            }
+        },
+        {
+            "id": "runtime_seconds",
+            "display_name": "Step Runtime",
+            "value": 24.379,
+            "unit": "s",
+            "category": "runtime",
+            "direction": "lower_is_better",
+            "scope": "route_execution",
+            "corner": null,
+            "project_role": "trend",
+            "step_role": "secondary",
+            "analysis_group": "runtime",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/route.step.json",
+                "selector": "/run/runtime_seconds"
+            }
+        }
+    ],
+    "details": [
+        {
+            "id": "route_layer_metrics",
+            "presentation": "layer_table",
+            "summary": {
+                "schema_version": 1,
+                "source_file": "feature/route.step.json",
+                "final_dr_iteration": 3,
+                "layers": [
+                    {
+                        "layer": "0",
+                        "layer_index": 0,
+                        "la": {
+                            "demand": 0,
+                            "overflow": 0,
+                            "wirelength": 0,
+                            "via_count": 0
+                        },
+                        "dr": {
+                            "wirelength": 0,
+                            "via_count": 0,
+                            "violation_count": 0,
+                            "patch_count": 0
+                        }
+                    },
+                    {
+                        "layer": "1",
+                        "layer_index": 1,
+                        "la": {
+                            "demand": 12559,
+                            "overflow": 1,
+                            "wirelength": 24336.39999999986,
+                            "via_count": 0
+                        },
+                        "dr": {
+                            "wirelength": 28354.175000001065,
+                            "via_count": 0,
+                            "violation_count": 0,
+                            "patch_count": 50
+                        }
+                    },
+                    {
+                        "layer": "2",
+                        "layer_index": 2,
+                        "la": {
+                            "demand": 14409,
+                            "overflow": 0,
+                            "wirelength": 29881.100000000588,
+                            "via_count": 15507
+                        },
+                        "dr": {
+                            "wirelength": 33038.42300000086,
+                            "via_count": 16492,
+                            "violation_count": 0,
+                            "patch_count": 1258
+                        }
+                    },
+                    {
+                        "layer": "3",
+                        "layer_index": 3,
+                        "la": {
+                            "demand": 22135,
+                            "overflow": 1,
+                            "wirelength": 31043.00000000005,
+                            "via_count": 4830
+                        },
+                        "dr": {
+                            "wirelength": 31131.670000000315,
+                            "via_count": 4855,
+                            "violation_count": 0,
+                            "patch_count": 844
+                        }
+                    },
+                    {
+                        "layer": "4",
+                        "layer_index": 4,
+                        "la": {
+                            "demand": 20579,
+                            "overflow": 0,
+                            "wirelength": 28816.099999999955,
+                            "via_count": 3197
+                        },
+                        "dr": {
+                            "wirelength": 26446.651000000318,
+                            "via_count": 2538,
+                            "violation_count": 0,
+                            "patch_count": 3
+                        }
+                    },
+                    {
+                        "layer": "5",
+                        "layer_index": 5,
+                        "la": {
+                            "demand": 0,
+                            "overflow": 0,
+                            "wirelength": 0,
+                            "via_count": 0
+                        },
+                        "dr": {
+                            "wirelength": 0,
+                            "via_count": 0,
+                            "violation_count": 0,
+                            "patch_count": 0
+                        }
+                    },
+                    {
+                        "layer": "6",
+                        "layer_index": 6,
+                        "la": {
+                            "demand": 0,
+                            "overflow": 0,
+                            "wirelength": 0,
+                            "via_count": 0
+                        },
+                        "dr": {
+                            "wirelength": 0,
+                            "via_count": 0,
+                            "violation_count": 0,
+                            "patch_count": 0
+                        }
+                    }
+                ]
+            },
+            "feature_source": {
+                "kind": "feature",
+                "path": "feature/route.step.json",
+                "selector": ""
+            }
+        }
+    ],
+    "sources": [
+        {
+            "kind": "feature",
+            "path": "feature/route.db.json"
+        },
+        {
+            "kind": "feature",
+            "path": "feature/route.step.json"
+        }
+    ],
+    "integrity": {
+        "status": "pass",
+        "invalid_metric_source_ids": [],
+        "invalid_detail_ids": []
+    },
+    "context": {
+        "timing_constraints": {
+            "sdc_sha256": "5d84aa9bb79fd0458d282e337af15bae4e9f40edac449e4bb68e2b549fa7a11e",
+            "sdc_size_bytes": 257,
+            "source": {
+                "kind": "feature",
+                "path": "feature/route.step.json",
+                "selector": "/constraints/sdc"
+            }
+        }
+    }
+}

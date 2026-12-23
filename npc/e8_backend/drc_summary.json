@@ -1,0 +1,54 @@
+{
+    "schema_version": 4,
+    "analysis_revision": "quality-gates-v4",
+    "tool": "ecc",
+    "step": "drc",
+    "design": "npc",
+    "analysis_status": "valid",
+    "quality_status": "pass",
+    "metric_count": 12,
+    "dimensions": {
+        "area_cost": {
+            "metric_count": 7
+        },
+        "clock_robustness_dfm": {
+            "metric_count": 1
+        },
+        "routability_physical": {
+            "metric_count": 2
+        },
+        "runtime": {
+            "metric_count": 2
+        }
+    },
+    "gates": [
+        {
+            "id": "qor.drc.clean",
+            "title": "Final DRC clean",
+            "state": "pass",
+            "blocking": true,
+            "metrics": [
+                {
+                    "id": "drc_count",
+                    "actual": 0,
+                    "operator": "==",
+                    "expected": 0,
+                    "source": {
+                        "kind": "feature",
+                        "path": "feature/drc.step.json",
+                        "selector": "/drc/number"
+                    }
+                }
+            ],
+            "evidence": [
+                {
+                    "kind": "feature",
+                    "path": "feature/drc.step.json",
+                    "selector": "/drc/number"
+                }
+            ]
+        }
+    ],
+    "missing_metrics": [],
+    "metrics_file": "qor_metrics.json"
+}

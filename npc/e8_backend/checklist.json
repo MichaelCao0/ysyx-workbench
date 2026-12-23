@@ -1,0 +1,542 @@
+{
+    "schema_version": 3,
+    "kind": "signoff_checklist",
+    "checker_revision": "signoff-v1",
+    "generated_at": "2026-12-23T08:48:26.758489Z",
+    "status": "blocked",
+    "summary": {
+        "passed": 17,
+        "blocked": 8,
+        "attention": 0,
+        "unavailable": 0
+    },
+    "checklist": [
+        {
+            "id": "artifact.synthesis.netlist",
+            "step": "Synthesis",
+            "category": "artifact",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Mapped synthesis netlist",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "output",
+                "path": "Synthesis_yosys/output/npc_Synthesis.v.gz"
+            },
+            "evidence": [
+                {
+                    "kind": "output",
+                    "path": "Synthesis_yosys/output/npc_Synthesis.v.gz"
+                }
+            ]
+        },
+        {
+            "id": "quality.drc.clean",
+            "step": "drc",
+            "category": "quality_gate",
+            "owner": "qor",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Final DRC clean",
+            "summary": "drc_count=0 (required == 0)",
+            "source": {
+                "kind": "qor_gate",
+                "path": "drc_ecc/analysis/qor_summary.json",
+                "gate_id": "qor.drc.clean"
+            },
+            "evidence": [
+                {
+                    "kind": "feature",
+                    "path": "drc_ecc/feature/drc.step.json",
+                    "selector": "/drc/number"
+                }
+            ]
+        },
+        {
+            "id": "quality.lvs.clean",
+            "step": "lvs",
+            "category": "quality_gate",
+            "owner": "qor",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Final LVS clean",
+            "summary": "lvs_count=0 (required == 0)",
+            "source": {
+                "kind": "qor_gate",
+                "path": "lvs_ecc/analysis/qor_summary.json",
+                "gate_id": "qor.lvs.clean"
+            },
+            "evidence": [
+                {
+                    "kind": "feature",
+                    "path": "lvs_ecc/feature/lvs.step.json",
+                    "selector": "/violations"
+                }
+            ]
+        },
+        {
+            "id": "artifact.lvs.def",
+            "step": "lvs",
+            "category": "artifact",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "LVS DEF",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "output",
+                "path": "lvs_ecc/output/npc_lvs.def.gz"
+            },
+            "evidence": [
+                {
+                    "kind": "output",
+                    "path": "lvs_ecc/output/npc_lvs.def.gz"
+                }
+            ]
+        },
+        {
+            "id": "artifact.lvs.verilog",
+            "step": "lvs",
+            "category": "artifact",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "LVS Verilog",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "output",
+                "path": "lvs_ecc/output/npc_lvs.v.gz"
+            },
+            "evidence": [
+                {
+                    "kind": "output",
+                    "path": "lvs_ecc/output/npc_lvs.v.gz"
+                }
+            ]
+        },
+        {
+            "id": "artifact.lvs.gds",
+            "step": "lvs",
+            "category": "artifact",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "LVS GDS",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "output",
+                "path": "lvs_ecc/output/npc_lvs.gds"
+            },
+            "evidence": [
+                {
+                    "kind": "output",
+                    "path": "lvs_ecc/output/npc_lvs.gds"
+                }
+            ]
+        },
+        {
+            "id": "artifact.lvs.report",
+            "step": "lvs",
+            "category": "artifact",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "LVS report",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "output",
+                "path": "lvs_ecc/report/lvs.rpt"
+            },
+            "evidence": [
+                {
+                    "kind": "output",
+                    "path": "lvs_ecc/report/lvs.rpt"
+                }
+            ]
+        },
+        {
+            "id": "artifact.lvs.json",
+            "step": "lvs",
+            "category": "artifact",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "LVS JSON",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "output",
+                "path": "lvs_ecc/feature/lvs.step.json"
+            },
+            "evidence": [
+                {
+                    "kind": "output",
+                    "path": "lvs_ecc/feature/lvs.step.json"
+                }
+            ]
+        },
+        {
+            "id": "quality.rcx.corner_coverage",
+            "step": "RCX",
+            "category": "quality_gate",
+            "owner": "qor",
+            "policy": "block",
+            "state": "unavailable",
+            "blocked": true,
+            "title": "qor.rcx.corner_coverage",
+            "summary": "Current QoR gate is unavailable; rerun analysis for this step.",
+            "source": {
+                "kind": "qor_gate",
+                "path": "RCX_ecc/analysis/qor_summary.json",
+                "gate_id": "qor.rcx.corner_coverage"
+            },
+            "evidence": []
+        },
+        {
+            "id": "quality.rcx.spef_parse_health",
+            "step": "RCX",
+            "category": "quality_gate",
+            "owner": "qor",
+            "policy": "block",
+            "state": "unavailable",
+            "blocked": true,
+            "title": "qor.rcx.spef_parse_health",
+            "summary": "Current QoR gate is unavailable; rerun analysis for this step.",
+            "source": {
+                "kind": "qor_gate",
+                "path": "RCX_ecc/analysis/qor_summary.json",
+                "gate_id": "qor.rcx.spef_parse_health"
+            },
+            "evidence": []
+        },
+        {
+            "id": "quality.sta.setup_closed",
+            "step": "sta",
+            "category": "quality_gate",
+            "owner": "qor",
+            "policy": "block",
+            "state": "unavailable",
+            "blocked": true,
+            "title": "qor.sta.setup_closed",
+            "summary": "Current QoR gate is unavailable; rerun analysis for this step.",
+            "source": {
+                "kind": "qor_gate",
+                "path": "sta_ecc/analysis/qor_summary.json",
+                "gate_id": "qor.sta.setup_closed"
+            },
+            "evidence": []
+        },
+        {
+            "id": "quality.sta.hold_closed",
+            "step": "sta",
+            "category": "quality_gate",
+            "owner": "qor",
+            "policy": "block",
+            "state": "unavailable",
+            "blocked": true,
+            "title": "qor.sta.hold_closed",
+            "summary": "Current QoR gate is unavailable; rerun analysis for this step.",
+            "source": {
+                "kind": "qor_gate",
+                "path": "sta_ecc/analysis/qor_summary.json",
+                "gate_id": "qor.sta.hold_closed"
+            },
+            "evidence": []
+        },
+        {
+            "id": "flow.route.completed",
+            "step": "route",
+            "category": "flow",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "route flow completed",
+            "summary": "Required flow stage completed successfully.",
+            "source": {
+                "kind": "flow",
+                "path": "home/flow.json",
+                "step": "route"
+            },
+            "evidence": [
+                {
+                    "kind": "flow",
+                    "path": "home/flow.json",
+                    "selector": "/steps/route"
+                }
+            ]
+        },
+        {
+            "id": "flow.drc.completed",
+            "step": "drc",
+            "category": "flow",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "drc flow completed",
+            "summary": "Required flow stage completed successfully.",
+            "source": {
+                "kind": "flow",
+                "path": "home/flow.json",
+                "step": "drc"
+            },
+            "evidence": [
+                {
+                    "kind": "flow",
+                    "path": "home/flow.json",
+                    "selector": "/steps/drc"
+                }
+            ]
+        },
+        {
+            "id": "flow.lvs.completed",
+            "step": "lvs",
+            "category": "flow",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "lvs flow completed",
+            "summary": "Required flow stage completed successfully.",
+            "source": {
+                "kind": "flow",
+                "path": "home/flow.json",
+                "step": "lvs"
+            },
+            "evidence": [
+                {
+                    "kind": "flow",
+                    "path": "home/flow.json",
+                    "selector": "/steps/lvs"
+                }
+            ]
+        },
+        {
+            "id": "flow.filler.completed",
+            "step": "filler",
+            "category": "flow",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "failed",
+            "blocked": true,
+            "title": "filler flow completed",
+            "summary": "Current flow state is Ongoing.",
+            "source": {
+                "kind": "flow",
+                "path": "home/flow.json",
+                "step": "filler"
+            },
+            "evidence": [
+                {
+                    "kind": "flow",
+                    "path": "home/flow.json",
+                    "selector": "/steps/filler"
+                }
+            ]
+        },
+        {
+            "id": "flow.rcx.completed",
+            "step": "RCX",
+            "category": "flow",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "failed",
+            "blocked": true,
+            "title": "RCX flow completed",
+            "summary": "Current flow state is missing.",
+            "source": {
+                "kind": "flow",
+                "path": "home/flow.json",
+                "step": "RCX"
+            },
+            "evidence": [
+                {
+                    "kind": "flow",
+                    "path": "home/flow.json",
+                    "selector": "/steps/RCX"
+                }
+            ]
+        },
+        {
+            "id": "flow.sta.completed",
+            "step": "sta",
+            "category": "flow",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "failed",
+            "blocked": true,
+            "title": "sta flow completed",
+            "summary": "Current flow state is missing.",
+            "source": {
+                "kind": "flow",
+                "path": "home/flow.json",
+                "step": "sta"
+            },
+            "evidence": [
+                {
+                    "kind": "flow",
+                    "path": "home/flow.json",
+                    "selector": "/steps/sta"
+                }
+            ]
+        },
+        {
+            "id": "flow.harden.completed",
+            "step": "Harden",
+            "category": "flow",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "failed",
+            "blocked": true,
+            "title": "Harden flow completed",
+            "summary": "Current flow state is missing.",
+            "source": {
+                "kind": "flow",
+                "path": "home/flow.json",
+                "step": "Harden"
+            },
+            "evidence": [
+                {
+                    "kind": "flow",
+                    "path": "home/flow.json",
+                    "selector": "/steps/Harden"
+                }
+            ]
+        },
+        {
+            "id": "provenance.initial.rtl",
+            "step": "workspace",
+            "category": "provenance",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Initial RTL",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "provenance",
+                "path": "origin/filelist.f"
+            },
+            "evidence": [
+                {
+                    "kind": "provenance",
+                    "path": "origin/filelist.f"
+                }
+            ]
+        },
+        {
+            "id": "provenance.initial.sdc",
+            "step": "workspace",
+            "category": "provenance",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Initial SDC",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "provenance",
+                "path": "origin/npc.sdc"
+            },
+            "evidence": [
+                {
+                    "kind": "provenance",
+                    "path": "origin/npc.sdc"
+                }
+            ]
+        },
+        {
+            "id": "configuration.flow",
+            "step": "workspace",
+            "category": "configuration",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Configuration flow",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "configuration",
+                "path": "config/flow_config.json"
+            },
+            "evidence": [
+                {
+                    "kind": "configuration",
+                    "path": "config/flow_config.json"
+                }
+            ]
+        },
+        {
+            "id": "configuration.db",
+            "step": "workspace",
+            "category": "configuration",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Configuration db",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "configuration",
+                "path": "config/db_default_config.json"
+            },
+            "evidence": [
+                {
+                    "kind": "configuration",
+                    "path": "config/db_default_config.json"
+                }
+            ]
+        },
+        {
+            "id": "configuration.rcx",
+            "step": "workspace",
+            "category": "configuration",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Configuration RCX",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "configuration",
+                "path": "config/rcx.json"
+            },
+            "evidence": [
+                {
+                    "kind": "configuration",
+                    "path": "config/rcx.json"
+                }
+            ]
+        },
+        {
+            "id": "configuration.sta",
+            "step": "workspace",
+            "category": "configuration",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Configuration sta",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "configuration",
+                "path": "config/sta.json"
+            },
+            "evidence": [
+                {
+                    "kind": "configuration",
+                    "path": "config/sta.json"
+                }
+            ]
+        }
+    ]
+}

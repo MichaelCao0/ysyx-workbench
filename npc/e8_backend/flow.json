@@ -1,0 +1,84 @@
+{
+    "steps": [
+        {
+            "name": "Synthesis",
+            "tool": "yosys",
+            "state": "Success",
+            "runtime": "0:0:34",
+            "peak memory (mb)": 1224.996,
+            "info": {}
+        },
+        {
+            "name": "Floorplan",
+            "tool": "ecc",
+            "state": "Success",
+            "runtime": "0:0:3",
+            "peak memory (mb)": 238.473,
+            "info": {}
+        },
+        {
+            "name": "fixFanout",
+            "tool": "ecc",
+            "state": "Success",
+            "runtime": "0:0:2",
+            "peak memory (mb)": 83.637,
+            "info": {}
+        },
+        {
+            "name": "place",
+            "tool": "dreamplace",
+            "state": "Success",
+            "runtime": "0:2:21",
+            "peak memory (mb)": 1601.648,
+            "info": {}
+        },
+        {
+            "name": "CTS",
+            "tool": "ecc",
+            "state": "Success",
+            "runtime": "0:0:46",
+            "peak memory (mb)": 1240.355,
+            "info": {}
+        },
+        {
+            "name": "legalization",
+            "tool": "dreamplace",
+            "state": "Success",
+            "runtime": "0:0:1",
+            "peak memory (mb)": 34.891,
+            "info": {}
+        },
+        {
+            "name": "route",
+            "tool": "ecc",
+            "state": "Success",
+            "runtime": "0:0:24",
+            "peak memory (mb)": 0.0,
+            "info": {}
+        },
+        {
+            "name": "drc",
+            "tool": "ecc",
+            "state": "Success",
+            "runtime": "0:0:5",
+            "peak memory (mb)": 307.504,
+            "info": {}
+        },
+        {
+            "name": "lvs",
+            "tool": "ecc",
+            "state": "Success",
+            "runtime": "0:0:3",
+            "peak memory (mb)": 97.738,
+            "info": {}
+        },
+        {
+            "name": "filler",
+            "tool": "ecc",
+            "state": "Success",
+            "runtime": "0:0:6",
+            "peak memory (mb)": 223.379,
+            "info": {}
+        }
+    ]
+}
