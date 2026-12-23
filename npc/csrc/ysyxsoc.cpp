@@ -6,6 +6,7 @@
 
 #include "verilated.h"
 #include "VSimTop.h"
+#include "VSimTop___024root.h"
 
 static constexpr uint32_t kFlashSize = 16u * 1024u * 1024u;
 static std::vector<uint8_t> g_flash(kFlashSize, 0);
@@ -75,16 +76,36 @@ int main(int argc, char** argv) {
   top->reset = 0;
 
   uint64_t cycles = 0;
+  bool halted = false;
+  auto* const rootp = top->rootp;
+  uint32_t halt_code = 0;
+  uint32_t halt_pc = 0;
   for (; cycles < max_cycles; ++cycles) {
     top->clock = 1; top->cpuClock = 1; top->eval();
     top->clock = 0; top->cpuClock = 0; top->eval();
+    const uint32_t state = rootp->SimTop__DOT__asic__DOT__soc__DOT__cpu__DOT__core0__DOT__cpu__DOT__state_r;
+    if (state == 4u) {
+      halted = true;
+      halt_code = rootp->SimTop__DOT__asic__DOT__soc__DOT__cpu__DOT__core0__DOT__cpu__DOT__gpr[10];
+      halt_pc = rootp->SimTop__DOT__asic__DOT__soc__DOT__cpu__DOT__core0__DOT__cpu__DOT__pc_r;
+      break;
+    }
     if (cycles != 0 && (cycles % 100000000ull) == 0) {
-      std::fprintf(stderr, "[soc] %llu cycles\n", static_cast<unsigned long long>(cycles));
+      std::fprintf(stderr, "[soc] %llu cycles pc=0x%08x state=%u\n", static_cast<unsigned long long>(cycles), static_cast<uint32_t>(rootp->SimTop__DOT__asic__DOT__soc__DOT__cpu__DOT__core0__DOT__cpu__DOT__pc_r), static_cast<uint32_t>(rootp->SimTop__DOT__asic__DOT__soc__DOT__cpu__DOT__core0__DOT__cpu__DOT__state_r));
     }
   }
 
-  std::fprintf(stderr, "[soc] finished %llu cycles (limit %llu)\n",
-               static_cast<unsigned long long>(cycles), static_cast<unsigned long long>(max_cycles));
+  if (halted) {
+    if (halt_code == 0) {
+      std::printf("HIT GOOD TRAP at pc = 0x%08x, cycles = %llu\n", halt_pc, static_cast<unsigned long long>(cycles));
+    } else {
+      std::printf("HIT BAD TRAP at pc = 0x%08x, a0 = %u, cycles = %llu\n", halt_pc, halt_code, static_cast<unsigned long long>(cycles));
+    }
+  } else {
+    std::fprintf(stderr, "[soc] finished %llu cycles (limit %llu), not halted, pc=0x%08x state=%u\n",
+                 static_cast<unsigned long long>(cycles), static_cast<unsigned long long>(max_cycles),
+                 static_cast<uint32_t>(rootp->SimTop__DOT__asic__DOT__soc__DOT__cpu__DOT__core0__DOT__cpu__DOT__pc_r), static_cast<uint32_t>(rootp->SimTop__DOT__asic__DOT__soc__DOT__cpu__DOT__core0__DOT__cpu__DOT__state_r));
+  }
   top->final();
   delete top;
   delete contextp;
