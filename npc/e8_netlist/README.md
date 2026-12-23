@@ -17,4 +17,10 @@ bash npc/e8_netlist/build_and_run.sh --max-cycles 1000
 NETLIST PASS marker=0x12345678 cycles=227 quiescent=1 ifu=9 lsu=1 writes=1 ... wdata=0x12345678 wmask=0xf
 ```
 
-说明：Verilator 对 PDK 模型给出若干 IMPLICIT 警告；编译使用 `-Wno-fatal`。尚未做 iverilog 门级仿真。
+`run_iverilog_netlist.sh` 用 iverilog 12 做四值门级仿真：
+
+```
+NETLIST 4STATE PASS marker=0x12345678
+```
+
+说明：Verilator 对 PDK 模型给出若干 IMPLICIT 警告；编译使用 `-Wno-fatal`。iverilog 对时序检查给出 warning，但功能仿真通过。
