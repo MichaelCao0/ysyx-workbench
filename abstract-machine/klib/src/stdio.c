@@ -1,6 +1,7 @@
 #include <am.h>
 #include <klib.h>
 #include <klib-macros.h>
+#include <limits.h>
 #include <stdarg.h>
 
 #if !defined(__ISA_NATIVE__) || defined(__NATIVE_USE_KLIB__)
@@ -21,14 +22,31 @@ static void out_ch(OutCtx *ctx, char c) {
   ctx->pos++;
 }
 
+static void out_pad(OutCtx *ctx, char c, int count) {
+  if (count <= 0) return;
+  if (ctx->to_console) {
+    for (int i = 0; i < count; i++) out_ch(ctx, c);
+    return;
+  }
+  size_t rem = (size_t)count;
+  if (ctx->buf != NULL && ctx->pos + 1 < ctx->cap) {
+    size_t avail = ctx->cap - 1 - ctx->pos;
+    size_t take = rem < avail ? rem : avail;
+    memset(ctx->buf + ctx->pos, c, take);
+    ctx->pos += take;
+    rem -= take;
+  }
+  ctx->pos += rem;
+}
+
 static void out_str_pad(OutCtx *ctx, const char *s, size_t len, int width, char pad, bool left) {
   int pad_len = (width > (int)len) ? (width - (int)len) : 0;
   if (!left) {
-    for (int i = 0; i < pad_len; i++) out_ch(ctx, pad);
+    out_pad(ctx, pad, pad_len);
   }
   for (size_t i = 0; i < len; i++) out_ch(ctx, s[i]);
   if (left) {
-    for (int i = 0; i < pad_len; i++) out_ch(ctx, ' ');
+    out_pad(ctx, ' ', pad_len);
   }
 }
 
@@ -40,10 +58,41 @@ static void out_uint(OutCtx *ctx, unsigned long long v, unsigned base, bool uppe
   int n = 0;
   if (v == 0) {
     if (prec != 0) tmp[n++] = '0';
+  } else if (base == 16) {
+    if (v <= 0xffffffffULL) {
+      uint32_t v32 = (uint32_t)v;
+      while (v32 > 0) {
+        tmp[n++] = digits[v32 & 0xfu];
+        v32 >>= 4;
+      }
+    } else {
+      while (v > 0) {
+        tmp[n++] = digits[v & 0xfu];
+        v >>= 4;
+      }
+    }
+  } else if (base == 8) {
+    if (v <= 0xffffffffULL) {
+      uint32_t v32 = (uint32_t)v;
+      while (v32 > 0) {
+        tmp[n++] = digits[v32 & 7u];
+        v32 >>= 3;
+      }
+    } else {
+      while (v > 0) {
+        tmp[n++] = digits[v & 7u];
+        v >>= 3;
+      }
+    }
   } else {
-    while (v > 0) {
-      tmp[n++] = digits[v % base];
-      v /= base;
+    while (v > 0xffffffffULL) {
+      tmp[n++] = digits[v % 10ULL];
+      v /= 10ULL;
+    }
+    uint32_t v32 = (uint32_t)v;
+    while (v32 > 0) {
+      tmp[n++] = digits[v32 % 10u];
+      v32 /= 10u;
     }
   }
   int zero_prec = (prec > n) ? (prec - n) : 0;
@@ -54,17 +103,17 @@ static void out_uint(OutCtx *ctx, unsigned long long v, unsigned base, bool uppe
 
   if (prec >= 0) pad = ' ';
   if (!left && pad == ' ') {
-    for (int i = 0; i < pad_len; i++) out_ch(ctx, ' ');
+    out_pad(ctx, ' ', pad_len);
   }
   if (sign_char) out_ch(ctx, sign_char);
   for (int i = 0; i < pref_len; i++) out_ch(ctx, prefix[i]);
   if (!left && pad == '0') {
-    for (int i = 0; i < pad_len; i++) out_ch(ctx, '0');
+    out_pad(ctx, '0', pad_len);
   }
-  for (int i = 0; i < zero_prec; i++) out_ch(ctx, '0');
+  out_pad(ctx, '0', zero_prec);
   for (int i = n - 1; i >= 0; i--) out_ch(ctx, tmp[i]);
   if (left) {
-    for (int i = 0; i < pad_len; i++) out_ch(ctx, ' ');
+    out_pad(ctx, ' ', pad_len);
   }
 }
 
@@ -94,11 +143,13 @@ static int vformat(OutCtx *ctx, const char *fmt, va_list ap) {
 
     int width = 0;
     if (*fmt == '*') {
-      width = va_arg(ap, int);
-      if (width < 0) {
+      int w = va_arg(ap, int);
+      if (w < 0) {
         left = true;
         pad = ' ';
-        width = -width;
+        width = (w == INT_MIN) ? INT_MAX : -w;
+      } else {
+        width = w;
       }
       fmt++;
     } else {
@@ -217,6 +268,11 @@ static int vformat(OutCtx *ctx, const char *fmt, va_list ap) {
     ctx->buf[term] = '\0';
   }
   return (int)ctx->pos;
+}
+
+int vprintf(const char *fmt, va_list ap) {
+  OutCtx ctx = { NULL, 0, 0, true };
+  return vformat(&ctx, fmt, ap);
 }
 
 int printf(const char *fmt, ...) {

@@ -4,6 +4,8 @@
 #include <cstring>
 #include <dlfcn.h>
 #include <random>
+#include <deque>
+#include <string>
 #include <vector>
 
 #include "verilated.h"
@@ -45,6 +47,7 @@ struct DiffTestApi {
   void (*memcpy_fn)(uint32_t addr, void* buf, size_t n, bool direction) = nullptr;
   void (*regcpy_fn)(void* dut, bool direction) = nullptr;
   void (*exec_fn)(uint64_t n) = nullptr;
+  void (*raise_intr_fn)(uint32_t no) = nullptr;
   void (*init_fn)(int port) = nullptr;
   bool enabled = false;
 };
@@ -164,6 +167,112 @@ static DiffTestApi g_diff;
 static Axi4BurstChecker g_chk;
 static Axi4BurstSlave g_slave;
 
+struct ScheduledKey {
+  bool by_frame = false;
+  uint64_t trigger = 0;
+  uint32_t event = 0;
+  bool fired = false;
+};
+
+static std::vector<ScheduledKey> g_sched_keys;
+static std::deque<uint32_t> g_kbd_queue;
+static std::deque<uint8_t> g_uart_rx_queue;
+static std::string g_dump_fb_path;
+static uint64_t g_max_fb_syncs = 0;
+
+static uint32_t parse_am_keycode(const std::string& name) {
+  if (name == "ESC" || name == "ESCAPE") return 1u;
+  if (name == "Q") return 29u;
+  if (name == "W") return 30u;
+  if (name == "A") return 43u;
+  if (name == "S") return 44u;
+  if (name == "D") return 45u;
+  if (name == "U") return 35u;
+  if (name == "I") return 36u;
+  if (name == "J") return 49u;
+  if (name == "K") return 50u;
+  if (name == "RETURN" || name == "ENTER") return 54u;
+  if (name == "SPACE") return 70u;
+  if (name == "UP") return 73u;
+  if (name == "DOWN") return 74u;
+  if (name == "LEFT") return 75u;
+  if (name == "RIGHT") return 76u;
+  return static_cast<uint32_t>(std::strtoul(name.c_str(), nullptr, 0));
+}
+
+static void parse_keys_arg(const char* const spec) {
+  std::string s(spec);
+  size_t pos = 0;
+  while (pos < s.size()) {
+    size_t comma = s.find(',', pos);
+    std::string tok = (comma == std::string::npos) ? s.substr(pos) : s.substr(pos, comma - pos);
+    pos = (comma == std::string::npos) ? s.size() : comma + 1;
+    size_t colon = tok.find(':');
+    if (colon == std::string::npos || colon + 1 >= tok.size()) continue;
+    std::string trig = tok.substr(0, colon);
+    std::string ev = tok.substr(colon + 1);
+    ScheduledKey sk{};
+    if (!trig.empty() && (trig[0] == 'f' || trig[0] == 'F')) {
+      sk.by_frame = true;
+      sk.trigger = std::strtoull(trig.c_str() + 1, nullptr, 0);
+    } else {
+      sk.by_frame = false;
+      sk.trigger = std::strtoull(trig.c_str(), nullptr, 0);
+    }
+    bool keydown = true;
+    size_t kstart = 0;
+    if (ev[0] == '+') { keydown = true; kstart = 1; }
+    else if (ev[0] == '-') { keydown = false; kstart = 1; }
+    uint32_t kc = parse_am_keycode(ev.substr(kstart));
+    if (kc != 0u) {
+      sk.event = (keydown ? 0x8000u : 0u) | (kc & 0x7fffu);
+      g_sched_keys.push_back(sk);
+    }
+  }
+}
+
+static void parse_uart_rx_arg(const char* const spec) {
+  for (size_t i = 0; spec[i] != '\0'; ++i) {
+    if (spec[i] == '\\' && spec[i + 1] != '\0') {
+      ++i;
+      if (spec[i] == 'n') g_uart_rx_queue.push_back('\n');
+      else if (spec[i] == 'r') g_uart_rx_queue.push_back('\r');
+      else if (spec[i] == 't') g_uart_rx_queue.push_back('\t');
+      else if (spec[i] == '\\') g_uart_rx_queue.push_back('\\');
+      else g_uart_rx_queue.push_back(static_cast<uint8_t>(spec[i]));
+    } else {
+      g_uart_rx_queue.push_back(static_cast<uint8_t>(spec[i]));
+    }
+  }
+}
+
+static void pump_scheduled_keys() {
+  for (auto& sk : g_sched_keys) {
+    if (sk.fired) continue;
+    if ((sk.by_frame && g_fb_syncs >= sk.trigger) || (!sk.by_frame && g_cycles >= sk.trigger)) {
+      g_kbd_queue.push_back(sk.event);
+      sk.fired = true;
+    }
+  }
+}
+
+static void dump_fb_ppm(const std::string& path) {
+  std::FILE* const fp = std::fopen(path.c_str(), "wb");
+  if (fp == nullptr) {
+    std::fprintf(stderr, "cannot open dump-fb output: %s\n", path.c_str());
+    return;
+  }
+  std::fprintf(fp, "P6\n%u %u\n255\n", kVgaWidth, kVgaHeight);
+  for (uint32_t p = 0; p < kVgaWidth * kVgaHeight; ++p) {
+    const uint8_t b = g_fb[p * 4u + 0u];
+    const uint8_t g = g_fb[p * 4u + 1u];
+    const uint8_t r = g_fb[p * 4u + 2u];
+    const uint8_t rgb[3] = {r, g, b};
+    std::fwrite(rgb, 1, 3, fp);
+  }
+  std::fclose(fp);
+}
+
 static bool in_pmem(const uint32_t addr, const uint32_t len) {
   return addr >= kPmemBase && static_cast<uint64_t>(addr - kPmemBase) + len <= kPmemSize;
 }
@@ -174,6 +283,14 @@ static bool in_fb(const uint32_t addr, const uint32_t len) {
 
 static uint32_t slave_read_word(const uint32_t addr) {
   const uint32_t aligned = addr & ~3u;
+  if (aligned == kUartData) {
+    if (!g_uart_rx_queue.empty()) {
+      const uint32_t ch = g_uart_rx_queue.front();
+      g_uart_rx_queue.pop_front();
+      return ch;
+    }
+    return 0xffffffffu;
+  }
   if (aligned == kUartStatus) {
     if (g_status_cycle != g_cycles) {
       g_status_cycle = g_cycles;
@@ -188,6 +305,12 @@ static uint32_t slave_read_word(const uint32_t addr) {
     return static_cast<uint32_t>((g_cycles / 100u) >> 32);
   }
   if (aligned == kKbdAddr) {
+    pump_scheduled_keys();
+    if (!g_kbd_queue.empty()) {
+      const uint32_t ev = g_kbd_queue.front();
+      g_kbd_queue.pop_front();
+      return ev;
+    }
     return 0u;
   }
   if (aligned == kVgaCtlAddr) {
@@ -224,7 +347,11 @@ static void slave_write_word(const uint32_t addr, const uint32_t data, const uin
     return;
   }
   if (aligned == kVgaSyncAddr) {
-    if (data != 0u) ++g_fb_syncs;
+    uint32_t mask = 0u;
+    for (uint32_t i = 0; i < 4u; ++i) {
+      if ((strb >> i) & 1u) mask |= (0xffu << (8u * i));
+    }
+    if ((data & mask) != 0u) ++g_fb_syncs;
     return;
   }
   if (aligned == kVgaCtlAddr || aligned == kKbdAddr) {
@@ -286,11 +413,12 @@ static void iring_dump() {
   }
 }
 
-static bool is_mcycle_csr_inst(const uint32_t inst) {
+static bool is_nondet_csr_inst(const uint32_t inst) {
   const uint32_t opcode = inst & 0x7fu;
   const uint32_t funct3 = (inst >> 12) & 0x7u;
   const uint32_t csr = (inst >> 20) & 0xfffu;
-  return opcode == 0x73u && funct3 != 0u && (csr == 0xb00u || csr == 0xb80u);
+  return opcode == 0x73u && funct3 != 0u &&
+         (csr == 0xb00u || csr == 0xb80u || csr == 0xb02u || csr == 0xb82u || csr == 0x344u);
 }
 
 static bool init_difftest(const char* const so_path) {
@@ -299,11 +427,12 @@ static bool init_difftest(const char* const so_path) {
     std::fprintf(stderr, "dlopen(%s) failed: %s\n", so_path, dlerror());
     return false;
   }
-  g_diff.memcpy_fn = reinterpret_cast<decltype(g_diff.memcpy_fn)>(dlsym(g_diff.handle, "difftest_memcpy"));
-  g_diff.regcpy_fn = reinterpret_cast<decltype(g_diff.regcpy_fn)>(dlsym(g_diff.handle, "difftest_regcpy"));
-  g_diff.exec_fn   = reinterpret_cast<decltype(g_diff.exec_fn)>(dlsym(g_diff.handle, "difftest_exec"));
-  g_diff.init_fn   = reinterpret_cast<decltype(g_diff.init_fn)>(dlsym(g_diff.handle, "difftest_init"));
-  if (!g_diff.memcpy_fn || !g_diff.regcpy_fn || !g_diff.exec_fn || !g_diff.init_fn) {
+  g_diff.memcpy_fn     = reinterpret_cast<decltype(g_diff.memcpy_fn)>(dlsym(g_diff.handle, "difftest_memcpy"));
+  g_diff.regcpy_fn     = reinterpret_cast<decltype(g_diff.regcpy_fn)>(dlsym(g_diff.handle, "difftest_regcpy"));
+  g_diff.exec_fn       = reinterpret_cast<decltype(g_diff.exec_fn)>(dlsym(g_diff.handle, "difftest_exec"));
+  g_diff.raise_intr_fn = reinterpret_cast<decltype(g_diff.raise_intr_fn)>(dlsym(g_diff.handle, "difftest_raise_intr"));
+  g_diff.init_fn       = reinterpret_cast<decltype(g_diff.init_fn)>(dlsym(g_diff.handle, "difftest_init"));
+  if (!g_diff.memcpy_fn || !g_diff.regcpy_fn || !g_diff.exec_fn || !g_diff.raise_intr_fn || !g_diff.init_fn) {
     std::fprintf(stderr, "missing difftest symbol in %s\n", so_path);
     return false;
   }
@@ -484,6 +613,12 @@ static bool single_cycle(Vrv32e_pipe_top* const top) {
   if (arvalid && arready) {
     ++g_chk.ar_handshakes;
     ++g_chk.checks;
+    if (g_chk.r_burst_active) {
+      std::fprintf(stderr, "AXI4 BURST VIOLATION (overlapping AR while R burst active) at cycle %llu\n",
+                   static_cast<unsigned long long>(g_cycles));
+      ++g_chk.violations;
+      return false;
+    }
     if (arlen > 0u) ++g_chk.ar_bursts;
     if ((arlen > 0u && arburst != 1u) || arsize > 2u) {
       std::fprintf(stderr, "AXI4 BURST VIOLATION (AR burst=%u len=%u size=%u) at cycle %llu\n",
@@ -550,6 +685,12 @@ static bool single_cycle(Vrv32e_pipe_top* const top) {
   if (awvalid && awready) {
     ++g_chk.aw_handshakes;
     ++g_chk.checks;
+    if (g_chk.w_burst_active || g_chk.b_pending) {
+      std::fprintf(stderr, "AXI4 BURST VIOLATION (overlapping AW while W burst active or B pending) at cycle %llu\n",
+                   static_cast<unsigned long long>(g_cycles));
+      ++g_chk.violations;
+      return false;
+    }
     if (awlen > 0u) ++g_chk.aw_bursts;
     if ((awlen > 0u && awburst != 1u) || awsize > 2u) {
       std::fprintf(stderr, "AXI4 BURST VIOLATION (AW burst=%u len=%u size=%u) at cycle %llu\n",
@@ -682,14 +823,34 @@ int main(int argc, char** argv) {
   for (int i = 1; i < argc; ++i) {
     if (std::strcmp(argv[i], "--diff") == 0 && i + 1 < argc) {
       diff_so = argv[++i];
+    } else if (std::strncmp(argv[i], "--diff=", 7) == 0) {
+      diff_so = argv[i] + 7;
     } else if (std::strcmp(argv[i], "--rand-delay") == 0) {
       g_slave.rand_delay = true;
     } else if (std::strcmp(argv[i], "--perf") == 0) {
       g_print_perf = true;
-    } else if (std::strcmp(argv[i], "--gpu") == 0) {
+    } else if (std::strcmp(argv[i], "--gpu") == 0 || std::strcmp(argv[i], "--print-gpu") == 0) {
       g_print_gpu = true;
     } else if (std::strcmp(argv[i], "--max-cycles") == 0 && i + 1 < argc) {
       max_cycles = std::strtoull(argv[++i], nullptr, 0);
+    } else if (std::strncmp(argv[i], "--max-cycles=", 13) == 0) {
+      max_cycles = std::strtoull(argv[i] + 13, nullptr, 0);
+    } else if (std::strcmp(argv[i], "--keys") == 0 && i + 1 < argc) {
+      parse_keys_arg(argv[++i]);
+    } else if (std::strncmp(argv[i], "--keys=", 7) == 0) {
+      parse_keys_arg(argv[i] + 7);
+    } else if (std::strcmp(argv[i], "--uart-rx") == 0 && i + 1 < argc) {
+      parse_uart_rx_arg(argv[++i]);
+    } else if (std::strncmp(argv[i], "--uart-rx=", 10) == 0) {
+      parse_uart_rx_arg(argv[i] + 10);
+    } else if (std::strcmp(argv[i], "--dump-fb") == 0 && i + 1 < argc) {
+      g_dump_fb_path = argv[++i];
+    } else if (std::strncmp(argv[i], "--dump-fb=", 10) == 0) {
+      g_dump_fb_path = argv[i] + 10;
+    } else if (std::strcmp(argv[i], "--max-fb-syncs") == 0 && i + 1 < argc) {
+      g_max_fb_syncs = std::strtoull(argv[++i], nullptr, 0);
+    } else if (std::strncmp(argv[i], "--max-fb-syncs=", 15) == 0) {
+      g_max_fb_syncs = std::strtoull(argv[i] + 15, nullptr, 0);
     } else if (argv[i][0] != '-') {
       img_path = argv[i];
     }
@@ -754,6 +915,22 @@ int main(int argc, char** argv) {
       axi_failed = true;
       break;
     }
+    if (top->dbg_intr_taken) {
+      if (g_diff.enabled) {
+        const uint32_t cause = static_cast<uint32_t>(top->dbg_intr_cause);
+        g_diff.raise_intr_fn(cause);
+        Riscv32eState ref_state{};
+        g_diff.regcpy_fn(&ref_state, kDiffTestToDut);
+        const uint32_t dut_pc = static_cast<uint32_t>(top->dbg_next_pc);
+        if (ref_state.pc != dut_pc) {
+          std::fprintf(stderr, "DiffTest FAIL on intr entry (cause=0x%08x, cycle %llu): dut_pc=0x%08x ref_pc=0x%08x\n",
+                       cause, static_cast<unsigned long long>(g_cycles), dut_pc, ref_state.pc);
+          iring_dump();
+          diff_failed = true;
+          break;
+        }
+      }
+    }
     if (top->dbg_retire) {
       ++g_insts;
       const uint32_t retired_pc = static_cast<uint32_t>(top->dbg_retire_pc);
@@ -761,21 +938,25 @@ int main(int argc, char** argv) {
       iring_push(retired_pc, retired_inst);
 
       if (top->dbg_halted) {
-        if (g_diff.enabled && retired_inst == 0x00100073u) {
+        if (g_diff.enabled) {
+          const bool is_ebreak = (retired_inst == 0x00100073u);
           Riscv32eState dut_state = capture_dut_state(top);
           Riscv32eState ref_state{};
           g_diff.regcpy_fn(&ref_state, kDiffTestToDut);
           bool mismatch = (ref_state.pc != retired_pc);
           for (int r = 0; r < 16; ++r) {
+            if (!is_ebreak && r == 10) continue; // fatal illegal-inst halt sets a0=0xdead0bad
             if (ref_state.gpr[r] != dut_state.gpr[r]) mismatch = true;
           }
           if (mismatch) {
-            std::fprintf(stderr, "DiffTest FAIL at ebreak inst %llu (cycle %llu) pc=0x%08x inst=0x%08x:\n",
+            std::fprintf(stderr, "DiffTest FAIL at %s halt inst %llu (cycle %llu) pc=0x%08x inst=0x%08x:\n",
+                         is_ebreak ? "ebreak" : "fault",
                          static_cast<unsigned long long>(g_insts),
                          static_cast<unsigned long long>(g_cycles),
                          retired_pc, retired_inst);
             std::fprintf(stderr, "  PC: dut=0x%08x ref=0x%08x\n", retired_pc, ref_state.pc);
             for (int r = 0; r < 16; ++r) {
+              if (!is_ebreak && r == 10) continue;
               if (dut_state.gpr[r] != ref_state.gpr[r]) {
                 std::fprintf(stderr, "  x%d: dut=0x%08x ref=0x%08x\n", r, dut_state.gpr[r], ref_state.gpr[r]);
               }
@@ -793,7 +974,7 @@ int main(int argc, char** argv) {
 
       if (g_diff.enabled) {
         Riscv32eState dut_state = capture_dut_state(top);
-        if (top->dbg_retire_mmio || is_mcycle_csr_inst(retired_inst)) {
+        if (top->dbg_retire_mmio || is_nondet_csr_inst(retired_inst)) {
           g_diff.regcpy_fn(&dut_state, kDiffTestToRef);
         } else {
           g_diff.exec_fn(1);
@@ -821,18 +1002,28 @@ int main(int argc, char** argv) {
         }
       }
     }
+    if (g_max_fb_syncs > 0 && g_fb_syncs >= g_max_fb_syncs) {
+      break;
+    }
   }
 
-  if (g_fb_syncs > 0 || g_print_gpu) {
+  if (g_fb_syncs > 0 || g_print_gpu || !g_dump_fb_path.empty()) {
     uint32_t nonzero_pixels = 0;
+    uint64_t fb_hash = 14695981039346656037ull;
     for (uint32_t p = 0; p < kVgaWidth * kVgaHeight; ++p) {
       uint32_t px = 0;
       std::memcpy(&px, &g_fb[p * 4u], 4u);
       if (px != 0u) ++nonzero_pixels;
+      fb_hash ^= static_cast<uint64_t>(px);
+      fb_hash *= 1099511628211ull;
     }
-    std::printf("GPU summary: fb_syncs = %llu, nonzero_pixels = %u / %u\n",
+    std::printf("GPU summary: fb_syncs = %llu, nonzero_pixels = %u / %u, fb_hash = 0x%016llx\n",
                 static_cast<unsigned long long>(g_fb_syncs),
-                nonzero_pixels, kVgaWidth * kVgaHeight);
+                nonzero_pixels, kVgaWidth * kVgaHeight,
+                static_cast<unsigned long long>(fb_hash));
+    if (!g_dump_fb_path.empty()) {
+      dump_fb_ppm(g_dump_fb_path);
+    }
   }
 
   if (g_print_perf) {

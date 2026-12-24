@@ -32,7 +32,6 @@ static void welcome() {
   Log("Build time: %s, %s", __TIME__, __DATE__);
   printf("Welcome to %s-NEMU!\n", ANSI_FMT(str(__GUEST_ISA__), ANSI_FG_YELLOW ANSI_BG_RED));
   printf("For help, type \"help\"\n");
-  Log("Exercise: Please remove me in the source code and compile NEMU again.");
 }
 
 #ifndef CONFIG_TARGET_AM
@@ -58,6 +57,8 @@ static long load_img() {
   long size = ftell(fp);
 
   Log("The image is %s, size = %ld", img_file, size);
+  Assert(size > 0 && (unsigned long)size <= CONFIG_MSIZE,
+      "Invalid image size %ld (expected 1..%u)", size, (unsigned)CONFIG_MSIZE);
 
   fseek(fp, 0, SEEK_SET);
   int ret = fread(guest_to_host(RESET_VECTOR), size, 1, fp);

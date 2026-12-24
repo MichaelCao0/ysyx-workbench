@@ -40,7 +40,7 @@ else ifeq ($(TOP_MODULE),rv32e_axi4)
 else ifeq ($(TOP_MODULE),rv32e_pipe)
   DEFAULT_BUILD_DIR := build/rv32e_pipe
   VERILATOR_TOP := rv32e_pipe_top
-  VSRC := vsrc/rv32e_icache.v vsrc/rv32e_dcache.v vsrc/rv32e_pipe_core.v vsrc/rv32e_pipe_top.v
+  VSRC := vsrc/rv32e_muldiv.v vsrc/rv32e_icache.v vsrc/rv32e_dcache.v vsrc/rv32e_pipe_core.v vsrc/rv32e_pipe_top.v
   CSRC := csrc/rv32e_pipe.cpp
   NXDC_FILE := constr/rv32e_pipe.nxdc
 else

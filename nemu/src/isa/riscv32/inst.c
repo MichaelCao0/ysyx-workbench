@@ -20,28 +20,34 @@ enum {
 #define immB() do { *imm = (SEXT(BITS(i, 31, 31), 1) << 12) | (BITS(i, 7, 7) << 11) | (BITS(i, 30, 25) << 5) | (BITS(i, 11, 8) << 1); } while (0)
 #define immJ() do { *imm = (SEXT(BITS(i, 31, 31), 1) << 20) | (BITS(i, 19, 12) << 12) | (BITS(i, 20, 20) << 11) | (BITS(i, 30, 21) << 1); } while (0)
 
+extern uint64_t g_nr_guest_inst;
+
 static word_t csr_read(uint32_t addr) {
   switch (addr & 0xfff) {
     case 0x300: return cpu.csr.mstatus;
+    case 0x301: return 0x40001010u; // misa: RV32EM
     case 0x304: return cpu.csr.mie;
     case 0x305: return cpu.csr.mtvec;
     case 0x340: return cpu.csr.mscratch;
     case 0x341: return cpu.csr.mepc;
     case 0x342: return cpu.csr.mcause;
     case 0x344: return cpu.csr.mip;
+    case 0xb02: return (uint32_t)g_nr_guest_inst;
+    case 0xb82: return (uint32_t)(g_nr_guest_inst >> 32);
     case 0xf11: return 0x79737978u; // mvendorid ("ysyx")
     case 0xf12: return 0x6d696368u; // marchid
+    case 0xf14: return 0u;          // mhartid
     default:    return 0;
   }
 }
 
 static void csr_write(uint32_t addr, word_t val) {
   switch (addr & 0xfff) {
-    case 0x300: cpu.csr.mstatus  = val; break;
-    case 0x304: cpu.csr.mie      = val; break;
-    case 0x305: cpu.csr.mtvec    = val; break;
+    case 0x300: cpu.csr.mstatus  = 0x1800u | (val & 0x88u); break;
+    case 0x304: cpu.csr.mie      = val & 0x80u; break;
+    case 0x305: cpu.csr.mtvec    = val & ~(word_t)3u; break;
     case 0x340: cpu.csr.mscratch = val; break;
-    case 0x341: cpu.csr.mepc     = val; break;
+    case 0x341: cpu.csr.mepc     = val & ~(word_t)3u; break;
     case 0x342: cpu.csr.mcause   = val; break;
     case 0x344: cpu.csr.mip      = val; break;
     default:    break;

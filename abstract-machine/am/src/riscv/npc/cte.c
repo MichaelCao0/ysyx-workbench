@@ -16,6 +16,12 @@ Context* __am_irq_handle(Context *c) {
           ev.event = EVENT_SYSCALL;
         }
         break;
+      case (uintptr_t)0x80000007u:
+        ev.event = EVENT_IRQ_TIMER;
+        break;
+      case (uintptr_t)0x8000000bu:
+        ev.event = EVENT_IRQ_IODEV;
+        break;
       default: ev.event = EVENT_ERROR; break;
     }
 
@@ -43,6 +49,7 @@ Context *kcontext(Area kstack, void (*entry)(void *), void *arg) {
   memset(c, 0, sizeof(Context));
   c->mepc = (uintptr_t)entry;
   c->mstatus = 0x1800;
+  c->gpr[2] = (uintptr_t)c + sizeof(Context);
   c->gpr[10] = (uintptr_t)arg;
   return c;
 }
@@ -56,8 +63,17 @@ void yield() {
 }
 
 bool ienabled() {
-  return false;
+  uintptr_t mstatus = 0;
+  asm volatile("csrr %0, mstatus" : "=r"(mstatus));
+  return (mstatus & 0x8u) != 0;
 }
 
 void iset(bool enable) {
+  if (enable) {
+    asm volatile("csrs mie, %0" :: "r"((uintptr_t)0x80u) : "memory");
+    asm volatile("csrsi mstatus, 0x8" ::: "memory");
+  } else {
+    asm volatile("csrci mstatus, 0x8" ::: "memory");
+    asm volatile("csrc mie, %0" :: "r"((uintptr_t)0x80u) : "memory");
+  }
 }
