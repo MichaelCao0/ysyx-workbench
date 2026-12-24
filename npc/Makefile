@@ -37,6 +37,12 @@ else ifeq ($(TOP_MODULE),rv32e_axi4)
   VSRC := vsrc/rv32e_core.v vsrc/rv32e_axi4_master.v vsrc/rv32e_axi4_top.v
   CSRC := csrc/rv32e_axi4.cpp
   NXDC_FILE := constr/rv32e_axi4.nxdc
+else ifeq ($(TOP_MODULE),rv32e_pipe)
+  DEFAULT_BUILD_DIR := build/rv32e_pipe
+  VERILATOR_TOP := rv32e_pipe_top
+  VSRC := vsrc/rv32e_icache.v vsrc/rv32e_dcache.v vsrc/rv32e_pipe_core.v vsrc/rv32e_pipe_top.v
+  CSRC := csrc/rv32e_pipe.cpp
+  NXDC_FILE := constr/rv32e_pipe.nxdc
 else
   DEFAULT_BUILD_DIR := build
   VSRC := vsrc/top.v
@@ -51,10 +57,11 @@ BIN := $(BUILD_DIR)/V$(TOP_MODULE)
 VERILATOR_FLAGS := --cc --exe --build -j 0 -Wall --top-module $(VERILATOR_TOP) --trace-fst
 
 NVBOARD_HOME ?= $(abspath ../nvboard)
+export NVBOARD_HOME
 include $(NVBOARD_HOME)/scripts/nvboard.mk
 
 CXXFLAGS += $(addprefix -I, $(INC_PATH))
-ifneq ($(filter rv32e_npc rv32e_axi4,$(TOP_MODULE)),)
+ifneq ($(filter rv32e_npc rv32e_axi4 rv32e_pipe,$(TOP_MODULE)),)
   LDFLAGS += -ldl
 endif
 
@@ -69,7 +76,7 @@ $(BIN): $(VSRC) $(CSRC) $(AUTO_BIND) $(NVBOARD_ARCHIVE)
 	  $(addprefix -CFLAGS , $(CXXFLAGS)) $(addprefix -LDFLAGS , $(LDFLAGS)) \
 	  --Mdir $(OBJ_DIR) --exe -o $(abspath $(BIN))
 
-.PHONY: all sim sim-board sim-board-test sim-light sim-light-board sim-light-board-test sim-scpu sim-scpu-board sim-scpu-board-test sim-minirv build-npc build-npc-bus build-rv32e-npc build-rv32e-axi4 lint clean
+.PHONY: all sim sim-board sim-board-test sim-light sim-light-board sim-light-board-test sim-scpu sim-scpu-board sim-scpu-board-test sim-minirv build-npc build-npc-bus build-rv32e-npc build-rv32e-axi4 build-rv32e-pipe lint clean
 
 all: sim
 
@@ -115,6 +122,9 @@ build-rv32e-npc:
 
 build-rv32e-axi4:
 	$(MAKE) TOP_MODULE=rv32e_axi4 build/rv32e_axi4/Vrv32e_axi4
+
+build-rv32e-pipe:
+	$(MAKE) TOP_MODULE=rv32e_pipe build/rv32e_pipe/Vrv32e_pipe
 
 lint:
 	$(VERILATOR) --lint-only -Wall --top-module $(VERILATOR_TOP) $(VSRC)
