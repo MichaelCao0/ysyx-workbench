@@ -28,8 +28,12 @@ void __am_timer_uptime(AM_TIMER_UPTIME_T *uptime) {
   // k=4: 100MHz CPU clock vs 25MHz SoC peripheral clock.
   uptime->us = (((uint64_t)hi << 32) | lo) / 100;
 #else
-  uint32_t lo = *(volatile uint32_t *)0x20000000;
-  uint32_t hi = *(volatile uint32_t *)0x20000004;
+  uint32_t hi, lo, hi2;
+  do {
+    hi = *(volatile uint32_t *)0x20000004;
+    lo = *(volatile uint32_t *)0x20000000;
+    hi2 = *(volatile uint32_t *)0x20000004;
+  } while (hi != hi2);
   uptime->us = ((uint64_t)hi << 32) | lo;
 #endif
 }

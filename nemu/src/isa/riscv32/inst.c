@@ -129,7 +129,7 @@ static int decode_exec(Decode *s) {
   INSTPAT("0000000 ????? ????? 111 ????? 01100 11", and    , R, R(rd) = src1 & src2);
 
   // RV32M
-  INSTPAT("0000001 ????? ????? 000 ????? 01100 11", mul    , R, R(rd) = (word_t)((int32_t)src1 * (int32_t)src2));
+  INSTPAT("0000001 ????? ????? 000 ????? 01100 11", mul    , R, R(rd) = (word_t)((uint32_t)src1 * (uint32_t)src2));
   INSTPAT("0000001 ????? ????? 001 ????? 01100 11", mulh   , R, R(rd) = (word_t)(((int64_t)(int32_t)src1 * (int64_t)(int32_t)src2) >> 32));
   INSTPAT("0000001 ????? ????? 010 ????? 01100 11", mulhsu , R, R(rd) = (word_t)(((int64_t)(int32_t)src1 * (uint64_t)(uint32_t)src2) >> 32));
   INSTPAT("0000001 ????? ????? 011 ????? 01100 11", mulhu  , R, R(rd) = (word_t)(((uint64_t)(uint32_t)src1 * (uint64_t)(uint32_t)src2) >> 32));
@@ -164,7 +164,10 @@ static int decode_exec(Decode *s) {
 
   // System
   INSTPAT("0000000 00000 00000 000 00000 11100 11", ecall  , N, s->dnpc = isa_raise_intr(11, s->pc));
-  INSTPAT("0011000 00010 00000 000 00000 11100 11", mret   , N, s->dnpc = cpu.csr.mepc);
+  INSTPAT("0011000 00010 00000 000 00000 11100 11", mret   , N,
+    word_t mpie = (cpu.csr.mstatus >> 7) & 1u;
+    cpu.csr.mstatus = (cpu.csr.mstatus & ~((1u << 3) | (1u << 7) | (3u << 11))) | (mpie << 3) | (1u << 7) | (3u << 11);
+    s->dnpc = cpu.csr.mepc);
   INSTPAT("0000000 00001 00000 000 00000 11100 11", ebreak , N, NEMUTRAP(s->pc, R(10)));
   INSTPAT("??????? ????? ????? ??? ????? ????? ??", inv    , N, INV(s->pc));
   INSTPAT_END();

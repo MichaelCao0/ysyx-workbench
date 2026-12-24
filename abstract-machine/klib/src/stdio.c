@@ -33,32 +33,42 @@ static void out_str_pad(OutCtx *ctx, const char *s, size_t len, int width, char 
 }
 
 static void out_uint(OutCtx *ctx, unsigned long long v, unsigned base, bool upper,
-                     bool neg, int width, char pad, bool left) {
+                     char sign_char, const char *prefix,
+                     int width, int prec, char pad, bool left) {
   char tmp[32];
   const char *digits = upper ? "0123456789ABCDEF" : "0123456789abcdef";
   int n = 0;
   if (v == 0) {
-    tmp[n++] = '0';
+    if (prec != 0) tmp[n++] = '0';
   } else {
     while (v > 0) {
       tmp[n++] = digits[v % base];
       v /= base;
     }
   }
-  int total = n + (neg ? 1 : 0);
+  int zero_prec = (prec > n) ? (prec - n) : 0;
+  int sign_len = sign_char ? 1 : 0;
+  int pref_len = prefix ? (int)strlen(prefix) : 0;
+  int total = sign_len + pref_len + zero_prec + n;
   int pad_len = (width > total) ? (width - total) : 0;
+
+  if (prec >= 0) pad = ' ';
   if (!left && pad == ' ') {
     for (int i = 0; i < pad_len; i++) out_ch(ctx, ' ');
   }
-  if (neg) out_ch(ctx, '-');
+  if (sign_char) out_ch(ctx, sign_char);
+  for (int i = 0; i < pref_len; i++) out_ch(ctx, prefix[i]);
   if (!left && pad == '0') {
     for (int i = 0; i < pad_len; i++) out_ch(ctx, '0');
   }
+  for (int i = 0; i < zero_prec; i++) out_ch(ctx, '0');
   for (int i = n - 1; i >= 0; i--) out_ch(ctx, tmp[i]);
   if (left) {
     for (int i = 0; i < pad_len; i++) out_ch(ctx, ' ');
   }
 }
+
+enum { LEN_NONE = 0, LEN_HH, LEN_H, LEN_L, LEN_LL, LEN_Z };
 
 static int vformat(OutCtx *ctx, const char *fmt, va_list ap) {
   while (*fmt) {
@@ -67,21 +77,68 @@ static int vformat(OutCtx *ctx, const char *fmt, va_list ap) {
       continue;
     }
     fmt++;
-    bool left = false;
-    char pad = ' ';
-    while (*fmt == '-' || *fmt == '0') {
-      if (*fmt == '-') left = true;
-      else if (*fmt == '0' && !left) pad = '0';
-      fmt++;
-    }
-    int width = 0;
-    while (*fmt >= '0' && *fmt <= '9') {
-      width = width * 10 + (*fmt - '0');
-      fmt++;
-    }
-    int is_long = 0;
-    while (*fmt == 'l') { is_long++; fmt++; }
+    if (*fmt == '\0') break;
 
+    bool left = false;
+    bool alt = false;
+    char pad = ' ';
+    char plus_sign = 0;
+    while (*fmt == '-' || *fmt == '0' || *fmt == '+' || *fmt == ' ' || *fmt == '#') {
+      if (*fmt == '-') { left = true; pad = ' '; }
+      else if (*fmt == '0' && !left) pad = '0';
+      else if (*fmt == '+') plus_sign = '+';
+      else if (*fmt == ' ' && plus_sign == 0) plus_sign = ' ';
+      else if (*fmt == '#') alt = true;
+      fmt++;
+    }
+
+    int width = 0;
+    if (*fmt == '*') {
+      width = va_arg(ap, int);
+      if (width < 0) {
+        left = true;
+        pad = ' ';
+        width = -width;
+      }
+      fmt++;
+    } else {
+      while (*fmt >= '0' && *fmt <= '9') {
+        width = width * 10 + (*fmt - '0');
+        fmt++;
+      }
+    }
+
+    int prec = -1;
+    if (*fmt == '.') {
+      fmt++;
+      if (*fmt == '*') {
+        prec = va_arg(ap, int);
+        if (prec < 0) prec = -1;
+        fmt++;
+      } else {
+        prec = 0;
+        while (*fmt >= '0' && *fmt <= '9') {
+          prec = prec * 10 + (*fmt - '0');
+          fmt++;
+        }
+      }
+    }
+
+    int len_mod = LEN_NONE;
+    if (*fmt == 'l') {
+      fmt++;
+      if (*fmt == 'l') { len_mod = LEN_LL; fmt++; }
+      else { len_mod = LEN_L; }
+    } else if (*fmt == 'h') {
+      fmt++;
+      if (*fmt == 'h') { len_mod = LEN_HH; fmt++; }
+      else { len_mod = LEN_H; }
+    } else if (*fmt == 'z') {
+      len_mod = LEN_Z;
+      fmt++;
+    }
+
+    if (*fmt == '\0') break;
     char spec = *fmt++;
     switch (spec) {
       case '%': out_ch(ctx, '%'); break;
@@ -93,43 +150,65 @@ static int vformat(OutCtx *ctx, const char *fmt, va_list ap) {
       case 's': {
         const char *s = va_arg(ap, const char *);
         if (s == NULL) s = "(null)";
-        out_str_pad(ctx, s, strlen(s), width, ' ', left);
+        size_t slen = 0;
+        if (prec >= 0) {
+          while (slen < (size_t)prec && s[slen] != '\0') slen++;
+        } else {
+          slen = strlen(s);
+        }
+        out_str_pad(ctx, s, slen, width, ' ', left);
         break;
       }
       case 'd':
       case 'i': {
-        long long sv = (is_long >= 2) ? va_arg(ap, long long)
-                     : (is_long == 1) ? (long long)va_arg(ap, long)
-                                      : (long long)va_arg(ap, int);
+        long long sv;
+        switch (len_mod) {
+          case LEN_LL: sv = va_arg(ap, long long); break;
+          case LEN_L:  sv = (long long)va_arg(ap, long); break;
+          case LEN_Z:  sv = (long long)va_arg(ap, intptr_t); break;
+          case LEN_H:  sv = (long long)(short)va_arg(ap, int); break;
+          case LEN_HH: sv = (long long)(signed char)va_arg(ap, int); break;
+          default:     sv = (long long)va_arg(ap, int); break;
+        }
         bool neg = sv < 0;
+        char sign_char = neg ? '-' : plus_sign;
         unsigned long long uv = neg ? (unsigned long long)(-(sv + 1)) + 1ULL : (unsigned long long)sv;
-        out_uint(ctx, uv, 10, false, neg, width, pad, left);
+        out_uint(ctx, uv, 10, false, sign_char, NULL, width, prec, pad, left);
         break;
       }
-      case 'u': {
-        unsigned long long uv = (is_long >= 2) ? va_arg(ap, unsigned long long)
-                              : (is_long == 1) ? (unsigned long long)va_arg(ap, unsigned long)
-                                               : (unsigned long long)va_arg(ap, unsigned int);
-        out_uint(ctx, uv, 10, false, false, width, pad, left);
-        break;
-      }
+      case 'u':
+      case 'o':
       case 'x':
       case 'X': {
-        unsigned long long uv = (is_long >= 2) ? va_arg(ap, unsigned long long)
-                              : (is_long == 1) ? (unsigned long long)va_arg(ap, unsigned long)
-                                               : (unsigned long long)va_arg(ap, unsigned int);
-        out_uint(ctx, uv, 16, spec == 'X', false, width, pad, left);
+        unsigned long long uv;
+        switch (len_mod) {
+          case LEN_LL: uv = va_arg(ap, unsigned long long); break;
+          case LEN_L:  uv = (unsigned long long)va_arg(ap, unsigned long); break;
+          case LEN_Z:  uv = (unsigned long long)va_arg(ap, size_t); break;
+          case LEN_H:  uv = (unsigned long long)(unsigned short)va_arg(ap, unsigned int); break;
+          case LEN_HH: uv = (unsigned long long)(unsigned char)va_arg(ap, unsigned int); break;
+          default:     uv = (unsigned long long)va_arg(ap, unsigned int); break;
+        }
+        unsigned base = (spec == 'u') ? 10 : (spec == 'o') ? 8 : 16;
+        const char *prefix = NULL;
+        if (alt && uv != 0) {
+          if (spec == 'x') prefix = "0x";
+          else if (spec == 'X') prefix = "0X";
+          else if (spec == 'o') prefix = "0";
+        } else if (alt && spec == 'o' && prec == 0) {
+          prefix = "0";
+        }
+        out_uint(ctx, uv, base, spec == 'X', 0, prefix, width, prec, pad, left);
         break;
       }
       case 'p': {
         uintptr_t pv = (uintptr_t)va_arg(ap, void *);
-        out_ch(ctx, '0'); out_ch(ctx, 'x');
-        out_uint(ctx, (unsigned long long)pv, 16, false, false, 0, '0', false);
+        out_uint(ctx, (unsigned long long)pv, 16, false, 0, "0x", width, -1, ' ', left);
         break;
       }
       default:
         out_ch(ctx, '%');
-        if (spec) out_ch(ctx, spec);
+        out_ch(ctx, spec);
         break;
     }
   }

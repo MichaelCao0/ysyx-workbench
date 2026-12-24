@@ -205,7 +205,7 @@ static word_t eval(int p, int q, bool *ok) {
     if (op != p) { *ok = false; return 0; }
     word_t val = eval(p + 1, q, ok);
     if (!*ok) return 0;
-    if (op_type == TK_NEG) return (word_t)(-(sword_t)val);
+    if (op_type == TK_NEG) return (word_t)(0u - val);
     if (op_type == '!') return !val;
     return vaddr_read((vaddr_t)val, 4);
   }

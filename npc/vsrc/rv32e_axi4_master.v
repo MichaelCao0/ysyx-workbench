@@ -56,7 +56,9 @@ module rv32e_axi4_master (
   input  [1:0]  io_master_rresp,
   input  [31:0] io_master_rdata,
   input         io_master_rlast,
-  input  [3:0]  io_master_rid
+  input  [3:0]  io_master_rid,
+
+  output        dbg_axi_err
 );
   localparam [2:0] S_IDLE   = 3'd0;
   localparam [2:0] S_RD_AR  = 3'd1;
@@ -92,13 +94,16 @@ module rv32e_axi4_master (
   reg [31:0] ifu_rdata_r;
   reg        lsu_resp_valid_r;
   reg [31:0] lsu_rdata_r;
+  reg        axi_err_r;
 
   /* verilator lint_off UNUSEDSIGNAL */
-  wire [11:0] unused_axi_meta = {io_master_bresp, io_master_bid, io_master_rresp, io_master_rid};
+  wire [7:0] unused_axi_meta = {io_master_bid, io_master_rid};
   /* verilator lint_on UNUSEDSIGNAL */
 
-  wire lsu_cross_word = ((io_lsu_size == 2'b10) && (io_lsu_addr[1:0] != 2'b00)) ||
-                        ((io_lsu_size == 2'b01) && (io_lsu_addr[1:0] == 2'b11));
+  wire lsu_cross_word     = ((io_lsu_size == 2'b10) && (io_lsu_addr[1:0] != 2'b00)) ||
+                            ((io_lsu_size == 2'b01) && (io_lsu_addr[1:0] == 2'b11));
+  wire lsu_unaligned_half = (io_lsu_size == 2'b01) && (io_lsu_addr[1:0] == 2'b01);
+  wire lsu_use_word_bus   = lsu_cross_word || lsu_unaligned_half;
 
   wire [31:0] next_word_addr = {req_addr_r[31:2] + 30'd1, 2'b00};
 
@@ -202,6 +207,7 @@ module rv32e_axi4_master (
   assign io_master_arburst = 2'b01;
 
   assign io_master_rready  = rready_r;
+  assign dbg_axi_err       = axi_err_r;
 
   always @(posedge clock) begin
     if (reset) begin
@@ -228,6 +234,7 @@ module rv32e_axi4_master (
       ifu_rdata_r      <= 32'd0;
       lsu_resp_valid_r <= 1'b0;
       lsu_rdata_r      <= 32'd0;
+      axi_err_r        <= 1'b0;
     end else begin
       ifu_resp_valid_r <= 1'b0;
       lsu_resp_valid_r <= 1'b0;
@@ -252,13 +259,13 @@ module rv32e_axi4_master (
             beat_r         <= 1'b0;
             if (!io_lsu_wen) begin
               arvalid_r <= 1'b1;
-              araddr_r  <= lsu_cross_word ? {io_lsu_addr[31:2], 2'b00} : io_lsu_addr;
-              arsize_r  <= lsu_cross_word ? 3'b010 : {1'b0, io_lsu_size};
+              araddr_r  <= lsu_use_word_bus ? {io_lsu_addr[31:2], 2'b00} : io_lsu_addr;
+              arsize_r  <= lsu_use_word_bus ? 3'b010 : {1'b0, io_lsu_size};
               state_r   <= S_RD_AR;
             end else begin
               awvalid_r <= 1'b1;
-              awaddr_r  <= lsu_cross_word ? {io_lsu_addr[31:2], 2'b00} : io_lsu_addr;
-              awsize_r  <= lsu_cross_word ? 3'b010 : {1'b0, io_lsu_size};
+              awaddr_r  <= lsu_use_word_bus ? {io_lsu_addr[31:2], 2'b00} : io_lsu_addr;
+              awsize_r  <= lsu_use_word_bus ? 3'b010 : {1'b0, io_lsu_size};
               wvalid_r  <= 1'b1;
               wdata_r   <= beat0_wdata;
               wstrb_r   <= beat0_wstrb;
@@ -278,6 +285,9 @@ module rv32e_axi4_master (
         S_RD_R: begin
           if (rready_r && io_master_rvalid && io_master_rlast) begin
             rready_r <= 1'b0;
+            if (io_master_rresp != 2'b00) begin
+              axi_err_r <= 1'b1;
+            end
             if (cross_word_r && !beat_r) begin
               rdata0_hi_r <= io_master_rdata[31:8];
               beat_r      <= 1'b1;
@@ -314,6 +324,9 @@ module rv32e_axi4_master (
         S_WR_B: begin
           if (bready_r && io_master_bvalid) begin
             bready_r <= 1'b0;
+            if (io_master_bresp != 2'b00) begin
+              axi_err_r <= 1'b1;
+            end
             if (cross_word_r && !beat_r) begin
               beat_r    <= 1'b1;
               awvalid_r <= 1'b1;

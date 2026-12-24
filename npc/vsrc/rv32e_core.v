@@ -328,7 +328,7 @@ module rv32e_core #(
       retire_r     <= 1'b0;
       halted_r     <= 1'b0;
       mcycle_r     <= 64'd0;
-      csr_mstatus  <= 32'd0;
+      csr_mstatus  <= 32'h00001800;
       csr_mie      <= 32'd0;
       csr_mtvec    <= 32'd0;
       csr_mscratch <= 32'd0;
@@ -365,8 +365,11 @@ module rv32e_core #(
           end else begin
             if (regwrite && (rd != 5'd0) && !rd[4]) gpr[rd[3:0]] <= wb_data;
             if (is_ecall) begin
-              csr_mepc   <= pc_r;
-              csr_mcause <= 32'd11;
+              csr_mepc    <= pc_r;
+              csr_mcause  <= 32'd11;
+              csr_mstatus <= {csr_mstatus[31:13], 2'b11, csr_mstatus[10:8], csr_mstatus[3], csr_mstatus[6:4], 1'b0, csr_mstatus[2:0]};
+            end else if (is_mret) begin
+              csr_mstatus <= {csr_mstatus[31:13], 2'b11, csr_mstatus[10:8], 1'b1, csr_mstatus[6:4], csr_mstatus[7], csr_mstatus[2:0]};
             end else if (is_csr && csr_wen) begin
               case (csr_addr)
                 12'h300: csr_mstatus  <= csr_wdata;
@@ -376,6 +379,8 @@ module rv32e_core #(
                 12'h341: csr_mepc     <= csr_wdata;
                 12'h342: csr_mcause   <= csr_wdata;
                 12'h344: csr_mip      <= csr_wdata;
+                12'hB00: mcycle_r     <= {mcycle_r[63:32], csr_wdata};
+                12'hB80: mcycle_r     <= {csr_wdata, mcycle_r[31:0]};
                 default: ;
               endcase
             end

@@ -15,6 +15,13 @@ static constexpr uint32_t kUartData = 0x10000000u;
 static constexpr uint32_t kUartStatus = 0x10000004u;
 static constexpr uint32_t kTimerLo = 0x20000000u;
 static constexpr uint32_t kTimerHi = 0x20000004u;
+static constexpr uint32_t kKbdAddr = 0xa0000060u;
+static constexpr uint32_t kVgaCtlAddr = 0xa0000100u;
+static constexpr uint32_t kVgaSyncAddr = 0xa0000104u;
+static constexpr uint32_t kFbBase = 0xa1000000u;
+static constexpr uint32_t kVgaWidth = 400u;
+static constexpr uint32_t kVgaHeight = 300u;
+static constexpr uint32_t kFbSize = kVgaWidth * kVgaHeight * 4u;
 static constexpr uint64_t kDefaultMaxCycles = 500000000ull;
 static constexpr size_t kIRingSize = 16;
 
@@ -94,6 +101,8 @@ struct Axi4Slave {
   bool aw_captured = false;
   uint32_t aw_addr = 0;
   uint8_t aw_id = 0;
+  uint8_t aw_size = 0;
+  uint8_t aw_len = 0;
   bool w_captured = false;
   uint32_t w_data = 0;
   uint8_t w_strb = 0;
@@ -113,9 +122,12 @@ struct Axi4Slave {
 };
 
 static std::vector<uint8_t> pmem;
+static std::vector<uint8_t> g_fb;
 static size_t g_img_size = 0;
 static uint64_t g_cycles = 0;
 static uint64_t g_insts = 0;
+static uint64_t g_fb_syncs = 0;
+static bool g_print_gpu = false;
 static std::mt19937 g_rng(0x12345678u);
 static uint64_t g_status_cycle = ~0ull;
 static uint32_t g_status_value = 0;
@@ -128,6 +140,10 @@ static Axi4Slave g_slave;
 
 static bool in_pmem(const uint32_t addr, const uint32_t len) {
   return addr >= kPmemBase && static_cast<uint64_t>(addr - kPmemBase) + len <= kPmemSize;
+}
+
+static bool in_fb(const uint32_t addr, const uint32_t len) {
+  return addr >= kFbBase && static_cast<uint64_t>(addr - kFbBase) + len <= kFbSize;
 }
 
 static uint32_t slave_read_word(const uint32_t addr) {
@@ -148,6 +164,27 @@ static uint32_t slave_read_word(const uint32_t addr) {
     g_mmio_pending = true;
     return static_cast<uint32_t>((g_cycles / 100u) >> 32);
   }
+  if (aligned == kKbdAddr) {
+    g_mmio_pending = true;
+    return 0u;
+  }
+  if (aligned == kVgaCtlAddr) {
+    g_mmio_pending = true;
+    return (kVgaWidth << 16) | kVgaHeight;
+  }
+  if (aligned == kVgaSyncAddr) {
+    g_mmio_pending = true;
+    return 0u;
+  }
+  if (in_fb(aligned, 4u)) {
+    g_mmio_pending = true;
+    const uint32_t off = aligned - kFbBase;
+    uint32_t val = 0;
+    for (uint32_t i = 0; i < 4u; ++i) {
+      val |= static_cast<uint32_t>(g_fb[off + i]) << (8u * i);
+    }
+    return val;
+  }
   if (in_pmem(aligned, 4u)) {
     const uint32_t off = aligned - kPmemBase;
     uint32_t val = 0;
@@ -166,6 +203,25 @@ static void slave_write_word(const uint32_t addr, const uint32_t data, const uin
     g_mmio_pending = true;
     if (strb & 1u) {
       std::fputc(static_cast<int>(data & 0xffu), stderr);
+    }
+    return;
+  }
+  if (aligned == kVgaSyncAddr) {
+    g_mmio_pending = true;
+    if (data != 0u) ++g_fb_syncs;
+    return;
+  }
+  if (aligned == kVgaCtlAddr || aligned == kKbdAddr) {
+    g_mmio_pending = true;
+    return;
+  }
+  if (in_fb(aligned, 4u)) {
+    g_mmio_pending = true;
+    const uint32_t off = aligned - kFbBase;
+    for (uint32_t i = 0; i < 4u; ++i) {
+      if ((strb >> i) & 1u) {
+        g_fb[off + i] = static_cast<uint8_t>((data >> (8u * i)) & 0xffu);
+      }
     }
     return;
   }
@@ -313,6 +369,12 @@ static bool check_axi4_protocol(const Vrv32e_axi4_top* const top) {
       ok = false;
     }
   }
+  if (top->dbg_axi_err) {
+    std::fprintf(stderr, "AXI4 PROTOCOL VIOLATION (non-OKAY BRESP/RRESP sticky error) at cycle %llu\n",
+                 static_cast<unsigned long long>(g_cycles));
+    ++g_chk.violations;
+    ok = false;
+  }
   return ok;
 }
 
@@ -322,6 +384,10 @@ static bool single_cycle(Vrv32e_axi4_top* const top) {
   top->eval();
 
   if (!check_axi4_protocol(top)) return false;
+
+  if (top->dbg_clint_access) {
+    g_mmio_pending = true;
+  }
 
   // Sample master + slave signals right before posedge
   const bool arvalid = top->io_master_arvalid;
@@ -397,6 +463,14 @@ static bool single_cycle(Vrv32e_axi4_top* const top) {
     } else if (arvalid && arready) {
       ++g_chk.ar_handshakes;
       ++g_chk.checks;
+      if (arsize > 2u || arlen != 0u || (araddr & ((1u << arsize) - 1u)) != 0u) {
+        std::fprintf(stderr,
+                     "AXI4 PROTOCOL VIOLATION (AR attrs: addr=0x%08x size=%u len=%u) at cycle %llu\n",
+                     araddr, static_cast<unsigned>(arsize), static_cast<unsigned>(arlen),
+                     static_cast<unsigned long long>(g_cycles));
+        ++g_chk.violations;
+        return false;
+      }
       g_slave.r_active = true;
       g_slave.r_id = arid;
       g_slave.r_data = slave_read_word(araddr);
@@ -422,9 +496,19 @@ static bool single_cycle(Vrv32e_axi4_top* const top) {
       } else if (awvalid && awready) {
         ++g_chk.aw_handshakes;
         ++g_chk.checks;
+        if (awsize > 2u || awlen != 0u || (awaddr & ((1u << awsize) - 1u)) != 0u) {
+          std::fprintf(stderr,
+                       "AXI4 PROTOCOL VIOLATION (AW attrs: addr=0x%08x size=%u len=%u) at cycle %llu\n",
+                       awaddr, static_cast<unsigned>(awsize), static_cast<unsigned>(awlen),
+                       static_cast<unsigned long long>(g_cycles));
+          ++g_chk.violations;
+          return false;
+        }
         g_slave.aw_captured = true;
         g_slave.aw_addr = awaddr;
         g_slave.aw_id = awid;
+        g_slave.aw_size = awsize;
+        g_slave.aw_len = awlen;
       }
     }
     if (!g_slave.w_captured) {
@@ -433,12 +517,32 @@ static bool single_cycle(Vrv32e_axi4_top* const top) {
       } else if (wvalid && wready) {
         ++g_chk.w_handshakes;
         ++g_chk.checks;
+        if (wstrb == 0u || !wlast) {
+          std::fprintf(stderr,
+                       "AXI4 PROTOCOL VIOLATION (W attrs: wstrb=0x%x wlast=%d) at cycle %llu\n",
+                       static_cast<unsigned>(wstrb), static_cast<int>(wlast),
+                       static_cast<unsigned long long>(g_cycles));
+          ++g_chk.violations;
+          return false;
+        }
         g_slave.w_captured = true;
         g_slave.w_data = wdata;
         g_slave.w_strb = wstrb;
       }
     }
     if (g_slave.aw_captured && g_slave.w_captured) {
+      ++g_chk.checks;
+      const uint32_t lane_base = g_slave.aw_addr & ~((1u << g_slave.aw_size) - 1u);
+      const uint32_t mask = ((1u << (1u << g_slave.aw_size)) - 1u) << (lane_base & 3u);
+      if (g_slave.w_strb == 0u || (g_slave.w_strb & ~mask) != 0u) {
+        std::fprintf(stderr,
+                     "AXI4 PROTOCOL VIOLATION (narrow WSTRB: awaddr=0x%08x awsize=%u wstrb=0x%x allowed=0x%x) at cycle %llu\n",
+                     g_slave.aw_addr, static_cast<unsigned>(g_slave.aw_size),
+                     static_cast<unsigned>(g_slave.w_strb), mask,
+                     static_cast<unsigned long long>(g_cycles));
+        ++g_chk.violations;
+        return false;
+      }
       slave_write_word(g_slave.aw_addr, g_slave.w_data, g_slave.w_strb);
       g_slave.aw_captured = false;
       g_slave.w_captured = false;
@@ -469,18 +573,21 @@ int main(int argc, char** argv) {
       rand_delay = true;
     } else if (std::strcmp(argv[i], "--seed") == 0 && i + 1 < argc) {
       seed = static_cast<uint32_t>(std::strtoul(argv[++i], nullptr, 0));
+    } else if (std::strcmp(argv[i], "--print-gpu") == 0) {
+      g_print_gpu = true;
     } else if (image == nullptr) {
       image = argv[i];
     }
   }
   if (image == nullptr) {
     std::fprintf(stderr,
-                 "Usage: %s <image.bin> [--max-cycles N] [--rand-delay] [--seed S] [--diff <nemu-so>]\n",
+                 "Usage: %s <image.bin> [--max-cycles N] [--rand-delay] [--seed S] [--diff <nemu-so>] [--print-gpu]\n",
                  argv[0]);
     return 2;
   }
 
   pmem.assign(kPmemSize, 0);
+  g_fb.assign(kFbSize, 0);
   if (!load_image(image)) return 2;
   if (diff_so != nullptr && !init_difftest(diff_so)) return 2;
 
@@ -496,6 +603,24 @@ int main(int argc, char** argv) {
   contextp->commandArgs(argc, argv);
   Vrv32e_axi4_top* const top = new Vrv32e_axi4_top{contextp};
   top->io_interrupt = 0;
+  top->io_slave_awvalid = 0;
+  top->io_slave_awaddr = 0;
+  top->io_slave_awid = 0;
+  top->io_slave_awlen = 0;
+  top->io_slave_awsize = 0;
+  top->io_slave_awburst = 0;
+  top->io_slave_wvalid = 0;
+  top->io_slave_wdata = 0;
+  top->io_slave_wstrb = 0;
+  top->io_slave_wlast = 0;
+  top->io_slave_bready = 0;
+  top->io_slave_arvalid = 0;
+  top->io_slave_araddr = 0;
+  top->io_slave_arid = 0;
+  top->io_slave_arlen = 0;
+  top->io_slave_arsize = 0;
+  top->io_slave_arburst = 0;
+  top->io_slave_rready = 0;
   drive_slave_outputs(top);
   top->clock = 0;
   top->reset = 1;
@@ -507,6 +632,7 @@ int main(int argc, char** argv) {
   top->reset = 0;
   g_cycles = 0;
   g_insts = 0;
+  g_fb_syncs = 0;
   g_status_cycle = ~0ull;
   g_mmio_pending = false;
 
@@ -565,6 +691,18 @@ int main(int argc, char** argv) {
       }
       g_mmio_pending = false;
     }
+  }
+
+  if (g_fb_syncs > 0 || g_print_gpu) {
+    uint32_t nonzero_pixels = 0;
+    for (uint32_t p = 0; p < kVgaWidth * kVgaHeight; ++p) {
+      uint32_t px = 0;
+      std::memcpy(&px, &g_fb[p * 4u], 4u);
+      if (px != 0u) ++nonzero_pixels;
+    }
+    std::printf("GPU summary: fb_syncs = %llu, nonzero_pixels = %u / %u\n",
+                static_cast<unsigned long long>(g_fb_syncs),
+                nonzero_pixels, kVgaWidth * kVgaHeight);
   }
 
   int status;

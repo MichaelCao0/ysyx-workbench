@@ -1,5 +1,7 @@
 // Stage D3: Synthesizable RV32E AXI4 Top with internal CLINT slave (0x02000000..0x0200FFFF)
-module rv32e_axi4_top (
+module rv32e_axi4_top #(
+  parameter [31:0] RESET_PC = 32'h80000000
+) (
   input          clock,
   input          reset,
   input          io_interrupt,
@@ -38,16 +40,71 @@ module rv32e_axi4_top (
   input          io_master_rlast,
   input  [3:0]   io_master_rid,
 
+  output         io_slave_awready,
+  input          io_slave_awvalid,
+  input  [31:0]  io_slave_awaddr,
+  input  [3:0]   io_slave_awid,
+  input  [7:0]   io_slave_awlen,
+  input  [2:0]   io_slave_awsize,
+  input  [1:0]   io_slave_awburst,
+
+  output         io_slave_wready,
+  input          io_slave_wvalid,
+  input  [31:0]  io_slave_wdata,
+  input  [3:0]   io_slave_wstrb,
+  input          io_slave_wlast,
+
+  input          io_slave_bready,
+  output         io_slave_bvalid,
+  output [1:0]   io_slave_bresp,
+  output [3:0]   io_slave_bid,
+
+  output         io_slave_arready,
+  input          io_slave_arvalid,
+  input  [31:0]  io_slave_araddr,
+  input  [3:0]   io_slave_arid,
+  input  [7:0]   io_slave_arlen,
+  input  [2:0]   io_slave_arsize,
+  input  [1:0]   io_slave_arburst,
+
+  input          io_slave_rready,
+  output         io_slave_rvalid,
+  output [1:0]   io_slave_rresp,
+  output [31:0]  io_slave_rdata,
+  output         io_slave_rlast,
+  output [3:0]   io_slave_rid,
+
   output [31:0]  dbg_pc,
   output [31:0]  dbg_retire_pc,
   output [511:0] dbg_gprs,
   output         dbg_retire,
   output         dbg_halted,
-  output [31:0]  dbg_inst
+  output [31:0]  dbg_inst,
+  output         dbg_clint_access,
+  output         dbg_axi_err
 );
   /* verilator lint_off UNUSEDSIGNAL */
   wire unused_interrupt = io_interrupt;
+  wire unused_slave_in  = io_slave_awvalid | (|io_slave_awaddr) | (|io_slave_awid) |
+                          (|io_slave_awlen) | (|io_slave_awsize) | (|io_slave_awburst) |
+                          io_slave_wvalid | (|io_slave_wdata) | (|io_slave_wstrb) |
+                          io_slave_wlast | io_slave_bready |
+                          io_slave_arvalid | (|io_slave_araddr) | (|io_slave_arid) |
+                          (|io_slave_arlen) | (|io_slave_arsize) | (|io_slave_arburst) |
+                          io_slave_rready;
   /* verilator lint_on UNUSEDSIGNAL */
+
+  assign io_slave_awready = 1'b0;
+  assign io_slave_wready  = 1'b0;
+  assign io_slave_bvalid  = 1'b0;
+  assign io_slave_bresp   = 2'b00;
+  assign io_slave_bid     = 4'd0;
+  assign io_slave_arready = 1'b0;
+  assign io_slave_rvalid  = 1'b0;
+  assign io_slave_rresp   = 2'b00;
+  assign io_slave_rdata   = 32'd0;
+  assign io_slave_rlast   = 1'b0;
+  assign io_slave_rid     = 4'd0;
 
   // Core <-> Master SimpleBus wires
   wire        ifu_reqValid;
@@ -119,7 +176,10 @@ module rv32e_axi4_top (
   wire c_ar_fire = m_arvalid && rd_to_clint && c_arready;
   wire c_aw_fire = m_awvalid && wr_to_clint && c_awready;
   wire c_w_fire  = m_wvalid  && wr_to_clint && c_wready;
+  wire c_read_lo = (m_araddr[15:0] == 16'h0000) || (m_araddr[15:0] == 16'hBFF8);
   wire c_read_hi = (m_araddr[15:0] == 16'h0004) || (m_araddr[15:0] == 16'hBFFC);
+
+  assign dbg_clint_access = c_ar_fire || c_aw_fire;
 
   always @(posedge clock) begin
     if (reset) begin
@@ -137,7 +197,8 @@ module rv32e_axi4_top (
       if (c_ar_fire) begin
         clint_rvalid_r <= 1'b1;
         clint_rid_r    <= m_arid;
-        clint_rdata_r  <= c_read_hi ? clint_mtime_r[63:32] : clint_mtime_r[31:0];
+        clint_rdata_r  <= c_read_lo ? clint_mtime_r[31:0] :
+                          c_read_hi ? clint_mtime_r[63:32] : 32'd0;
       end else if (clint_rvalid_r && m_rready && rd_to_clint) begin
         clint_rvalid_r <= 1'b0;
       end
@@ -197,7 +258,7 @@ module rv32e_axi4_top (
   assign m_rlast   = rd_to_clint ? 1'b1           : io_master_rlast;
   assign m_rid     = rd_to_clint ? clint_rid_r    : io_master_rid;
 
-  rv32e_core #(.RESET_PC(32'h80000000)) core (
+  rv32e_core #(.RESET_PC(RESET_PC)) core (
     .clock            (clock),
     .reset            (reset),
     .io_ifu_reqValid  (ifu_reqValid),
@@ -263,6 +324,7 @@ module rv32e_axi4_top (
     .io_master_rresp   (m_rresp),
     .io_master_rdata   (m_rdata),
     .io_master_rlast   (m_rlast),
-    .io_master_rid     (m_rid)
+    .io_master_rid     (m_rid),
+    .dbg_axi_err       (dbg_axi_err)
   );
 endmodule
