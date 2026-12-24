@@ -15,6 +15,13 @@ static constexpr uint32_t kUartData = 0x10000000u;
 static constexpr uint32_t kUartStatus = 0x10000004u;
 static constexpr uint32_t kTimerLo = 0x20000000u;
 static constexpr uint32_t kTimerHi = 0x20000004u;
+static constexpr uint32_t kKbdAddr = 0xa0000060u;
+static constexpr uint32_t kVgaCtlAddr = 0xa0000100u;
+static constexpr uint32_t kVgaSyncAddr = 0xa0000104u;
+static constexpr uint32_t kFbBase = 0xa1000000u;
+static constexpr uint32_t kVgaWidth = 400u;
+static constexpr uint32_t kVgaHeight = 300u;
+static constexpr uint32_t kFbSize = kVgaWidth * kVgaHeight * 4u;
 static constexpr uint64_t kDefaultMaxCycles = 500000000ull;
 static constexpr size_t kIRingSize = 16;
 
@@ -43,9 +50,12 @@ struct DiffTestApi {
 };
 
 static std::vector<uint8_t> pmem;
+static std::vector<uint8_t> g_fb;
 static size_t g_img_size = 0;
 static uint64_t g_cycles = 0;
 static uint64_t g_insts = 0;
+static uint64_t g_fb_syncs = 0;
+static bool g_print_gpu = false;
 static std::mt19937 g_rng(0x12345678u);
 static uint64_t g_status_cycle = ~0ull;
 static uint32_t g_status_value = 0;
@@ -58,6 +68,10 @@ static bool in_pmem(const uint32_t addr, const uint32_t len) {
   return addr >= kPmemBase && static_cast<uint64_t>(addr - kPmemBase) + len <= kPmemSize;
 }
 
+static bool in_fb(const uint32_t addr, const uint32_t len) {
+  return addr >= kFbBase && static_cast<uint64_t>(addr - kFbBase) + len <= kFbSize;
+}
+
 static uint32_t mem_read(const uint32_t addr, const uint32_t len) {
   if (addr == kUartStatus) {
     if (g_status_cycle != g_cycles) {
@@ -68,6 +82,17 @@ static uint32_t mem_read(const uint32_t addr, const uint32_t len) {
   }
   if (addr == kTimerLo) return static_cast<uint32_t>(g_cycles / 100u);
   if (addr == kTimerHi) return static_cast<uint32_t>((g_cycles / 100u) >> 32);
+  if (addr >= kKbdAddr && addr < kKbdAddr + 4u) return 0u;
+  if (addr == kVgaCtlAddr) return (kVgaWidth << 16) | kVgaHeight;
+  if (addr == kVgaSyncAddr) return 0u;
+  if (in_fb(addr, len)) {
+    const uint32_t off = addr - kFbBase;
+    uint32_t val = 0;
+    for (uint32_t i = 0; i < len; ++i) {
+      val |= static_cast<uint32_t>(g_fb[off + i]) << (8u * i);
+    }
+    return val;
+  }
   if (in_pmem(addr, len)) {
     const uint32_t off = addr - kPmemBase;
     uint32_t val = 0;
@@ -82,6 +107,19 @@ static uint32_t mem_read(const uint32_t addr, const uint32_t len) {
 static void mem_write(const uint32_t addr, const uint32_t len, const uint32_t data) {
   if (addr == kUartData) {
     std::fputc(static_cast<int>(data & 0xffu), stderr);
+    return;
+  }
+  if (addr == kVgaSyncAddr) {
+    if (data != 0u) ++g_fb_syncs;
+    return;
+  }
+  if (addr >= kVgaCtlAddr && addr < kVgaCtlAddr + 8u) return;
+  if (addr >= kKbdAddr && addr < kKbdAddr + 4u) return;
+  if (in_fb(addr, len)) {
+    const uint32_t off = addr - kFbBase;
+    for (uint32_t i = 0; i < len; ++i) {
+      g_fb[off + i] = static_cast<uint8_t>(data >> (8u * i));
+    }
     return;
   }
   if (in_pmem(addr, len)) {
@@ -207,16 +245,19 @@ int main(int argc, char** argv) {
       diff_so = argv[++i];
     } else if (std::strncmp(argv[i], "--diff=", 7) == 0) {
       diff_so = argv[i] + 7;
+    } else if (std::strcmp(argv[i], "--print-gpu") == 0) {
+      g_print_gpu = true;
     } else if (image == nullptr) {
       image = argv[i];
     }
   }
   if (image == nullptr) {
-    std::fprintf(stderr, "Usage: %s <image.bin> [--max-cycles N] [--diff <nemu-so>]\n", argv[0]);
+    std::fprintf(stderr, "Usage: %s <image.bin> [--max-cycles N] [--diff <nemu-so>] [--print-gpu]\n", argv[0]);
     return 2;
   }
 
   pmem.assign(kPmemSize, 0);
+  g_fb.assign(kFbSize, 0);
   if (!load_image(image)) return 2;
   if (diff_so != nullptr && !init_difftest(diff_so)) return 2;
 
@@ -237,6 +278,7 @@ int main(int argc, char** argv) {
   top->reset = 0;
   g_cycles = 0;
   g_insts = 0;
+  g_fb_syncs = 0;
   g_status_cycle = ~0ull;
   g_mmio_pending = false;
 
@@ -291,6 +333,18 @@ int main(int argc, char** argv) {
       }
       g_mmio_pending = false;
     }
+  }
+
+  if (g_fb_syncs > 0 || g_print_gpu) {
+    uint32_t nonzero_pixels = 0;
+    for (uint32_t p = 0; p < kVgaWidth * kVgaHeight; ++p) {
+      uint32_t px = 0;
+      std::memcpy(&px, &g_fb[p * 4u], 4u);
+      if (px != 0u) ++nonzero_pixels;
+    }
+    std::printf("GPU summary: fb_syncs = %llu, nonzero_pixels = %u / %u\n",
+                static_cast<unsigned long long>(g_fb_syncs),
+                nonzero_pixels, kVgaWidth * kVgaHeight);
   }
 
   int status;

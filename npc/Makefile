@@ -31,6 +31,12 @@ else ifeq ($(TOP_MODULE),rv32e_npc)
   VSRC := vsrc/rv32e_core.v vsrc/rv32e_npc.v
   CSRC := csrc/rv32e_npc.cpp
   NXDC_FILE := constr/rv32e_npc.nxdc
+else ifeq ($(TOP_MODULE),rv32e_axi4)
+  DEFAULT_BUILD_DIR := build/rv32e_axi4
+  VERILATOR_TOP := rv32e_axi4_top
+  VSRC := vsrc/rv32e_core.v vsrc/rv32e_axi4_master.v vsrc/rv32e_axi4_top.v
+  CSRC := csrc/rv32e_axi4.cpp
+  NXDC_FILE := constr/rv32e_axi4.nxdc
 else
   DEFAULT_BUILD_DIR := build
   VSRC := vsrc/top.v
@@ -39,15 +45,16 @@ else
 endif
 
 BUILD_DIR ?= $(DEFAULT_BUILD_DIR)
+VERILATOR_TOP ?= $(TOP_MODULE)
 OBJ_DIR := $(BUILD_DIR)/obj_dir
 BIN := $(BUILD_DIR)/V$(TOP_MODULE)
-VERILATOR_FLAGS := --cc --exe --build -j 0 -Wall --top-module $(TOP_MODULE) --trace-fst
+VERILATOR_FLAGS := --cc --exe --build -j 0 -Wall --top-module $(VERILATOR_TOP) --trace-fst
 
 NVBOARD_HOME ?= $(abspath ../nvboard)
 include $(NVBOARD_HOME)/scripts/nvboard.mk
 
 CXXFLAGS += $(addprefix -I, $(INC_PATH))
-ifeq ($(TOP_MODULE),rv32e_npc)
+ifneq ($(filter rv32e_npc rv32e_axi4,$(TOP_MODULE)),)
   LDFLAGS += -ldl
 endif
 
@@ -58,11 +65,11 @@ $(AUTO_BIND): $(NXDC_FILE) $(NVBOARD_HOME)/scripts/auto_pin_bind.py
 
 $(BIN): $(VSRC) $(CSRC) $(AUTO_BIND) $(NVBOARD_ARCHIVE)
 	@mkdir -p $(OBJ_DIR)
-	$(VERILATOR) $(VERILATOR_FLAGS) --top-module $(TOP_MODULE) $^ \
+	$(VERILATOR) $(VERILATOR_FLAGS) --top-module $(VERILATOR_TOP) $^ \
 	  $(addprefix -CFLAGS , $(CXXFLAGS)) $(addprefix -LDFLAGS , $(LDFLAGS)) \
 	  --Mdir $(OBJ_DIR) --exe -o $(abspath $(BIN))
 
-.PHONY: all sim sim-board sim-board-test sim-light sim-light-board sim-light-board-test sim-scpu sim-scpu-board sim-scpu-board-test sim-minirv build-npc build-npc-bus build-rv32e-npc lint clean
+.PHONY: all sim sim-board sim-board-test sim-light sim-light-board sim-light-board-test sim-scpu sim-scpu-board sim-scpu-board-test sim-minirv build-npc build-npc-bus build-rv32e-npc build-rv32e-axi4 lint clean
 
 all: sim
 
@@ -106,8 +113,11 @@ build-npc-bus:
 build-rv32e-npc:
 	$(MAKE) TOP_MODULE=rv32e_npc build/rv32e_npc/Vrv32e_npc
 
+build-rv32e-axi4:
+	$(MAKE) TOP_MODULE=rv32e_axi4 build/rv32e_axi4/Vrv32e_axi4
+
 lint:
-	$(VERILATOR) --lint-only -Wall --top-module $(TOP_MODULE) $(VSRC)
+	$(VERILATOR) --lint-only -Wall --top-module $(VERILATOR_TOP) $(VSRC)
 
 clean:
 	rm -rf $(BUILD_DIR)
