@@ -24,7 +24,7 @@ module vga_anim_top(
       box_y <= 10'd64;
       dir_x <= 1'b0;
       dir_y <= 1'b0;
-      prev_vsync <= 1'b1;
+      prev_vsync <= 1'b0;
     end else begin
       prev_vsync <= vsync;
       // Update sprite position once per frame on vsync falling edge

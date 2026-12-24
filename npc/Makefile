@@ -38,6 +38,7 @@ OBJ_DIR := $(BUILD_DIR)/obj_dir
 BIN := $(BUILD_DIR)/V$(TOP_MODULE)
 VERILATOR_FLAGS := --cc --exe --build -j 0 -Wall --top-module $(TOP_MODULE) --trace-fst
 
+NVBOARD_HOME ?= $(abspath ../nvboard)
 include $(NVBOARD_HOME)/scripts/nvboard.mk
 
 CXXFLAGS += $(addprefix -I, $(INC_PATH))

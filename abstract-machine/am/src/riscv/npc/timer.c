@@ -25,8 +25,8 @@ void __am_timer_uptime(AM_TIMER_UPTIME_T *uptime) {
     lo = __read_mcycle();
     hi2 = __read_mcycleh();
   } while (hi != hi2);
-  // k=1: the 25MHz clock drives both the CPU and the SoC.
-  uptime->us = (((uint64_t)hi << 32) | lo) / 25;
+  // k=4: 100MHz CPU clock vs 25MHz SoC peripheral clock.
+  uptime->us = (((uint64_t)hi << 32) | lo) / 100;
 #else
   uint32_t lo = *(volatile uint32_t *)0x20000000;
   uint32_t hi = *(volatile uint32_t *)0x20000004;

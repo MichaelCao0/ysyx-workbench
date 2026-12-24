@@ -20,7 +20,7 @@ module tb_netlist;
   reg [31:0] mem [0:262143];
   wire [31:0] ifu_widx = (io_ifu_addr - BASE) >> 2;
   wire [31:0] lsu_widx = (io_lsu_addr - BASE) >> 2;
-  ysyx_michaelcao dut (
+  ysyx_michaelcao_signoff_wrap dut (
     .clock(clock), .reset(reset),
     .io_ifu_reqValid(io_ifu_reqValid), .io_ifu_addr(io_ifu_addr),
     .io_ifu_respValid(io_ifu_respValid), .io_ifu_rdata(io_ifu_rdata),

@@ -112,7 +112,29 @@ module tb_exp07;
     send_byte(8'hF0); wait_rx(); send_byte(8'h29); wait_rx();
     if (key_down !== 1'b0 || press_count !== 8'h04) errors = errors + 1;
 
-    if (errors == 0) $display("PASS exp07: PS/2 byte RX, ASCII ROM, key-down count and blank-on-release");
+    // Left Shift (12) + A (1C) -> uppercase 'A' (0x41), count=5.
+    send_byte(8'h12); wait_rx();
+    send_byte(8'h1C); wait_rx();
+    if (key_down !== 1'b1 || press_count !== 8'h05 || ascii_code !== 8'h41) errors = errors + 1;
+    send_byte(8'hF0); wait_rx(); send_byte(8'h1C); wait_rx();
+    if (key_down !== 1'b0) errors = errors + 1;
+    send_byte(8'hF0); wait_rx(); send_byte(8'h12); wait_rx();
+
+    // CapsLock (58) toggle -> count=6, then H (33) -> uppercase 'H' (0x48), count=7.
+    send_byte(8'h58); wait_rx();
+    if (key_down !== 1'b1 || press_count !== 8'h06) errors = errors + 1;
+    send_byte(8'hF0); wait_rx(); send_byte(8'h58); wait_rx();
+    send_byte(8'h33); wait_rx();
+    if (key_down !== 1'b1 || press_count !== 8'h07 || ascii_code !== 8'h48) errors = errors + 1;
+    send_byte(8'hF0); wait_rx(); send_byte(8'h33); wait_rx();
+
+    // Extended E0 prefix (E0 75 Up arrow) -> scancode=75, ascii=00, count=8.
+    send_byte(8'hE0); wait_rx(); send_byte(8'h75); wait_rx();
+    if (key_down !== 1'b1 || press_count !== 8'h08 || scancode !== 8'h75 || ascii_code !== 8'h00) errors = errors + 1;
+    send_byte(8'hE0); wait_rx(); send_byte(8'hF0); wait_rx(); send_byte(8'h75); wait_rx();
+    if (key_down !== 1'b0) errors = errors + 1;
+
+    if (errors == 0) $display("PASS exp07: PS/2 RX, ASCII ROM, Shift/CapsLock/E0, count and blank-on-release");
     else $display("FAIL exp07: %0d errors", errors);
     $finish;
   end

@@ -7,12 +7,21 @@
 #include <nvboard.h>
 #include "verilated.h"
 #include "VSimTop.h"
-#include "VSimTop___024root.h"
 
 void nvboard_bind_all_pins(VSimTop* top);
 
 static constexpr uint32_t kFlashSize = 16u * 1024u * 1024u;
 static std::vector<uint8_t> g_flash(kFlashSize, 0);
+
+static bool g_halted = false;
+static uint32_t g_halt_code = 0;
+static uint32_t g_halt_pc = 0;
+
+extern "C" void ysyx_trap(int32_t code, int32_t pc) {
+  g_halted = true;
+  g_halt_code = static_cast<uint32_t>(code);
+  g_halt_pc = static_cast<uint32_t>(pc);
+}
 
 extern "C" void flash_read(int32_t addr, int32_t* data) {
   const uint32_t a = static_cast<uint32_t>(addr);
@@ -46,11 +55,12 @@ static bool load_flash(const char* const path) {
 
 int main(int argc, char** argv) {
   const char* image = nullptr;
-  uint64_t max_cycles = 500000000ull;
+  uint64_t max_cycles = 2000000000ull;
   bool board_mode = false;
   int max_frames = -1;
   uint16_t init_sw = 0;
   bool print_gpio = false;
+  int clk_ratio = 4;  // 100 MHz CPU / 25 MHz SoC
 
   for (int i = 1; i < argc; ++i) {
     if (std::strcmp(argv[i], "--max-cycles") == 0 && i + 1 < argc) {
@@ -63,12 +73,15 @@ int main(int argc, char** argv) {
       init_sw = static_cast<uint16_t>(std::strtoul(argv[++i], nullptr, 0));
     } else if (std::strcmp(argv[i], "--print-gpio") == 0) {
       print_gpio = true;
+    } else if (std::strcmp(argv[i], "--clk-ratio") == 0 && i + 1 < argc) {
+      clk_ratio = std::atoi(argv[++i]);
+      if (clk_ratio < 1) clk_ratio = 1;
     } else if (image == nullptr) {
       image = argv[i];
     }
   }
   if (image == nullptr) {
-    std::fprintf(stderr, "Usage: %s <flash-image.bin> [--max-cycles N] [--board] [--frames N] [--sw HEX] [--print-gpio]\n", argv[0]);
+    std::fprintf(stderr, "Usage: %s <flash-image.bin> [--max-cycles N] [--clk-ratio K] [--board] [--frames N] [--sw HEX] [--print-gpio]\n", argv[0]);
     return 2;
   }
   if (!load_flash(image)) return 2;
@@ -99,32 +112,20 @@ int main(int argc, char** argv) {
   top->reset = 0;
 
   uint64_t cycles = 0;
-  bool halted = false;
-  auto* const rootp = top->rootp;
-  uint32_t halt_code = 0;
-  uint32_t halt_pc = 0;
   int frames = 0;
-
   for (; cycles < max_cycles; ++cycles) {
     if (board_mode && (cycles & 0x3ffull) == 0) {
       if (!nvboard_update()) break;
       if (max_frames > 0 && ++frames >= max_frames) break;
     }
-    top->clock = 1; top->cpuClock = 1; top->eval();
-    top->clock = 0; top->cpuClock = 0; top->eval();
-    const uint32_t state = rootp->SimTop__DOT__asic__DOT__soc__DOT__cpu__DOT__core0__DOT__cpu__DOT__state_r;
-    if (state == 4u) {
-      halted = true;
-      halt_code = rootp->SimTop__DOT__asic__DOT__soc__DOT__cpu__DOT__core0__DOT__cpu__DOT__gpr[10];
-      halt_pc = rootp->SimTop__DOT__asic__DOT__soc__DOT__cpu__DOT__core0__DOT__cpu__DOT__pc_r;
-      break;
-    }
-    if (cycles != 0 && (cycles % 100000000ull) == 0) {
-      std::fprintf(stderr, "[soc] %llu cycles pc=0x%08x state=%u\n",
-                   static_cast<unsigned long long>(cycles),
-                   static_cast<uint32_t>(rootp->SimTop__DOT__asic__DOT__soc__DOT__cpu__DOT__core0__DOT__cpu__DOT__pc_r),
-                   static_cast<uint32_t>(state));
-    }
+    const bool soc_edge = ((cycles % static_cast<uint64_t>(clk_ratio)) == 0);
+    if (soc_edge) top->clock = 1;
+    top->cpuClock = 1;
+    top->eval();
+    if (soc_edge) top->clock = 0;
+    top->cpuClock = 0;
+    top->eval();
+    if (g_halted) break;
   }
 
   if (print_gpio) {
@@ -141,17 +142,17 @@ int main(int argc, char** argv) {
                 static_cast<unsigned>(top->externalPins_mygpio_seg_0));
   }
 
-  if (halted) {
-    if (halt_code == 0) {
-      std::printf("HIT GOOD TRAP at pc = 0x%08x, cycles = %llu\n", halt_pc, static_cast<unsigned long long>(cycles));
+  if (g_halted) {
+    if (g_halt_code == 0) {
+      std::printf("HIT GOOD TRAP at pc = 0x%08x, cpu_cycles = %llu (clk_ratio=%d)\n",
+                  g_halt_pc, static_cast<unsigned long long>(cycles), clk_ratio);
     } else {
-      std::printf("HIT BAD TRAP at pc = 0x%08x, a0 = %u, cycles = %llu\n", halt_pc, halt_code, static_cast<unsigned long long>(cycles));
+      std::printf("HIT BAD TRAP at pc = 0x%08x, a0 = 0x%08x, cpu_cycles = %llu\n",
+                  g_halt_pc, g_halt_code, static_cast<unsigned long long>(cycles));
     }
   } else if (!board_mode) {
-    std::fprintf(stderr, "[soc] finished %llu cycles (limit %llu), not halted, pc=0x%08x state=%u\n",
-                 static_cast<unsigned long long>(cycles), static_cast<unsigned long long>(max_cycles),
-                 static_cast<uint32_t>(rootp->SimTop__DOT__asic__DOT__soc__DOT__cpu__DOT__core0__DOT__cpu__DOT__pc_r),
-                 static_cast<uint32_t>(rootp->SimTop__DOT__asic__DOT__soc__DOT__cpu__DOT__core0__DOT__cpu__DOT__state_r));
+    std::fprintf(stderr, "[soc] finished %llu cycles (limit %llu), not halted\n",
+                 static_cast<unsigned long long>(cycles), static_cast<unsigned long long>(max_cycles));
   }
   if (board_mode) {
     nvboard_quit();
@@ -159,5 +160,5 @@ int main(int argc, char** argv) {
   top->final();
   delete top;
   delete contextp;
-  return (halted && halt_code != 0) ? 1 : 0;
+  return (g_halted && g_halt_code != 0) ? 1 : 0;
 }

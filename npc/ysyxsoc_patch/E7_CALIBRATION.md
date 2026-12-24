@@ -2,29 +2,15 @@
 
 ## 1. NVBoard 绑定与 GPIO 外设验证
 - 约束文件：`npc/constr/ysyxsoc.nxdc`（绑定 `LD15..LD0`、`SW15..SW0`、`SEG0..SEG7`、`UART_TX`/`UART_RX`）
-- 驱动与仿真器：`npc/csrc/ysyxsoc.cpp` 支持 `--board` / `--frames N`（NVBoard 模式）、`--sw HEX`（headless 开关注入）、`--print-gpio`（打印 LED/SW/七段输出）
-- 七段数码管：`mygpio_top_apb.v` 已按 NVBoard 低有效 `{A,B,C,D,E,F,G,DP}` 编码更新
-- 实测结果（`npc/build/ysyxsoc/VSimTop`）：
-  - `gpio-test`：`HIT GOOD TRAP`（`183,434,207` cycles），`led=0x1234`，`seg=85:61:11:85:c1:61:61:71`（`dEAdBEEF`）
-  - `gpio-light`：`HIT GOOD TRAP`（`184,087,406` cycles），16 位流水灯循环 + 七段 `2607000F`
-  - `gpio-lock`（锁定态 `sw=0x0012`）：`HIT GOOD TRAP`（`183,905,893` cycles），`led=0x0001`，`seg=bAd00012`
-  - `gpio-lock`（解锁态 `sw=0x00A5`）：`HIT GOOD TRAP`（`184,034,067` cycles），`led=0xffff`，`seg=26070001`
-  - `SDL_VIDEODRIVER=dummy VSimTop ... --board --frames 10`：退出码 0
+- 驱动与仿真器：`npc/csrc/ysyxsoc.cpp` 通过 DPI-C `ysyx_trap` 检测停机（不窥探 RTL 内部信号），支持 `--clk-ratio K`（默认 `4`，即 100 MHz CPU / 25 MHz SoC）、`--board` / `--frames N`、`--sw HEX`、`--print-gpio`
+- 七段数码管：`mygpio_top_apb.v` 按 NVBoard 低有效 `{A,B,C,D,E,F,G,DP}` 编码
+- 堆上限：`abstract-machine/am/src/riscv/npc/trm.c` 在 `__PLATFORM_YSYXSOC` 下设为 `8 MB`，与 `ESP_PSRAM64H` 物理容量一致
 
-## 2. IPC 与频率比例校准（minirv-npc / minirv-ysyxsoc）
-- **微架构基线**：`minirv_bus.v` 为多周期（FSM）处理器，单条指令在本地 SRAM 路径约需 3–4 周期（IF → EX → MEM/WB），名义 IPC ≈ `0.25–0.33`；在 `ysyxSoC` 经 XIP Flash / PSRAM 总线取指时，受 SPI/PSRAM 串行访存延迟主导，实测启动 + `hello` / `gpio-test` 约 `1.56e8–1.84e8` cycles。
-- **E6 `microbench test` 实测**：在 `minirv-npc` 上 `8.26M cycles` 通过。
-- **频率比例校准（结合 E8 综合/后端）**：
-  - E8 `syn_sta` 综合后估算最高频率：**203 MHz**（ICSprout55 55nm，`CELLA = 10,314`）
-  - E8 `rtl2gds` 目标约束频率：**100 MHz**（`clock_port = clock`, `frequency_mhz = 100.0`）
-  - 标定换算：若按 `100 MHz` 实际流片频率运行，`1.84e8 cycles`（含 Flash bootloader 搬运）对应真实壁钟时间约 **1.84 秒**；若按 `203 MHz` 综合上限估算约 **0.91 秒**。
-  - `am/src/riscv/npc/timer.c` 通过 `mcycle` CSR 换算微秒，可根据目标工作频率 `F_MHz` 调整分频系数（当前 `100 MHz` 对应 `100 cycles/us`）。
+## 2. 频率比例校准（已落地到代码与仿真器）
+- `abstract-machine/am/src/riscv/npc/timer.c` 在 `__PLATFORM_YSYXSOC` 下读取 `mcycle/mcycleh` 并除以 `100`（对应 100 MHz CPU 时钟）
+- `npc/csrc/ysyxsoc.cpp` 默认 `--clk-ratio 4`（每 4 个 `cpuClock` 周期驱动 1 个 25 MHz SoC `clock` 周期），与 `timer.c` 的 100 MHz 标定及 E8 100 MHz 目标约束对齐
+- E8 alpha.12 实测多工艺角 STA 最高频率：**187 MHz**（目标 100 MHz，Setup WNS `+4.65 ns`、Hold WNS `+0.09 ns`，13/13 工艺角 PASS）
 
 ## 3. 流片面积与成本估算（ICSprout55 55nm）
-- **E8 `rtl2gds` 实测面积**：
-  - Die 尺寸：`164.6 um × 165.0 um` = **27,159 um² ≈ 0.0272 mm²**
-  - Core 面积：`25,856.6 um²`（利用率 `0.40`，含 filler 共 `11,204` cells）
-- **MPW 成本量级估算**（按 55nm 工艺 MPW 行业常见参考单价约 ¥30,000–¥50,000 / mm²，或一生一芯公益流片拼片槽位）：
-  - 裸核面积折算比例：`0.0272 mm²` 仅占 `1 mm²` 的 **2.72%**；
-  - 按商业 MPW 单价折算纯核面积成本约 **¥800–¥1,400**（实际流片还需计入最小面积起步价、IO Pad Ring 与 SoC 外设共享开销）；
-  - 参加一生一芯免费/公益流片计划时，核心面积远低于单颗学生核的面积预算上限，可直接满足流片面积约束。
+- E8 alpha.12 Signoff 实测面积：Die `29,446.40 um²`（`0.0294 mm²`），Core `28,089.60 um²`，利用率 `41%`，总功耗 `0.82 mW`
+- 按 55nm 商业 MPW 参考单价 ¥30,000–¥50,000 / mm² 折算，纯核面积仅占 `1 mm²` 的 `2.94%`（折算面积成本约 ¥900–¥1,500，不含最小面积起步价与 IO Pad Ring）

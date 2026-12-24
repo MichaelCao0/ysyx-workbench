@@ -20,7 +20,7 @@ mapfile -t INCDIRS < <(find "$SOC/perip" -type d | sort)
 INCS=(); for d in "${INCDIRS[@]}"; do INCS+=("-I$d"); done
 
 /usr/local/bin/verilator --cc --exe --build -j 0 -Wno-fatal --top-module SimTop \
-  --timescale 1ns/1ns --no-timing -D__VERILOG__ -DPDK_BEHAV -D__UART_TO_CONSOLE__ \
+  --timescale 1ns/1ns --no-timing -D__VERILOG__ -DPDK_BEHAV -D__UART_TO_CONSOLE__ -DYSYXSOC_DPI_TRAP \
   --Mdir "$OUT/obj_dir" -o "$OUT/VSimTop" \
   -CFLAGS "-I$NVBOARD_HOME/usr/include -I/usr/include/SDL2" \
   -LDFLAGS "$NVBOARD_HOME/build/nvboard.a -lSDL2 -lSDL2_image -lSDL2_ttf" \

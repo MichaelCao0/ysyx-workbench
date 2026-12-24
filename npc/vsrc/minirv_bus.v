@@ -1,3 +1,6 @@
+`ifdef YSYXSOC_DPI_TRAP
+import "DPI-C" function void ysyx_trap(input int code, input int pc);
+`endif
 // E7: minirv multi-cycle core with SimpleBus (valid/ready) instruction and data interfaces
 module minirv_bus #(
   parameter [31:0] RESET_PC = 32'h00000000,
@@ -30,7 +33,7 @@ module minirv_bus #(
   localparam [2:0] ST_HALTED = 3'd4;
 
   reg [31:0] pc_r;
-  reg [31:0] gpr [0:15];
+  reg [31:0] gpr [1:15];
   reg [31:0] inst_r;
   reg [2:0] state_r;
   reg retire_r;
@@ -44,8 +47,8 @@ module minirv_bus #(
   wire [4:0] rd = inst_r[11:7];
   wire [4:0] rs1 = inst_r[19:15];
   wire [4:0] rs2 = inst_r[24:20];
-  wire [31:0] rs1_val = rs1[4] ? 32'd0 : gpr[rs1[3:0]];
-  wire [31:0] rs2_val = rs2[4] ? 32'd0 : gpr[rs2[3:0]];
+  wire [31:0] rs1_val = (rs1 == 5'd0 || rs1[4]) ? 32'd0 : gpr[rs1[3:0]];
+  wire [31:0] rs2_val = (rs2 == 5'd0 || rs2[4]) ? 32'd0 : gpr[rs2[3:0]];
   wire [31:0] imm_i = {{20{inst_r[31]}}, inst_r[31:20]};
   wire [31:0] imm_s = {{20{inst_r[31]}}, inst_r[31:25], inst_r[11:7]};
   wire [31:0] imm_u = {inst_r[31:12], 12'd0};
@@ -66,7 +69,7 @@ module minirv_bus #(
   always @(*) begin
     case (csr_addr)
       12'hF11: csr_rdata = 32'h79737978;  // mvendorid = ASCII "ysyx"
-      12'hF12: csr_rdata = MARCHID;       // marchid placeholder derived from user name
+      12'hF12: csr_rdata = MARCHID;       // marchid derived from user name
       12'hB00: csr_rdata = mcycle_r[31:0];
       12'hB80: csr_rdata = mcycle_r[63:32];
       default: csr_rdata = 32'd0;
@@ -75,6 +78,7 @@ module minirv_bus #(
   wire is_load = is_lw || is_lbu;
   wire is_store = is_sw || is_sb;
   wire is_mem = is_load || is_store;
+  wire is_valid_inst = is_add || is_addi || is_lui || is_mem || is_jalr || is_ebreak || is_csrrs;
 
   wire [31:0] mem_addr = is_store ? (rs1_val + imm_s) : (rs1_val + imm_i);
   wire [1:0] byte_off = mem_addr[1:0];
@@ -91,7 +95,7 @@ module minirv_bus #(
 
   assign dbg_pc = pc_r;
   assign dbg_gprs = {gpr[15], gpr[14], gpr[13], gpr[12], gpr[11], gpr[10], gpr[9], gpr[8],
-                     gpr[7], gpr[6], gpr[5], gpr[4], gpr[3], gpr[2], gpr[1], gpr[0]};
+                     gpr[7], gpr[6], gpr[5], gpr[4], gpr[3], gpr[2], gpr[1], 32'd0};
   assign dbg_retire = retire_r;
   assign dbg_halted = halted_r;
   assign dbg_inst = inst_r;
@@ -126,7 +130,7 @@ module minirv_bus #(
   always @(posedge clock) begin
     if (reset) begin
       pc_r <= RESET_PC;
-      for (i = 0; i < 16; i = i + 1) gpr[i] <= 32'd0;
+      for (i = 1; i < 16; i = i + 1) gpr[i] <= 32'd0;
       inst_r <= 32'd0;
       state_r <= ST_IDLE;
       retire_r <= 1'b0;
@@ -144,10 +148,21 @@ module minirv_bus #(
           end
         end
         ST_EXEC: begin
-          if (is_mem) begin
+          if (!is_valid_inst) begin
+            halted_r <= 1'b1;
+            gpr[10] <= 32'hdead0bad;
+`ifdef YSYXSOC_DPI_TRAP
+            ysyx_trap(32'hdead0bad, pc_r);
+`endif
+            retire_r <= 1'b1;
+            state_r <= ST_HALTED;
+          end else if (is_mem) begin
             state_r <= ST_WAIT_LSU;
           end else if (is_ebreak) begin
             halted_r <= 1'b1;
+`ifdef YSYXSOC_DPI_TRAP
+            ysyx_trap(gpr[10], pc_r);
+`endif
             retire_r <= 1'b1;
             state_r <= ST_HALTED;
           end else begin
