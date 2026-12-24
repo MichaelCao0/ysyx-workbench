@@ -1,0 +1,95 @@
+===================  ECOS STUDIO — DESIGN SUMMARY REPORT  ====================
+Design Name        : npc
+PDK / Node         : ics55
+Generated          : 2026-12-24T17:53:21.480240+00:00
+==============================================================================
+
+[ 1. PHYSICAL & AREA METRICS ]
+------------------------------------------------------------------------------
+  Die Area                             29446.40 um² (0.0294 mm²) Physical boundary
+  Core Area                            28089.60 um²         Placement boundary
+  Core Utilization                     41 %                 Placed cell density
+  Standard Cell Area                   12,397 um²           Total stdcell area
+  Total Instances                      4,959                Cells placed
+  Sequential / Comb. Cells             689 / 4,261          Flops / Gates
+  IO Pins                              173                  Chip IOs
+  Total Nets                           4,330                Nets
+
+[ 2. TIMING CLOSURE & PERFORMANCE ]
+------------------------------------------------------------------------------
+  Target Clock Period                  10 ns                Target freq: 100 MHz
+  Achieved Fmax                        187 MHz              Max operating frequency
+  Setup Slack (WNS / TNS)              4.65 ns / 0 ns       TIMING MET
+  Hold Slack (WNS / TNS)               0.09 ns / 0 ns       TIMING MET
+  Critical Path Delay                  5.35 ns              Data path delay
+  Violating Endpoints (Setup/Hold)     0 / 0                Failing paths
+
+[ 3. CLOCK TREE & QUALITY ]
+------------------------------------------------------------------------------
+  Clock Tree Depth                     3 levels             Max tree depth
+  Clock Buffers                        38.0 (123.20 um²)    CTS buffers
+  Clock Path Buffers (Min/Max)         3 / 3                Buffers per path range
+  Clock Wirelength                     4,324,617 um (Max: 222,479 um) Total clock routing
+  Clock Nets                           38 nets              Clock net count
+
+[ 4. MULTI-CORNER TIMING ]
+------------------------------------------------------------------------------
+  Corner                     Setup WNS   Setup TNS    Hold WNS    Hold TNS  Status
+  --------------------------------------------------------------------------
+  MAX_125/Cworst               4.65 ns        0 ns     0.26 ns        0 ns  PASS
+  MAX_125/RCworst              5.19 ns        0 ns     0.25 ns        0 ns  PASS
+  WCL_m40/Cworst               4.88 ns        0 ns     0.25 ns        0 ns  PASS
+  WCL_m40/RCworst              5.38 ns        0 ns     0.25 ns        0 ns  PASS
+  TYP_25/TYPICAL               7.45 ns        0 ns     0.14 ns        0 ns  PASS
+  MIN_m40/Cworst               8.33 ns        0 ns     0.09 ns        0 ns  PASS
+  MIN_m40/RCworst              8.48 ns        0 ns     0.09 ns        0 ns  PASS
+  MIN_m40/Cbest                8.51 ns        0 ns     0.09 ns        0 ns  PASS
+  MIN_m40/RCbest               8.41 ns        0 ns     0.09 ns        0 ns  PASS
+  ML_125/Cworst                8.05 ns        0 ns     0.10 ns        0 ns  PASS
+  ML_125/RCworst               8.24 ns        0 ns     0.10 ns        0 ns  PASS
+  ML_125/Cbest                 8.27 ns        0 ns     0.10 ns        0 ns  PASS
+  ML_125/RCbest                8.16 ns        0 ns     0.10 ns        0 ns  PASS
+
+[ 5. ROUTING & CONGESTION ]
+------------------------------------------------------------------------------
+  HPWL                                 92954.82 um          Estimated wirelength
+  Routed Wirelength                    134021.59 um         Final routed wirelength
+  Via Count                            26,412               Vias
+  Global Route Overflow                6                    Tracks overflow
+
+[ 6. POWER ANALYSIS ]
+------------------------------------------------------------------------------
+  Total Power                          0.82 mW              Total dissipation
+  Dynamic Power                        0.80 mW              Switching + Internal
+  Leakage Power                        0.02 mW              Static power
+
+[ 7. PHYSICAL VERIFICATION ]
+------------------------------------------------------------------------------
+  DRC Status                           CLEAN (0 violations) PASS
+  LVS Status                           MATCHED (Clean)      PASS
+
+[ 8. FLOW EXECUTION COST ]
+------------------------------------------------------------------------------
+  Total Runtime                        10m 21s              Wall clock time
+  Peak Memory Usage                    1563.64 MB           Max resident memory
+
+  Stage              Tool                  Runtime     Peak Mem  State
+  --------------------------------------------------------------------------
+  Synth              yosys                     41s   1229.14 MB  Success
+  LEC                yosys_lec                 34s      1.55 MB  Incomplete
+  Floor              ecc                        0s    265.14 MB  Success
+  Place              dreamplace              1m 6s   1562.62 MB  Success
+  CTS                ecc                       30s   1563.64 MB  Success
+  Legal              dreamplace                 4s     13.27 MB  Success
+  Timing optimization sizer                     20s    500.89 MB  Success
+  Route              ecc                       36s    388.79 MB  Success
+  Filler             ecc                        6s    197.89 MB  Success
+  RCX                ecc                       14s    403.15 MB  Success
+  STA                ecc                    5m 19s   1359.33 MB  Success
+  LVS                ecc                        7s    153.14 MB  Success
+  LEC                yosys_lec                   —         0 MB  Unstart
+  DRC                ecc                        7s    675.31 MB  Success
+  Harden             ecc                       37s    729.71 MB  Success
+
+==============================================================================
+END OF REPORT

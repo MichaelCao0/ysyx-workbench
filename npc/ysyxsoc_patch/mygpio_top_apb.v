@@ -49,26 +49,27 @@ module mygpio_top_apb(
                      (in_paddr[3:2] == 2'b10) ? seg_r : {16'd0, led_r};
   assign in_prdata = (in_psel) ? read_data : 32'd0;
 
+  // NVBoard 7-seg: active-low {SEG_A, SEG_B, SEG_C, SEG_D, SEG_E, SEG_F, SEG_G, DEC_P}
   function [7:0] hex7;
     input [3:0] d;
     begin
       case (d)
-        4'h0: hex7 = 8'h3f;
-        4'h1: hex7 = 8'h06;
-        4'h2: hex7 = 8'h5b;
-        4'h3: hex7 = 8'h4f;
-        4'h4: hex7 = 8'h66;
-        4'h5: hex7 = 8'h6d;
-        4'h6: hex7 = 8'h7d;
-        4'h7: hex7 = 8'h07;
-        4'h8: hex7 = 8'h7f;
-        4'h9: hex7 = 8'h6f;
-        4'ha: hex7 = 8'h77;
-        4'hb: hex7 = 8'h7c;
-        4'hc: hex7 = 8'h39;
-        4'hd: hex7 = 8'h5e;
-        4'he: hex7 = 8'h79;
-        4'hf: hex7 = 8'h71;
+        4'h0: hex7 = ~8'b11111100;
+        4'h1: hex7 = ~8'b01100000;
+        4'h2: hex7 = ~8'b11011010;
+        4'h3: hex7 = ~8'b11110010;
+        4'h4: hex7 = ~8'b01100110;
+        4'h5: hex7 = ~8'b10110110;
+        4'h6: hex7 = ~8'b10111110;
+        4'h7: hex7 = ~8'b11100000;
+        4'h8: hex7 = ~8'b11111110;
+        4'h9: hex7 = ~8'b11110110;
+        4'ha: hex7 = ~8'b11101110;
+        4'hb: hex7 = ~8'b00111110;
+        4'hc: hex7 = ~8'b10011100;
+        4'hd: hex7 = ~8'b01111010;
+        4'he: hex7 = ~8'b10011110;
+        4'hf: hex7 = ~8'b10001110;
       endcase
     end
   endfunction

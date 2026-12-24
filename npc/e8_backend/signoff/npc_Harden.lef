@@ -1,0 +1,1938 @@
+VERSION 5.8 ;
+DIVIDERCHAR "/" ;
+BUSBITCHARS "[]" ;
+
+MACRO ysyx_michaelcao
+  CLASS BLOCK ;
+  FOREIGN ysyx_michaelcao ;
+  ORIGIN 0.0 0.0 ;
+  SIZE 171.200 BY 172.000 ;
+  SYMMETRY X Y ;
+  PIN clock
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 77.050 0.800 77.150 ;
+    END
+  END clock
+  PIN io_ifu_addr_0
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 78.250 0.800 78.350 ;
+    END
+  END io_ifu_addr_0
+  PIN io_ifu_addr_1
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 78.650 0.800 78.750 ;
+    END
+  END io_ifu_addr_1
+  PIN io_ifu_addr_10
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 82.250 0.800 82.350 ;
+    END
+  END io_ifu_addr_10
+  PIN io_ifu_addr_11
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 82.650 0.800 82.750 ;
+    END
+  END io_ifu_addr_11
+  PIN io_ifu_addr_12
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 83.050 0.800 83.150 ;
+    END
+  END io_ifu_addr_12
+  PIN io_ifu_addr_13
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 83.450 0.800 83.550 ;
+    END
+  END io_ifu_addr_13
+  PIN io_ifu_addr_14
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 83.850 0.800 83.950 ;
+    END
+  END io_ifu_addr_14
+  PIN io_ifu_addr_15
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 84.250 0.800 84.350 ;
+    END
+  END io_ifu_addr_15
+  PIN io_ifu_addr_16
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 84.650 0.800 84.750 ;
+    END
+  END io_ifu_addr_16
+  PIN io_ifu_addr_17
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 85.050 0.800 85.150 ;
+    END
+  END io_ifu_addr_17
+  PIN io_ifu_addr_18
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 85.450 0.800 85.550 ;
+    END
+  END io_ifu_addr_18
+  PIN io_ifu_addr_19
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 85.850 0.800 85.950 ;
+    END
+  END io_ifu_addr_19
+  PIN io_ifu_addr_2
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 79.050 0.800 79.150 ;
+    END
+  END io_ifu_addr_2
+  PIN io_ifu_addr_20
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 86.250 0.800 86.350 ;
+    END
+  END io_ifu_addr_20
+  PIN io_ifu_addr_21
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 86.650 0.800 86.750 ;
+    END
+  END io_ifu_addr_21
+  PIN io_ifu_addr_22
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 87.050 0.800 87.150 ;
+    END
+  END io_ifu_addr_22
+  PIN io_ifu_addr_23
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 87.450 0.800 87.550 ;
+    END
+  END io_ifu_addr_23
+  PIN io_ifu_addr_24
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 87.850 0.800 87.950 ;
+    END
+  END io_ifu_addr_24
+  PIN io_ifu_addr_25
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 88.250 0.800 88.350 ;
+    END
+  END io_ifu_addr_25
+  PIN io_ifu_addr_26
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 88.650 0.800 88.750 ;
+    END
+  END io_ifu_addr_26
+  PIN io_ifu_addr_27
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 89.050 0.800 89.150 ;
+    END
+  END io_ifu_addr_27
+  PIN io_ifu_addr_28
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 89.450 0.800 89.550 ;
+    END
+  END io_ifu_addr_28
+  PIN io_ifu_addr_29
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 89.850 0.800 89.950 ;
+    END
+  END io_ifu_addr_29
+  PIN io_ifu_addr_3
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 79.450 0.800 79.550 ;
+    END
+  END io_ifu_addr_3
+  PIN io_ifu_addr_30
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 90.250 0.800 90.350 ;
+    END
+  END io_ifu_addr_30
+  PIN io_ifu_addr_31
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 90.650 0.800 90.750 ;
+    END
+  END io_ifu_addr_31
+  PIN io_ifu_addr_4
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 79.850 0.800 79.950 ;
+    END
+  END io_ifu_addr_4
+  PIN io_ifu_addr_5
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 80.250 0.800 80.350 ;
+    END
+  END io_ifu_addr_5
+  PIN io_ifu_addr_6
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 80.650 0.800 80.750 ;
+    END
+  END io_ifu_addr_6
+  PIN io_ifu_addr_7
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 81.050 0.800 81.150 ;
+    END
+  END io_ifu_addr_7
+  PIN io_ifu_addr_8
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 81.450 0.800 81.550 ;
+    END
+  END io_ifu_addr_8
+  PIN io_ifu_addr_9
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 81.850 0.800 81.950 ;
+    END
+  END io_ifu_addr_9
+  PIN io_ifu_rdata_0
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 91.450 0.800 91.550 ;
+    END
+  END io_ifu_rdata_0
+  PIN io_ifu_rdata_1
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 91.850 0.800 91.950 ;
+    END
+  END io_ifu_rdata_1
+  PIN io_ifu_rdata_10
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 77.850 171.200 77.950 ;
+    END
+  END io_ifu_rdata_10
+  PIN io_ifu_rdata_11
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 78.250 171.200 78.350 ;
+    END
+  END io_ifu_rdata_11
+  PIN io_ifu_rdata_12
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 78.650 171.200 78.750 ;
+    END
+  END io_ifu_rdata_12
+  PIN io_ifu_rdata_13
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 79.050 171.200 79.150 ;
+    END
+  END io_ifu_rdata_13
+  PIN io_ifu_rdata_14
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 79.450 171.200 79.550 ;
+    END
+  END io_ifu_rdata_14
+  PIN io_ifu_rdata_15
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 79.850 171.200 79.950 ;
+    END
+  END io_ifu_rdata_15
+  PIN io_ifu_rdata_16
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 80.250 171.200 80.350 ;
+    END
+  END io_ifu_rdata_16
+  PIN io_ifu_rdata_17
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 80.650 171.200 80.750 ;
+    END
+  END io_ifu_rdata_17
+  PIN io_ifu_rdata_18
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 81.050 171.200 81.150 ;
+    END
+  END io_ifu_rdata_18
+  PIN io_ifu_rdata_19
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 81.450 171.200 81.550 ;
+    END
+  END io_ifu_rdata_19
+  PIN io_ifu_rdata_2
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 92.250 0.800 92.350 ;
+    END
+  END io_ifu_rdata_2
+  PIN io_ifu_rdata_20
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 81.850 171.200 81.950 ;
+    END
+  END io_ifu_rdata_20
+  PIN io_ifu_rdata_21
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 82.250 171.200 82.350 ;
+    END
+  END io_ifu_rdata_21
+  PIN io_ifu_rdata_22
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 82.650 171.200 82.750 ;
+    END
+  END io_ifu_rdata_22
+  PIN io_ifu_rdata_23
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 83.050 171.200 83.150 ;
+    END
+  END io_ifu_rdata_23
+  PIN io_ifu_rdata_24
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 83.450 171.200 83.550 ;
+    END
+  END io_ifu_rdata_24
+  PIN io_ifu_rdata_25
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 83.850 171.200 83.950 ;
+    END
+  END io_ifu_rdata_25
+  PIN io_ifu_rdata_26
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 84.250 171.200 84.350 ;
+    END
+  END io_ifu_rdata_26
+  PIN io_ifu_rdata_27
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 84.650 171.200 84.750 ;
+    END
+  END io_ifu_rdata_27
+  PIN io_ifu_rdata_28
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 85.050 171.200 85.150 ;
+    END
+  END io_ifu_rdata_28
+  PIN io_ifu_rdata_29
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 85.450 171.200 85.550 ;
+    END
+  END io_ifu_rdata_29
+  PIN io_ifu_rdata_3
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 92.650 0.800 92.750 ;
+    END
+  END io_ifu_rdata_3
+  PIN io_ifu_rdata_30
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 85.850 171.200 85.950 ;
+    END
+  END io_ifu_rdata_30
+  PIN io_ifu_rdata_31
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 86.250 171.200 86.350 ;
+    END
+  END io_ifu_rdata_31
+  PIN io_ifu_rdata_4
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 93.050 0.800 93.150 ;
+    END
+  END io_ifu_rdata_4
+  PIN io_ifu_rdata_5
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 93.450 0.800 93.550 ;
+    END
+  END io_ifu_rdata_5
+  PIN io_ifu_rdata_6
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 93.850 0.800 93.950 ;
+    END
+  END io_ifu_rdata_6
+  PIN io_ifu_rdata_7
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 94.250 0.800 94.350 ;
+    END
+  END io_ifu_rdata_7
+  PIN io_ifu_rdata_8
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 94.650 0.800 94.750 ;
+    END
+  END io_ifu_rdata_8
+  PIN io_ifu_rdata_9
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 77.450 171.200 77.550 ;
+    END
+  END io_ifu_rdata_9
+  PIN io_ifu_reqValid
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 77.850 0.800 77.950 ;
+    END
+  END io_ifu_reqValid
+  PIN io_ifu_respValid
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 91.050 0.800 91.150 ;
+    END
+  END io_ifu_respValid
+  PIN io_lsu_addr_0
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 87.050 171.200 87.150 ;
+    END
+  END io_lsu_addr_0
+  PIN io_lsu_addr_1
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 87.450 171.200 87.550 ;
+    END
+  END io_lsu_addr_1
+  PIN io_lsu_addr_10
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 91.050 171.200 91.150 ;
+    END
+  END io_lsu_addr_10
+  PIN io_lsu_addr_11
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 91.450 171.200 91.550 ;
+    END
+  END io_lsu_addr_11
+  PIN io_lsu_addr_12
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 91.850 171.200 91.950 ;
+    END
+  END io_lsu_addr_12
+  PIN io_lsu_addr_13
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 92.250 171.200 92.350 ;
+    END
+  END io_lsu_addr_13
+  PIN io_lsu_addr_14
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 92.650 171.200 92.750 ;
+    END
+  END io_lsu_addr_14
+  PIN io_lsu_addr_15
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 93.050 171.200 93.150 ;
+    END
+  END io_lsu_addr_15
+  PIN io_lsu_addr_16
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 93.450 171.200 93.550 ;
+    END
+  END io_lsu_addr_16
+  PIN io_lsu_addr_17
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 93.850 171.200 93.950 ;
+    END
+  END io_lsu_addr_17
+  PIN io_lsu_addr_18
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 94.250 171.200 94.350 ;
+    END
+  END io_lsu_addr_18
+  PIN io_lsu_addr_19
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 94.650 171.200 94.750 ;
+    END
+  END io_lsu_addr_19
+  PIN io_lsu_addr_2
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 87.850 171.200 87.950 ;
+    END
+  END io_lsu_addr_2
+  PIN io_lsu_addr_20
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 77.450 0.000 77.550 0.800 ;
+    END
+  END io_lsu_addr_20
+  PIN io_lsu_addr_21
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 77.850 0.000 77.950 0.800 ;
+    END
+  END io_lsu_addr_21
+  PIN io_lsu_addr_22
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 78.250 0.000 78.350 0.800 ;
+    END
+  END io_lsu_addr_22
+  PIN io_lsu_addr_23
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 78.650 0.000 78.750 0.800 ;
+    END
+  END io_lsu_addr_23
+  PIN io_lsu_addr_24
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 79.050 0.000 79.150 0.800 ;
+    END
+  END io_lsu_addr_24
+  PIN io_lsu_addr_25
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 79.450 0.000 79.550 0.800 ;
+    END
+  END io_lsu_addr_25
+  PIN io_lsu_addr_26
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 79.850 0.000 79.950 0.800 ;
+    END
+  END io_lsu_addr_26
+  PIN io_lsu_addr_27
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 80.250 0.000 80.350 0.800 ;
+    END
+  END io_lsu_addr_27
+  PIN io_lsu_addr_28
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 80.650 0.000 80.750 0.800 ;
+    END
+  END io_lsu_addr_28
+  PIN io_lsu_addr_29
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 81.050 0.000 81.150 0.800 ;
+    END
+  END io_lsu_addr_29
+  PIN io_lsu_addr_3
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 88.250 171.200 88.350 ;
+    END
+  END io_lsu_addr_3
+  PIN io_lsu_addr_30
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 81.450 0.000 81.550 0.800 ;
+    END
+  END io_lsu_addr_30
+  PIN io_lsu_addr_31
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 81.850 0.000 81.950 0.800 ;
+    END
+  END io_lsu_addr_31
+  PIN io_lsu_addr_4
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 88.650 171.200 88.750 ;
+    END
+  END io_lsu_addr_4
+  PIN io_lsu_addr_5
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 89.050 171.200 89.150 ;
+    END
+  END io_lsu_addr_5
+  PIN io_lsu_addr_6
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 89.450 171.200 89.550 ;
+    END
+  END io_lsu_addr_6
+  PIN io_lsu_addr_7
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 89.850 171.200 89.950 ;
+    END
+  END io_lsu_addr_7
+  PIN io_lsu_addr_8
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 90.250 171.200 90.350 ;
+    END
+  END io_lsu_addr_8
+  PIN io_lsu_addr_9
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 90.650 171.200 90.750 ;
+    END
+  END io_lsu_addr_9
+  PIN io_lsu_rdata_0
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 81.450 171.200 81.550 172.000 ;
+    END
+  END io_lsu_rdata_0
+  PIN io_lsu_rdata_1
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 81.850 171.200 81.950 172.000 ;
+    END
+  END io_lsu_rdata_1
+  PIN io_lsu_rdata_10
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 85.450 171.200 85.550 172.000 ;
+    END
+  END io_lsu_rdata_10
+  PIN io_lsu_rdata_11
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 85.850 171.200 85.950 172.000 ;
+    END
+  END io_lsu_rdata_11
+  PIN io_lsu_rdata_12
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 86.250 171.200 86.350 172.000 ;
+    END
+  END io_lsu_rdata_12
+  PIN io_lsu_rdata_13
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 86.650 171.200 86.750 172.000 ;
+    END
+  END io_lsu_rdata_13
+  PIN io_lsu_rdata_14
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 87.050 171.200 87.150 172.000 ;
+    END
+  END io_lsu_rdata_14
+  PIN io_lsu_rdata_15
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 87.450 171.200 87.550 172.000 ;
+    END
+  END io_lsu_rdata_15
+  PIN io_lsu_rdata_16
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 87.850 171.200 87.950 172.000 ;
+    END
+  END io_lsu_rdata_16
+  PIN io_lsu_rdata_17
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 88.250 171.200 88.350 172.000 ;
+    END
+  END io_lsu_rdata_17
+  PIN io_lsu_rdata_18
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 88.650 171.200 88.750 172.000 ;
+    END
+  END io_lsu_rdata_18
+  PIN io_lsu_rdata_19
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 89.050 171.200 89.150 172.000 ;
+    END
+  END io_lsu_rdata_19
+  PIN io_lsu_rdata_2
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 82.250 171.200 82.350 172.000 ;
+    END
+  END io_lsu_rdata_2
+  PIN io_lsu_rdata_20
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 89.450 171.200 89.550 172.000 ;
+    END
+  END io_lsu_rdata_20
+  PIN io_lsu_rdata_21
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 89.850 171.200 89.950 172.000 ;
+    END
+  END io_lsu_rdata_21
+  PIN io_lsu_rdata_22
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 90.250 171.200 90.350 172.000 ;
+    END
+  END io_lsu_rdata_22
+  PIN io_lsu_rdata_23
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 90.650 171.200 90.750 172.000 ;
+    END
+  END io_lsu_rdata_23
+  PIN io_lsu_rdata_24
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 91.050 171.200 91.150 172.000 ;
+    END
+  END io_lsu_rdata_24
+  PIN io_lsu_rdata_25
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 91.450 171.200 91.550 172.000 ;
+    END
+  END io_lsu_rdata_25
+  PIN io_lsu_rdata_26
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 91.850 171.200 91.950 172.000 ;
+    END
+  END io_lsu_rdata_26
+  PIN io_lsu_rdata_27
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 92.250 171.200 92.350 172.000 ;
+    END
+  END io_lsu_rdata_27
+  PIN io_lsu_rdata_28
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 92.650 171.200 92.750 172.000 ;
+    END
+  END io_lsu_rdata_28
+  PIN io_lsu_rdata_29
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 93.050 171.200 93.150 172.000 ;
+    END
+  END io_lsu_rdata_29
+  PIN io_lsu_rdata_3
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 82.650 171.200 82.750 172.000 ;
+    END
+  END io_lsu_rdata_3
+  PIN io_lsu_rdata_30
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 93.450 171.200 93.550 172.000 ;
+    END
+  END io_lsu_rdata_30
+  PIN io_lsu_rdata_31
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 93.850 171.200 93.950 172.000 ;
+    END
+  END io_lsu_rdata_31
+  PIN io_lsu_rdata_4
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 83.050 171.200 83.150 172.000 ;
+    END
+  END io_lsu_rdata_4
+  PIN io_lsu_rdata_5
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 83.450 171.200 83.550 172.000 ;
+    END
+  END io_lsu_rdata_5
+  PIN io_lsu_rdata_6
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 83.850 171.200 83.950 172.000 ;
+    END
+  END io_lsu_rdata_6
+  PIN io_lsu_rdata_7
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 84.250 171.200 84.350 172.000 ;
+    END
+  END io_lsu_rdata_7
+  PIN io_lsu_rdata_8
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 84.650 171.200 84.750 172.000 ;
+    END
+  END io_lsu_rdata_8
+  PIN io_lsu_rdata_9
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 85.050 171.200 85.150 172.000 ;
+    END
+  END io_lsu_rdata_9
+  PIN io_lsu_reqValid
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 170.400 86.650 171.200 86.750 ;
+    END
+  END io_lsu_reqValid
+  PIN io_lsu_respValid
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 81.050 171.200 81.150 172.000 ;
+    END
+  END io_lsu_respValid
+  PIN io_lsu_size_0
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 82.250 0.000 82.350 0.800 ;
+    END
+  END io_lsu_size_0
+  PIN io_lsu_size_1
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 82.650 0.000 82.750 0.800 ;
+    END
+  END io_lsu_size_1
+  PIN io_lsu_wdata_0
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 83.450 0.000 83.550 0.800 ;
+    END
+  END io_lsu_wdata_0
+  PIN io_lsu_wdata_1
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 83.850 0.000 83.950 0.800 ;
+    END
+  END io_lsu_wdata_1
+  PIN io_lsu_wdata_10
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 87.450 0.000 87.550 0.800 ;
+    END
+  END io_lsu_wdata_10
+  PIN io_lsu_wdata_11
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 87.850 0.000 87.950 0.800 ;
+    END
+  END io_lsu_wdata_11
+  PIN io_lsu_wdata_12
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 88.250 0.000 88.350 0.800 ;
+    END
+  END io_lsu_wdata_12
+  PIN io_lsu_wdata_13
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 88.650 0.000 88.750 0.800 ;
+    END
+  END io_lsu_wdata_13
+  PIN io_lsu_wdata_14
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 89.050 0.000 89.150 0.800 ;
+    END
+  END io_lsu_wdata_14
+  PIN io_lsu_wdata_15
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 89.450 0.000 89.550 0.800 ;
+    END
+  END io_lsu_wdata_15
+  PIN io_lsu_wdata_16
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 89.850 0.000 89.950 0.800 ;
+    END
+  END io_lsu_wdata_16
+  PIN io_lsu_wdata_17
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 90.250 0.000 90.350 0.800 ;
+    END
+  END io_lsu_wdata_17
+  PIN io_lsu_wdata_18
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 90.650 0.000 90.750 0.800 ;
+    END
+  END io_lsu_wdata_18
+  PIN io_lsu_wdata_19
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 91.050 0.000 91.150 0.800 ;
+    END
+  END io_lsu_wdata_19
+  PIN io_lsu_wdata_2
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 84.250 0.000 84.350 0.800 ;
+    END
+  END io_lsu_wdata_2
+  PIN io_lsu_wdata_20
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 91.450 0.000 91.550 0.800 ;
+    END
+  END io_lsu_wdata_20
+  PIN io_lsu_wdata_21
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 91.850 0.000 91.950 0.800 ;
+    END
+  END io_lsu_wdata_21
+  PIN io_lsu_wdata_22
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 92.250 0.000 92.350 0.800 ;
+    END
+  END io_lsu_wdata_22
+  PIN io_lsu_wdata_23
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 92.650 0.000 92.750 0.800 ;
+    END
+  END io_lsu_wdata_23
+  PIN io_lsu_wdata_24
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 93.050 0.000 93.150 0.800 ;
+    END
+  END io_lsu_wdata_24
+  PIN io_lsu_wdata_25
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 93.450 0.000 93.550 0.800 ;
+    END
+  END io_lsu_wdata_25
+  PIN io_lsu_wdata_26
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 93.850 0.000 93.950 0.800 ;
+    END
+  END io_lsu_wdata_26
+  PIN io_lsu_wdata_27
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 77.450 171.200 77.550 172.000 ;
+    END
+  END io_lsu_wdata_27
+  PIN io_lsu_wdata_28
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 77.850 171.200 77.950 172.000 ;
+    END
+  END io_lsu_wdata_28
+  PIN io_lsu_wdata_29
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 78.250 171.200 78.350 172.000 ;
+    END
+  END io_lsu_wdata_29
+  PIN io_lsu_wdata_3
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 84.650 0.000 84.750 0.800 ;
+    END
+  END io_lsu_wdata_3
+  PIN io_lsu_wdata_30
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 78.650 171.200 78.750 172.000 ;
+    END
+  END io_lsu_wdata_30
+  PIN io_lsu_wdata_31
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 79.050 171.200 79.150 172.000 ;
+    END
+  END io_lsu_wdata_31
+  PIN io_lsu_wdata_4
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 85.050 0.000 85.150 0.800 ;
+    END
+  END io_lsu_wdata_4
+  PIN io_lsu_wdata_5
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 85.450 0.000 85.550 0.800 ;
+    END
+  END io_lsu_wdata_5
+  PIN io_lsu_wdata_6
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 85.850 0.000 85.950 0.800 ;
+    END
+  END io_lsu_wdata_6
+  PIN io_lsu_wdata_7
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 86.250 0.000 86.350 0.800 ;
+    END
+  END io_lsu_wdata_7
+  PIN io_lsu_wdata_8
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 86.650 0.000 86.750 0.800 ;
+    END
+  END io_lsu_wdata_8
+  PIN io_lsu_wdata_9
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 87.050 0.000 87.150 0.800 ;
+    END
+  END io_lsu_wdata_9
+  PIN io_lsu_wen
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 83.050 0.000 83.150 0.800 ;
+    END
+  END io_lsu_wen
+  PIN io_lsu_wmask_0
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 79.450 171.200 79.550 172.000 ;
+    END
+  END io_lsu_wmask_0
+  PIN io_lsu_wmask_1
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 79.850 171.200 79.950 172.000 ;
+    END
+  END io_lsu_wmask_1
+  PIN io_lsu_wmask_2
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 80.250 171.200 80.350 172.000 ;
+    END
+  END io_lsu_wmask_2
+  PIN io_lsu_wmask_3
+    DIRECTION OUTPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET4 ;
+        RECT 80.650 171.200 80.750 172.000 ;
+    END
+  END io_lsu_wmask_3
+  PIN reset
+    DIRECTION INPUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER MET3 ;
+        RECT 0.000 77.450 0.800 77.550 ;
+    END
+  END reset
+  PIN vdd_stripe_generate
+    DIRECTION INOUT ;
+    USE POWER ;
+    PORT
+      LAYER MET5 ;
+        RECT 2.000 2.500 169.200 3.500 ;
+      LAYER MET5 ;
+        RECT 2.000 18.500 169.200 19.500 ;
+      LAYER MET5 ;
+        RECT 2.000 34.500 169.200 35.500 ;
+      LAYER MET5 ;
+        RECT 2.000 50.500 169.200 51.500 ;
+      LAYER MET5 ;
+        RECT 2.000 66.500 169.200 67.500 ;
+      LAYER MET5 ;
+        RECT 2.000 82.500 169.200 83.500 ;
+      LAYER MET5 ;
+        RECT 2.000 98.500 169.200 99.500 ;
+      LAYER MET5 ;
+        RECT 2.000 114.500 169.200 115.500 ;
+      LAYER MET5 ;
+        RECT 2.000 130.500 169.200 131.500 ;
+      LAYER MET5 ;
+        RECT 2.000 146.500 169.200 147.500 ;
+      LAYER MET5 ;
+        RECT 2.000 162.500 169.200 163.500 ;
+    END
+  END vdd_stripe_generate
+  PIN vss_stripe_generate
+    DIRECTION INOUT ;
+    USE GROUND ;
+    PORT
+      LAYER MET5 ;
+        RECT 2.000 10.500 169.200 11.500 ;
+      LAYER MET5 ;
+        RECT 2.000 26.500 169.200 27.500 ;
+      LAYER MET5 ;
+        RECT 2.000 42.500 169.200 43.500 ;
+      LAYER MET5 ;
+        RECT 2.000 58.500 169.200 59.500 ;
+      LAYER MET5 ;
+        RECT 2.000 74.500 169.200 75.500 ;
+      LAYER MET5 ;
+        RECT 2.000 90.500 169.200 91.500 ;
+      LAYER MET5 ;
+        RECT 2.000 106.500 169.200 107.500 ;
+      LAYER MET5 ;
+        RECT 2.000 122.500 169.200 123.500 ;
+      LAYER MET5 ;
+        RECT 2.000 138.500 169.200 139.500 ;
+      LAYER MET5 ;
+        RECT 2.000 154.500 169.200 155.500 ;
+    END
+  END vss_stripe_generate
+  OBS
+    LAYER MET1 ;
+    RECT 0.000 0.000 171.200 172.000 ;
+    LAYER MET2 ;
+    RECT 0.000 0.000 171.200 172.000 ;
+    LAYER MET3 ;
+    RECT 0.000 0.000 171.200 76.950 ;
+    LAYER MET3 ;
+    RECT 0.900 76.950 171.200 77.250 ;
+    LAYER MET3 ;
+    RECT 0.000 77.250 171.200 77.350 ;
+    LAYER MET3 ;
+    RECT 0.900 77.350 170.300 77.650 ;
+    LAYER MET3 ;
+    RECT 0.000 77.650 171.200 77.750 ;
+    LAYER MET3 ;
+    RECT 0.900 77.750 170.300 78.050 ;
+    LAYER MET3 ;
+    RECT 0.000 78.050 171.200 78.150 ;
+    LAYER MET3 ;
+    RECT 0.900 78.150 170.300 78.450 ;
+    LAYER MET3 ;
+    RECT 0.000 78.450 171.200 78.550 ;
+    LAYER MET3 ;
+    RECT 0.900 78.550 170.300 78.850 ;
+    LAYER MET3 ;
+    RECT 0.000 78.850 171.200 78.950 ;
+    LAYER MET3 ;
+    RECT 0.900 78.950 170.300 79.250 ;
+    LAYER MET3 ;
+    RECT 0.000 79.250 171.200 79.350 ;
+    LAYER MET3 ;
+    RECT 0.900 79.350 170.300 79.650 ;
+    LAYER MET3 ;
+    RECT 0.000 79.650 171.200 79.750 ;
+    LAYER MET3 ;
+    RECT 0.900 79.750 170.300 80.050 ;
+    LAYER MET3 ;
+    RECT 0.000 80.050 171.200 80.150 ;
+    LAYER MET3 ;
+    RECT 0.900 80.150 170.300 80.450 ;
+    LAYER MET3 ;
+    RECT 0.000 80.450 171.200 80.550 ;
+    LAYER MET3 ;
+    RECT 0.900 80.550 170.300 80.850 ;
+    LAYER MET3 ;
+    RECT 0.000 80.850 171.200 80.950 ;
+    LAYER MET3 ;
+    RECT 0.900 80.950 170.300 81.250 ;
+    LAYER MET3 ;
+    RECT 0.000 81.250 171.200 81.350 ;
+    LAYER MET3 ;
+    RECT 0.900 81.350 170.300 81.650 ;
+    LAYER MET3 ;
+    RECT 0.000 81.650 171.200 81.750 ;
+    LAYER MET3 ;
+    RECT 0.900 81.750 170.300 82.050 ;
+    LAYER MET3 ;
+    RECT 0.000 82.050 171.200 82.150 ;
+    LAYER MET3 ;
+    RECT 0.900 82.150 170.300 82.450 ;
+    LAYER MET3 ;
+    RECT 0.000 82.450 171.200 82.550 ;
+    LAYER MET3 ;
+    RECT 0.900 82.550 170.300 82.850 ;
+    LAYER MET3 ;
+    RECT 0.000 82.850 171.200 82.950 ;
+    LAYER MET3 ;
+    RECT 0.900 82.950 170.300 83.250 ;
+    LAYER MET3 ;
+    RECT 0.000 83.250 171.200 83.350 ;
+    LAYER MET3 ;
+    RECT 0.900 83.350 170.300 83.650 ;
+    LAYER MET3 ;
+    RECT 0.000 83.650 171.200 83.750 ;
+    LAYER MET3 ;
+    RECT 0.900 83.750 170.300 84.050 ;
+    LAYER MET3 ;
+    RECT 0.000 84.050 171.200 84.150 ;
+    LAYER MET3 ;
+    RECT 0.900 84.150 170.300 84.450 ;
+    LAYER MET3 ;
+    RECT 0.000 84.450 171.200 84.550 ;
+    LAYER MET3 ;
+    RECT 0.900 84.550 170.300 84.850 ;
+    LAYER MET3 ;
+    RECT 0.000 84.850 171.200 84.950 ;
+    LAYER MET3 ;
+    RECT 0.900 84.950 170.300 85.250 ;
+    LAYER MET3 ;
+    RECT 0.000 85.250 171.200 85.350 ;
+    LAYER MET3 ;
+    RECT 0.900 85.350 170.300 85.650 ;
+    LAYER MET3 ;
+    RECT 0.000 85.650 171.200 85.750 ;
+    LAYER MET3 ;
+    RECT 0.900 85.750 170.300 86.050 ;
+    LAYER MET3 ;
+    RECT 0.000 86.050 171.200 86.150 ;
+    LAYER MET3 ;
+    RECT 0.900 86.150 170.300 86.450 ;
+    LAYER MET3 ;
+    RECT 0.000 86.450 171.200 86.550 ;
+    LAYER MET3 ;
+    RECT 0.900 86.550 170.300 86.850 ;
+    LAYER MET3 ;
+    RECT 0.000 86.850 171.200 86.950 ;
+    LAYER MET3 ;
+    RECT 0.900 86.950 170.300 87.250 ;
+    LAYER MET3 ;
+    RECT 0.000 87.250 171.200 87.350 ;
+    LAYER MET3 ;
+    RECT 0.900 87.350 170.300 87.650 ;
+    LAYER MET3 ;
+    RECT 0.000 87.650 171.200 87.750 ;
+    LAYER MET3 ;
+    RECT 0.900 87.750 170.300 88.050 ;
+    LAYER MET3 ;
+    RECT 0.000 88.050 171.200 88.150 ;
+    LAYER MET3 ;
+    RECT 0.900 88.150 170.300 88.450 ;
+    LAYER MET3 ;
+    RECT 0.000 88.450 171.200 88.550 ;
+    LAYER MET3 ;
+    RECT 0.900 88.550 170.300 88.850 ;
+    LAYER MET3 ;
+    RECT 0.000 88.850 171.200 88.950 ;
+    LAYER MET3 ;
+    RECT 0.900 88.950 170.300 89.250 ;
+    LAYER MET3 ;
+    RECT 0.000 89.250 171.200 89.350 ;
+    LAYER MET3 ;
+    RECT 0.900 89.350 170.300 89.650 ;
+    LAYER MET3 ;
+    RECT 0.000 89.650 171.200 89.750 ;
+    LAYER MET3 ;
+    RECT 0.900 89.750 170.300 90.050 ;
+    LAYER MET3 ;
+    RECT 0.000 90.050 171.200 90.150 ;
+    LAYER MET3 ;
+    RECT 0.900 90.150 170.300 90.450 ;
+    LAYER MET3 ;
+    RECT 0.000 90.450 171.200 90.550 ;
+    LAYER MET3 ;
+    RECT 0.900 90.550 170.300 90.850 ;
+    LAYER MET3 ;
+    RECT 0.000 90.850 171.200 90.950 ;
+    LAYER MET3 ;
+    RECT 0.900 90.950 170.300 91.250 ;
+    LAYER MET3 ;
+    RECT 0.000 91.250 171.200 91.350 ;
+    LAYER MET3 ;
+    RECT 0.900 91.350 170.300 91.650 ;
+    LAYER MET3 ;
+    RECT 0.000 91.650 171.200 91.750 ;
+    LAYER MET3 ;
+    RECT 0.900 91.750 170.300 92.050 ;
+    LAYER MET3 ;
+    RECT 0.000 92.050 171.200 92.150 ;
+    LAYER MET3 ;
+    RECT 0.900 92.150 170.300 92.450 ;
+    LAYER MET3 ;
+    RECT 0.000 92.450 171.200 92.550 ;
+    LAYER MET3 ;
+    RECT 0.900 92.550 170.300 92.850 ;
+    LAYER MET3 ;
+    RECT 0.000 92.850 171.200 92.950 ;
+    LAYER MET3 ;
+    RECT 0.900 92.950 170.300 93.250 ;
+    LAYER MET3 ;
+    RECT 0.000 93.250 171.200 93.350 ;
+    LAYER MET3 ;
+    RECT 0.900 93.350 170.300 93.650 ;
+    LAYER MET3 ;
+    RECT 0.000 93.650 171.200 93.750 ;
+    LAYER MET3 ;
+    RECT 0.900 93.750 170.300 94.050 ;
+    LAYER MET3 ;
+    RECT 0.000 94.050 171.200 94.150 ;
+    LAYER MET3 ;
+    RECT 0.900 94.150 170.300 94.450 ;
+    LAYER MET3 ;
+    RECT 0.000 94.450 171.200 94.550 ;
+    LAYER MET3 ;
+    RECT 0.900 94.550 170.300 94.850 ;
+    LAYER MET3 ;
+    RECT 0.000 94.850 171.200 172.000 ;
+    LAYER MET4 ;
+    RECT 0.000 0.000 77.350 172.000 ;
+    LAYER MET4 ;
+    RECT 77.350 0.900 77.650 171.100 ;
+    LAYER MET4 ;
+    RECT 77.650 0.000 77.750 172.000 ;
+    LAYER MET4 ;
+    RECT 77.750 0.900 78.050 171.100 ;
+    LAYER MET4 ;
+    RECT 78.050 0.000 78.150 172.000 ;
+    LAYER MET4 ;
+    RECT 78.150 0.900 78.450 171.100 ;
+    LAYER MET4 ;
+    RECT 78.450 0.000 78.550 172.000 ;
+    LAYER MET4 ;
+    RECT 78.550 0.900 78.850 171.100 ;
+    LAYER MET4 ;
+    RECT 78.850 0.000 78.950 172.000 ;
+    LAYER MET4 ;
+    RECT 78.950 0.900 79.250 171.100 ;
+    LAYER MET4 ;
+    RECT 79.250 0.000 79.350 172.000 ;
+    LAYER MET4 ;
+    RECT 79.350 0.900 79.650 171.100 ;
+    LAYER MET4 ;
+    RECT 79.650 0.000 79.750 172.000 ;
+    LAYER MET4 ;
+    RECT 79.750 0.900 80.050 171.100 ;
+    LAYER MET4 ;
+    RECT 80.050 0.000 80.150 172.000 ;
+    LAYER MET4 ;
+    RECT 80.150 0.900 80.450 171.100 ;
+    LAYER MET4 ;
+    RECT 80.450 0.000 80.550 172.000 ;
+    LAYER MET4 ;
+    RECT 80.550 0.900 80.850 171.100 ;
+    LAYER MET4 ;
+    RECT 80.850 0.000 80.950 172.000 ;
+    LAYER MET4 ;
+    RECT 80.950 0.900 81.250 171.100 ;
+    LAYER MET4 ;
+    RECT 81.250 0.000 81.350 172.000 ;
+    LAYER MET4 ;
+    RECT 81.350 0.900 81.650 171.100 ;
+    LAYER MET4 ;
+    RECT 81.650 0.000 81.750 172.000 ;
+    LAYER MET4 ;
+    RECT 81.750 0.900 82.050 171.100 ;
+    LAYER MET4 ;
+    RECT 82.050 0.000 82.150 172.000 ;
+    LAYER MET4 ;
+    RECT 82.150 0.900 82.450 171.100 ;
+    LAYER MET4 ;
+    RECT 82.450 0.000 82.550 172.000 ;
+    LAYER MET4 ;
+    RECT 82.550 0.900 82.850 171.100 ;
+    LAYER MET4 ;
+    RECT 82.850 0.000 82.950 172.000 ;
+    LAYER MET4 ;
+    RECT 82.950 0.900 83.250 171.100 ;
+    LAYER MET4 ;
+    RECT 83.250 0.000 83.350 172.000 ;
+    LAYER MET4 ;
+    RECT 83.350 0.900 83.650 171.100 ;
+    LAYER MET4 ;
+    RECT 83.650 0.000 83.750 172.000 ;
+    LAYER MET4 ;
+    RECT 83.750 0.900 84.050 171.100 ;
+    LAYER MET4 ;
+    RECT 84.050 0.000 84.150 172.000 ;
+    LAYER MET4 ;
+    RECT 84.150 0.900 84.450 171.100 ;
+    LAYER MET4 ;
+    RECT 84.450 0.000 84.550 172.000 ;
+    LAYER MET4 ;
+    RECT 84.550 0.900 84.850 171.100 ;
+    LAYER MET4 ;
+    RECT 84.850 0.000 84.950 172.000 ;
+    LAYER MET4 ;
+    RECT 84.950 0.900 85.250 171.100 ;
+    LAYER MET4 ;
+    RECT 85.250 0.000 85.350 172.000 ;
+    LAYER MET4 ;
+    RECT 85.350 0.900 85.650 171.100 ;
+    LAYER MET4 ;
+    RECT 85.650 0.000 85.750 172.000 ;
+    LAYER MET4 ;
+    RECT 85.750 0.900 86.050 171.100 ;
+    LAYER MET4 ;
+    RECT 86.050 0.000 86.150 172.000 ;
+    LAYER MET4 ;
+    RECT 86.150 0.900 86.450 171.100 ;
+    LAYER MET4 ;
+    RECT 86.450 0.000 86.550 172.000 ;
+    LAYER MET4 ;
+    RECT 86.550 0.900 86.850 171.100 ;
+    LAYER MET4 ;
+    RECT 86.850 0.000 86.950 172.000 ;
+    LAYER MET4 ;
+    RECT 86.950 0.900 87.250 171.100 ;
+    LAYER MET4 ;
+    RECT 87.250 0.000 87.350 172.000 ;
+    LAYER MET4 ;
+    RECT 87.350 0.900 87.650 171.100 ;
+    LAYER MET4 ;
+    RECT 87.650 0.000 87.750 172.000 ;
+    LAYER MET4 ;
+    RECT 87.750 0.900 88.050 171.100 ;
+    LAYER MET4 ;
+    RECT 88.050 0.000 88.150 172.000 ;
+    LAYER MET4 ;
+    RECT 88.150 0.900 88.450 171.100 ;
+    LAYER MET4 ;
+    RECT 88.450 0.000 88.550 172.000 ;
+    LAYER MET4 ;
+    RECT 88.550 0.900 88.850 171.100 ;
+    LAYER MET4 ;
+    RECT 88.850 0.000 88.950 172.000 ;
+    LAYER MET4 ;
+    RECT 88.950 0.900 89.250 171.100 ;
+    LAYER MET4 ;
+    RECT 89.250 0.000 89.350 172.000 ;
+    LAYER MET4 ;
+    RECT 89.350 0.900 89.650 171.100 ;
+    LAYER MET4 ;
+    RECT 89.650 0.000 89.750 172.000 ;
+    LAYER MET4 ;
+    RECT 89.750 0.900 90.050 171.100 ;
+    LAYER MET4 ;
+    RECT 90.050 0.000 90.150 172.000 ;
+    LAYER MET4 ;
+    RECT 90.150 0.900 90.450 171.100 ;
+    LAYER MET4 ;
+    RECT 90.450 0.000 90.550 172.000 ;
+    LAYER MET4 ;
+    RECT 90.550 0.900 90.850 171.100 ;
+    LAYER MET4 ;
+    RECT 90.850 0.000 90.950 172.000 ;
+    LAYER MET4 ;
+    RECT 90.950 0.900 91.250 171.100 ;
+    LAYER MET4 ;
+    RECT 91.250 0.000 91.350 172.000 ;
+    LAYER MET4 ;
+    RECT 91.350 0.900 91.650 171.100 ;
+    LAYER MET4 ;
+    RECT 91.650 0.000 91.750 172.000 ;
+    LAYER MET4 ;
+    RECT 91.750 0.900 92.050 171.100 ;
+    LAYER MET4 ;
+    RECT 92.050 0.000 92.150 172.000 ;
+    LAYER MET4 ;
+    RECT 92.150 0.900 92.450 171.100 ;
+    LAYER MET4 ;
+    RECT 92.450 0.000 92.550 172.000 ;
+    LAYER MET4 ;
+    RECT 92.550 0.900 92.850 171.100 ;
+    LAYER MET4 ;
+    RECT 92.850 0.000 92.950 172.000 ;
+    LAYER MET4 ;
+    RECT 92.950 0.900 93.250 171.100 ;
+    LAYER MET4 ;
+    RECT 93.250 0.000 93.350 172.000 ;
+    LAYER MET4 ;
+    RECT 93.350 0.900 93.650 171.100 ;
+    LAYER MET4 ;
+    RECT 93.650 0.000 93.750 172.000 ;
+    LAYER MET4 ;
+    RECT 93.750 0.900 94.050 171.100 ;
+    LAYER MET4 ;
+    RECT 94.050 0.000 171.200 172.000 ;
+    LAYER MET5 ;
+    RECT 0.000 0.000 171.200 2.400 ;
+    LAYER MET5 ;
+    RECT 0.000 2.400 1.900 3.600 ;
+    LAYER MET5 ;
+    RECT 169.300 2.400 171.200 3.600 ;
+    LAYER MET5 ;
+    RECT 0.000 3.600 171.200 10.400 ;
+    LAYER MET5 ;
+    RECT 0.000 10.400 1.900 11.600 ;
+    LAYER MET5 ;
+    RECT 169.300 10.400 171.200 11.600 ;
+    LAYER MET5 ;
+    RECT 0.000 11.600 171.200 18.400 ;
+    LAYER MET5 ;
+    RECT 0.000 18.400 1.900 19.600 ;
+    LAYER MET5 ;
+    RECT 169.300 18.400 171.200 19.600 ;
+    LAYER MET5 ;
+    RECT 0.000 19.600 171.200 26.400 ;
+    LAYER MET5 ;
+    RECT 0.000 26.400 1.900 27.600 ;
+    LAYER MET5 ;
+    RECT 169.300 26.400 171.200 27.600 ;
+    LAYER MET5 ;
+    RECT 0.000 27.600 171.200 34.400 ;
+    LAYER MET5 ;
+    RECT 0.000 34.400 1.900 35.600 ;
+    LAYER MET5 ;
+    RECT 169.300 34.400 171.200 35.600 ;
+    LAYER MET5 ;
+    RECT 0.000 35.600 171.200 42.400 ;
+    LAYER MET5 ;
+    RECT 0.000 42.400 1.900 43.600 ;
+    LAYER MET5 ;
+    RECT 169.300 42.400 171.200 43.600 ;
+    LAYER MET5 ;
+    RECT 0.000 43.600 171.200 50.400 ;
+    LAYER MET5 ;
+    RECT 0.000 50.400 1.900 51.600 ;
+    LAYER MET5 ;
+    RECT 169.300 50.400 171.200 51.600 ;
+    LAYER MET5 ;
+    RECT 0.000 51.600 171.200 58.400 ;
+    LAYER MET5 ;
+    RECT 0.000 58.400 1.900 59.600 ;
+    LAYER MET5 ;
+    RECT 169.300 58.400 171.200 59.600 ;
+    LAYER MET5 ;
+    RECT 0.000 59.600 171.200 66.400 ;
+    LAYER MET5 ;
+    RECT 0.000 66.400 1.900 67.600 ;
+    LAYER MET5 ;
+    RECT 169.300 66.400 171.200 67.600 ;
+    LAYER MET5 ;
+    RECT 0.000 67.600 171.200 74.400 ;
+    LAYER MET5 ;
+    RECT 0.000 74.400 1.900 75.600 ;
+    LAYER MET5 ;
+    RECT 169.300 74.400 171.200 75.600 ;
+    LAYER MET5 ;
+    RECT 0.000 75.600 171.200 82.400 ;
+    LAYER MET5 ;
+    RECT 0.000 82.400 1.900 83.600 ;
+    LAYER MET5 ;
+    RECT 169.300 82.400 171.200 83.600 ;
+    LAYER MET5 ;
+    RECT 0.000 83.600 171.200 90.400 ;
+    LAYER MET5 ;
+    RECT 0.000 90.400 1.900 91.600 ;
+    LAYER MET5 ;
+    RECT 169.300 90.400 171.200 91.600 ;
+    LAYER MET5 ;
+    RECT 0.000 91.600 171.200 98.400 ;
+    LAYER MET5 ;
+    RECT 0.000 98.400 1.900 99.600 ;
+    LAYER MET5 ;
+    RECT 169.300 98.400 171.200 99.600 ;
+    LAYER MET5 ;
+    RECT 0.000 99.600 171.200 106.400 ;
+    LAYER MET5 ;
+    RECT 0.000 106.400 1.900 107.600 ;
+    LAYER MET5 ;
+    RECT 169.300 106.400 171.200 107.600 ;
+    LAYER MET5 ;
+    RECT 0.000 107.600 171.200 114.400 ;
+    LAYER MET5 ;
+    RECT 0.000 114.400 1.900 115.600 ;
+    LAYER MET5 ;
+    RECT 169.300 114.400 171.200 115.600 ;
+    LAYER MET5 ;
+    RECT 0.000 115.600 171.200 122.400 ;
+    LAYER MET5 ;
+    RECT 0.000 122.400 1.900 123.600 ;
+    LAYER MET5 ;
+    RECT 169.300 122.400 171.200 123.600 ;
+    LAYER MET5 ;
+    RECT 0.000 123.600 171.200 130.400 ;
+    LAYER MET5 ;
+    RECT 0.000 130.400 1.900 131.600 ;
+    LAYER MET5 ;
+    RECT 169.300 130.400 171.200 131.600 ;
+    LAYER MET5 ;
+    RECT 0.000 131.600 171.200 138.400 ;
+    LAYER MET5 ;
+    RECT 0.000 138.400 1.900 139.600 ;
+    LAYER MET5 ;
+    RECT 169.300 138.400 171.200 139.600 ;
+    LAYER MET5 ;
+    RECT 0.000 139.600 171.200 146.400 ;
+    LAYER MET5 ;
+    RECT 0.000 146.400 1.900 147.600 ;
+    LAYER MET5 ;
+    RECT 169.300 146.400 171.200 147.600 ;
+    LAYER MET5 ;
+    RECT 0.000 147.600 171.200 154.400 ;
+    LAYER MET5 ;
+    RECT 0.000 154.400 1.900 155.600 ;
+    LAYER MET5 ;
+    RECT 169.300 154.400 171.200 155.600 ;
+    LAYER MET5 ;
+    RECT 0.000 155.600 171.200 162.400 ;
+    LAYER MET5 ;
+    RECT 0.000 162.400 1.900 163.600 ;
+    LAYER MET5 ;
+    RECT 169.300 162.400 171.200 163.600 ;
+    LAYER MET5 ;
+    RECT 0.000 163.600 171.200 172.000 ;
+  END
+
+END ysyx_michaelcao
+
+END LIBRARY

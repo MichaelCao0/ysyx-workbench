@@ -1,0 +1,742 @@
+library (ysyx_michaelcao) {
+  comment                        : "";
+  delay_model                    : table_lookup;
+  simulation                     : false;
+  capacitive_load_unit (1,pF);
+  leakage_power_unit             : 1nW;
+  current_unit                   : "1mA";
+  pulling_resistance_unit        : "1kohm";
+  time_unit                      : "1ns";
+  voltage_unit                   : "1V";
+  library_features(report_delay_calculation);
+  input_threshold_pct_rise       : 50;
+  input_threshold_pct_fall       : 50;
+  output_threshold_pct_rise      : 50;
+  output_threshold_pct_fall      : 50;
+  slew_lower_threshold_pct_rise  : 30;
+  slew_lower_threshold_pct_fall  : 30;
+  slew_upper_threshold_pct_rise  : 70;
+  slew_upper_threshold_pct_fall  : 70;
+  slew_derate_from_library       : 0.5;
+  nom_process                    : 1;
+  nom_temperature                : 125;
+  nom_voltage                    : 1.08;
+
+  cell (ysyx_michaelcao) {
+    area : 19002.48000000;
+    is_macro_cell : true;
+   pin("clock") {
+     direction               : input;
+     clock                   : true;
+     capacitance             : 0.00399340;
+                timing () {
+                       timing_sense        : positive_unate;
+                       timing_type        : min_clock_tree_path;
+                        cell_fall(scalar) {
+                                values ("0.00000000");
+                       }
+                        cell_rise(scalar) {
+                                values ("0.00000000");
+                       }
+                }
+                timing () {
+                       timing_sense        : positive_unate;
+                       timing_type        : max_clock_tree_path;
+                        cell_fall(scalar) {
+                                values ("0.00000000");
+                       }
+                        cell_rise(scalar) {
+                                values ("0.00000000");
+                       }
+                }
+   }
+   pin("io_ifu_addr_0") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_ifu_addr_1") {
+     direction               : output;
+     capacitance             : 0.00136533;
+   }
+   pin("io_ifu_addr_10") {
+     direction               : output;
+     capacitance             : 0.00338019;
+   }
+   pin("io_ifu_addr_11") {
+     direction               : output;
+     capacitance             : 0.00485304;
+   }
+   pin("io_ifu_addr_12") {
+     direction               : output;
+     capacitance             : 0.00470855;
+   }
+   pin("io_ifu_addr_13") {
+     direction               : output;
+     capacitance             : 0.00603064;
+   }
+   pin("io_ifu_addr_14") {
+     direction               : output;
+     capacitance             : 0.00480355;
+   }
+   pin("io_ifu_addr_15") {
+     direction               : output;
+     capacitance             : 0.00510926;
+   }
+   pin("io_ifu_addr_16") {
+     direction               : output;
+     capacitance             : 0.00476376;
+   }
+   pin("io_ifu_addr_17") {
+     direction               : output;
+     capacitance             : 0.00342231;
+   }
+   pin("io_ifu_addr_18") {
+     direction               : output;
+     capacitance             : 0.00358776;
+   }
+   pin("io_ifu_addr_19") {
+     direction               : output;
+     capacitance             : 0.00330618;
+   }
+   pin("io_ifu_addr_2") {
+     direction               : output;
+     capacitance             : 0.00491453;
+   }
+   pin("io_ifu_addr_20") {
+     direction               : output;
+     capacitance             : 0.00480036;
+   }
+   pin("io_ifu_addr_21") {
+     direction               : output;
+     capacitance             : 0.00473909;
+   }
+   pin("io_ifu_addr_22") {
+     direction               : output;
+     capacitance             : 0.00409885;
+   }
+   pin("io_ifu_addr_23") {
+     direction               : output;
+     capacitance             : 0.00360673;
+   }
+   pin("io_ifu_addr_24") {
+     direction               : output;
+     capacitance             : 0.00351419;
+   }
+   pin("io_ifu_addr_25") {
+     direction               : output;
+     capacitance             : 0.00459051;
+   }
+   pin("io_ifu_addr_26") {
+     direction               : output;
+     capacitance             : 0.00344439;
+   }
+   pin("io_ifu_addr_27") {
+     direction               : output;
+     capacitance             : 0.00275613;
+   }
+   pin("io_ifu_addr_28") {
+     direction               : output;
+     capacitance             : 0.00286814;
+   }
+   pin("io_ifu_addr_29") {
+     direction               : output;
+     capacitance             : 0.00351857;
+   }
+   pin("io_ifu_addr_3") {
+     direction               : output;
+     capacitance             : 0.00343384;
+   }
+   pin("io_ifu_addr_30") {
+     direction               : output;
+     capacitance             : 0.00334595;
+   }
+   pin("io_ifu_addr_31") {
+     direction               : output;
+     capacitance             : 0.00208616;
+   }
+   pin("io_ifu_addr_4") {
+     direction               : output;
+     capacitance             : 0.00358011;
+   }
+   pin("io_ifu_addr_5") {
+     direction               : output;
+     capacitance             : 0.00480121;
+   }
+   pin("io_ifu_addr_6") {
+     direction               : output;
+     capacitance             : 0.00399200;
+   }
+   pin("io_ifu_addr_7") {
+     direction               : output;
+     capacitance             : 0.00334595;
+   }
+   pin("io_ifu_addr_8") {
+     direction               : output;
+     capacitance             : 0.00496993;
+   }
+   pin("io_ifu_addr_9") {
+     direction               : output;
+     capacitance             : 0.00415304;
+   }
+   pin("io_ifu_rdata_0") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_1") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_10") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_11") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_12") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_13") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_14") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_15") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_16") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_17") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_18") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_19") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_2") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_20") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_21") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_22") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_23") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_24") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_25") {
+     direction               : input;
+     capacitance             : 0.00069028;
+   }
+   pin("io_ifu_rdata_26") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_27") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_28") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_29") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_3") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_30") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_31") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_4") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_5") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_6") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_7") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_8") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_rdata_9") {
+     direction               : input;
+     capacitance             : 0.00070257;
+   }
+   pin("io_ifu_reqValid") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_ifu_respValid") {
+     direction               : input;
+     capacitance             : 0.00239623;
+   }
+   pin("io_lsu_addr_0") {
+     direction               : output;
+     capacitance             : 0.01294301;
+   }
+   pin("io_lsu_addr_1") {
+     direction               : output;
+     capacitance             : 0.01607514;
+   }
+   pin("io_lsu_addr_10") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_11") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_12") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_13") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_14") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_15") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_16") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_17") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_18") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_19") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_2") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_20") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_21") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_22") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_23") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_24") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_25") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_26") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_27") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_28") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_29") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_3") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_30") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_31") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_4") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_5") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_6") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_7") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_8") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_addr_9") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_rdata_0") {
+     direction               : input;
+     capacitance             : 0.00125572;
+   }
+   pin("io_lsu_rdata_1") {
+     direction               : input;
+     capacitance             : 0.00115916;
+   }
+   pin("io_lsu_rdata_10") {
+     direction               : input;
+     capacitance             : 0.00126348;
+   }
+   pin("io_lsu_rdata_11") {
+     direction               : input;
+     capacitance             : 0.00123089;
+   }
+   pin("io_lsu_rdata_12") {
+     direction               : input;
+     capacitance             : 0.00138209;
+   }
+   pin("io_lsu_rdata_13") {
+     direction               : input;
+     capacitance             : 0.00120290;
+   }
+   pin("io_lsu_rdata_14") {
+     direction               : input;
+     capacitance             : 0.00121611;
+   }
+   pin("io_lsu_rdata_15") {
+     direction               : input;
+     capacitance             : 0.00126348;
+   }
+   pin("io_lsu_rdata_16") {
+     direction               : input;
+     capacitance             : 0.00147017;
+   }
+   pin("io_lsu_rdata_17") {
+     direction               : input;
+     capacitance             : 0.00138255;
+   }
+   pin("io_lsu_rdata_18") {
+     direction               : input;
+     capacitance             : 0.00122588;
+   }
+   pin("io_lsu_rdata_19") {
+     direction               : input;
+     capacitance             : 0.00134786;
+   }
+   pin("io_lsu_rdata_2") {
+     direction               : input;
+     capacitance             : 0.00131724;
+   }
+   pin("io_lsu_rdata_20") {
+     direction               : input;
+     capacitance             : 0.00119487;
+   }
+   pin("io_lsu_rdata_21") {
+     direction               : input;
+     capacitance             : 0.00123463;
+   }
+   pin("io_lsu_rdata_22") {
+     direction               : input;
+     capacitance             : 0.00147942;
+   }
+   pin("io_lsu_rdata_23") {
+     direction               : input;
+     capacitance             : 0.00160206;
+   }
+   pin("io_lsu_rdata_24") {
+     direction               : input;
+     capacitance             : 0.00150265;
+   }
+   pin("io_lsu_rdata_25") {
+     direction               : input;
+     capacitance             : 0.00121073;
+   }
+   pin("io_lsu_rdata_26") {
+     direction               : input;
+     capacitance             : 0.00163480;
+   }
+   pin("io_lsu_rdata_27") {
+     direction               : input;
+     capacitance             : 0.00121799;
+   }
+   pin("io_lsu_rdata_28") {
+     direction               : input;
+     capacitance             : 0.00122025;
+   }
+   pin("io_lsu_rdata_29") {
+     direction               : input;
+     capacitance             : 0.00128938;
+   }
+   pin("io_lsu_rdata_3") {
+     direction               : input;
+     capacitance             : 0.00132403;
+   }
+   pin("io_lsu_rdata_30") {
+     direction               : input;
+     capacitance             : 0.00124657;
+   }
+   pin("io_lsu_rdata_31") {
+     direction               : input;
+     capacitance             : 0.00124675;
+   }
+   pin("io_lsu_rdata_4") {
+     direction               : input;
+     capacitance             : 0.00138255;
+   }
+   pin("io_lsu_rdata_5") {
+     direction               : input;
+     capacitance             : 0.00132018;
+   }
+   pin("io_lsu_rdata_6") {
+     direction               : input;
+     capacitance             : 0.00069039;
+   }
+   pin("io_lsu_rdata_7") {
+     direction               : input;
+     capacitance             : 0.00120118;
+   }
+   pin("io_lsu_rdata_8") {
+     direction               : input;
+     capacitance             : 0.00143622;
+   }
+   pin("io_lsu_rdata_9") {
+     direction               : input;
+     capacitance             : 0.00131610;
+   }
+   pin("io_lsu_reqValid") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_respValid") {
+     direction               : input;
+     capacitance             : 0.00208305;
+   }
+   pin("io_lsu_size_0") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_size_1") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_0") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_1") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_10") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_11") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_12") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_13") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_14") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_15") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_16") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_17") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_18") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_19") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_2") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_20") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_21") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_22") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_23") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_24") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_25") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_26") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_27") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_28") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_29") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_3") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_30") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_31") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_4") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_5") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_6") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_7") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_8") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wdata_9") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wen") {
+     direction               : output;
+     capacitance             : 0.01597935;
+   }
+   pin("io_lsu_wmask_0") {
+     direction               : output;
+     capacitance             : 0.00070257;
+   }
+   pin("io_lsu_wmask_1") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wmask_2") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("io_lsu_wmask_3") {
+     direction               : output;
+     capacitance             : 0.00000000;
+   }
+   pin("reset") {
+     direction               : input;
+     capacitance             : 0.00084640;
+   }
+  }
+}
