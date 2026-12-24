@@ -1,0 +1,5 @@
+CONFIG_ISA_riscv=y
+CONFIG_RVE=y
+CONFIG_TARGET_SHARE=y
+# CONFIG_TRACE is not set
+# CONFIG_DEVICE is not set

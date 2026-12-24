@@ -48,14 +48,19 @@ int atoi(const char* nptr) {
   return strtol(nptr, NULL, 10);
 }
 
+static uintptr_t heap_brk = 0;
+
 void *malloc(size_t size) {
-  // On native, malloc() will be called during initializaion of C runtime.
-  // Therefore do not call panic() here, else it will yield a dead recursion:
-  //   panic() -> putchar() -> (glibc) -> malloc() -> panic()
 #if !(defined(__ISA_NATIVE__) && defined(__NATIVE_USE_KLIB__))
-  panic("Not implemented");
-#endif
+  if (heap_brk == 0) heap_brk = (uintptr_t)heap.start;
+  size = (size + 7u) & ~(size_t)7u;
+  if (heap_brk + size > (uintptr_t)heap.end) return NULL;
+  void *ret = (void *)heap_brk;
+  heap_brk += size;
+  return ret;
+#else
   return NULL;
+#endif
 }
 
 void *calloc(size_t nmemb, size_t size) {
