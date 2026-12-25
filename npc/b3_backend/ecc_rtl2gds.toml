@@ -1,7 +1,7 @@
 [design]
 name = "rv32e_pipe"
 top = "rv32e_pipe_asic_top"
-rtl = ["rtl/filelist.f"]
+rtl = ["filelist.f"]
 clock_port = "clock"
 frequency_mhz = 100.0
 

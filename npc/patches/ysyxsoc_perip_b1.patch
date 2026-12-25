@@ -1,0 +1,511 @@
+diff --git a/perip/gpio/mygpio_top_apb.v b/perip/gpio/mygpio_top_apb.v
+index b58e253..b7316a6 100644
+--- a/perip/gpio/mygpio_top_apb.v
++++ b/perip/gpio/mygpio_top_apb.v
+@@ -23,5 +23,67 @@ module mygpio_top_apb(
+   output [7:0]  gpio_seg_6,
+   output [7:0]  gpio_seg_7
+ );
++  // ysyxSoC GPIO: 0x0 LED, 0x4 switches, 0x8 eight hex 7-seg digits.
++  /* verilator lint_off UNUSEDSIGNAL */
++  wire unused_apb = (|in_paddr[31:4]) | (|in_paddr[1:0]) | (|in_pprot) | (|in_pstrb[3:2]);
++  /* verilator lint_on UNUSEDSIGNAL */
+ 
++  reg [15:0] led_r;
++  reg [31:0] seg_r;
++
++  assign in_pready = 1'b1;
++  assign in_pslverr = 1'b0;
++  assign gpio_out = led_r;
++
++  always @(posedge clock) begin
++    if (reset) begin
++      led_r <= 16'd0;
++      seg_r <= 32'd0;
++    end else if (in_psel && in_penable && in_pwrite) begin
++      case (in_paddr[3:2])
++        2'b00: if (in_pstrb[0] || in_pstrb[1]) led_r <= in_pwdata[15:0];
++        2'b10: seg_r <= in_pwdata;
++        default: ;
++      endcase
++    end
++  end
++
++  wire [31:0] read_data;
++  assign read_data = (in_paddr[3:2] == 2'b01) ? {16'd0, gpio_in} :
++                     (in_paddr[3:2] == 2'b10) ? seg_r : {16'd0, led_r};
++  assign in_prdata = (in_psel) ? read_data : 32'd0;
++
++  // NVBoard 7-seg: active-low {SEG_A, SEG_B, SEG_C, SEG_D, SEG_E, SEG_F, SEG_G, DEC_P}
++  function [7:0] hex7;
++    input [3:0] d;
++    begin
++      case (d)
++        4'h0: hex7 = ~8'b11111100;
++        4'h1: hex7 = ~8'b01100000;
++        4'h2: hex7 = ~8'b11011010;
++        4'h3: hex7 = ~8'b11110010;
++        4'h4: hex7 = ~8'b01100110;
++        4'h5: hex7 = ~8'b10110110;
++        4'h6: hex7 = ~8'b10111110;
++        4'h7: hex7 = ~8'b11100000;
++        4'h8: hex7 = ~8'b11111110;
++        4'h9: hex7 = ~8'b11110110;
++        4'ha: hex7 = ~8'b11101110;
++        4'hb: hex7 = ~8'b00111110;
++        4'hc: hex7 = ~8'b10011100;
++        4'hd: hex7 = ~8'b01111010;
++        4'he: hex7 = ~8'b10011110;
++        4'hf: hex7 = ~8'b10001110;
++      endcase
++    end
++  endfunction
++
++  assign gpio_seg_0 = hex7(seg_r[3:0]);
++  assign gpio_seg_1 = hex7(seg_r[7:4]);
++  assign gpio_seg_2 = hex7(seg_r[11:8]);
++  assign gpio_seg_3 = hex7(seg_r[15:12]);
++  assign gpio_seg_4 = hex7(seg_r[19:16]);
++  assign gpio_seg_5 = hex7(seg_r[23:20]);
++  assign gpio_seg_6 = hex7(seg_r[27:24]);
++  assign gpio_seg_7 = hex7(seg_r[31:28]);
+ endmodule
+diff --git a/perip/kbd/mykbd_top_apb.v b/perip/kbd/mykbd_top_apb.v
+index 9a6f83f..2c7fe4d 100644
+--- a/perip/kbd/mykbd_top_apb.v
++++ b/perip/kbd/mykbd_top_apb.v
+@@ -15,5 +15,83 @@ module mykbd_top_apb(
+   input         kbd_clk,
+   input         kbd_data
+ );
++  /* verilator lint_off UNUSEDSIGNAL */
++  wire unused_apb = (|in_paddr[31:3]) | (|in_paddr[1:0]) | (|in_pprot) |
++                    (|in_pwdata) | (|in_pstrb);
++  /* verilator lint_on UNUSEDSIGNAL */
+ 
++  // PS/2 serial receiver (falling-edge kbd_clk sampling)
++  reg [2:0] ps2_clk_sync_r;
++  reg [2:0] ps2_data_sync_r;
++  reg [9:0] shift_buf_r;
++  reg [3:0] bit_cnt_r;
++
++  // 8-entry scancode FIFO
++  reg [7:0] fifo_r [0:7];
++  reg [2:0] wptr_r;
++  reg [2:0] rptr_r;
++  reg [3:0] fifo_cnt_r;
++
++  wire kbd_data_sync = ps2_data_sync_r[2];
++  wire sampling      = ps2_clk_sync_r[2] && !ps2_clk_sync_r[1];
++  wire frame_done    = sampling && (bit_cnt_r == 4'd10);
++  wire frame_ok      = frame_done && (shift_buf_r[0] == 1'b0) && (kbd_data_sync == 1'b1) && (^shift_buf_r[9:1]);
++
++  wire fifo_empty = (fifo_cnt_r == 4'd0);
++  wire fifo_full  = (fifo_cnt_r == 4'd8);
++
++  wire apb_pop = in_psel && in_penable && !in_pwrite && (in_paddr[2] == 1'b0) && !fifo_empty;
++  wire do_push = frame_ok && (!fifo_full || apb_pop);
++
++  integer i;
++  always @(posedge clock) begin
++    if (reset) begin
++      ps2_clk_sync_r  <= 3'b111;
++      ps2_data_sync_r <= 3'b111;
++      shift_buf_r     <= 10'd0;
++      bit_cnt_r       <= 4'd0;
++      wptr_r          <= 3'd0;
++      rptr_r          <= 3'd0;
++      fifo_cnt_r      <= 4'd0;
++      for (i = 0; i < 8; i = i + 1) begin
++        fifo_r[i] <= 8'd0;
++      end
++    end else begin
++      ps2_clk_sync_r  <= {ps2_clk_sync_r[1:0], kbd_clk};
++      ps2_data_sync_r <= {ps2_data_sync_r[1:0], kbd_data};
++
++      if (sampling) begin
++        if (bit_cnt_r == 4'd0) begin
++          if (kbd_data_sync == 1'b0) begin
++            shift_buf_r[0] <= 1'b0;
++            bit_cnt_r      <= 4'd1;
++          end
++        end else if (bit_cnt_r == 4'd10) begin
++          bit_cnt_r <= 4'd0;
++        end else begin
++          shift_buf_r[bit_cnt_r] <= kbd_data_sync;
++          bit_cnt_r              <= bit_cnt_r + 4'd1;
++        end
++      end
++
++      if (do_push) begin
++        fifo_r[wptr_r] <= shift_buf_r[8:1];
++        wptr_r         <= wptr_r + 3'd1;
++      end
++      if (apb_pop) begin
++        rptr_r <= rptr_r + 3'd1;
++      end
++
++      case ({do_push, apb_pop})
++        2'b10:   fifo_cnt_r <= fifo_cnt_r + 4'd1;
++        2'b01:   fifo_cnt_r <= fifo_cnt_r - 4'd1;
++        default: fifo_cnt_r <= fifo_cnt_r;
++      endcase
++    end
++  end
++
++  assign in_pready  = 1'b1;
++  assign in_pslverr = 1'b0;
++  assign in_prdata  = (in_psel && !in_pwrite && (in_paddr[2] == 1'b0) && !fifo_empty)
++                      ? {24'd0, fifo_r[rptr_r]} : 32'd0;
+ endmodule
+diff --git a/perip/spi/rtl/spi_top_apb.v b/perip/spi/rtl/spi_top_apb.v
+index 92d3751..4ddb35c 100644
+--- a/perip/spi/rtl/spi_top_apb.v
++++ b/perip/spi/rtl/spi_top_apb.v
+@@ -39,7 +39,7 @@ flash_cmd flash_cmd_i(
+   .data(data)
+ );
+ assign spi_sck    = 1'b0;
+-assign spi_ss     = 8'b0;
++assign spi_ss     = {spi_ss_num{1'b1}};
+ assign spi_mosi   = 1'b1;
+ assign spi_irq_out= 1'b0;
+ assign in_pslverr = 1'b0;
+@@ -48,18 +48,198 @@ assign in_prdata  = data[31:0];
+ 
+ `else
+ 
++/* verilator lint_off UNUSEDSIGNAL */
++wire unused_pprot = |in_pprot;
++/* verilator lint_on UNUSEDSIGNAL */
++
++// XIP Flash access window (0x3000_0000 .. 0x3FFF_FFFF)
++wire is_xip = (in_paddr >= flash_addr_start) && (in_paddr <= flash_addr_end);
++
++localparam [3:0] XIP_IDLE       = 4'd0;
++localparam [3:0] XIP_WAIT_IDLE  = 4'd1;
++localparam [3:0] XIP_DIV        = 4'd2;
++localparam [3:0] XIP_SS         = 4'd3;
++localparam [3:0] XIP_TX0        = 4'd4;
++localparam [3:0] XIP_TX1        = 4'd5;
++localparam [3:0] XIP_CTRL_SETUP = 4'd6;
++localparam [3:0] XIP_CTRL_GO    = 4'd7;
++localparam [3:0] XIP_POLL       = 4'd8;
++localparam [3:0] XIP_RX0        = 4'd9;
++localparam [3:0] XIP_CLR_SS     = 4'd10;
++localparam [3:0] XIP_DONE       = 4'd11;
++localparam [3:0] XIP_ERR        = 4'd12;
++
++// SPI CTRL: ASS(13)=1 | TX_NEGEDGE(10)=1 | RX_NEGEDGE(9)=0 | GO(8) | CHAR_LEN(6:0)=64
++localparam [31:0] XIP_CTRL_SETUP_VAL = 32'h0000_2440;
++localparam [31:0] XIP_CTRL_GO_VAL    = 32'h0000_2540;
++
++reg [3:0]  xip_state_r;
++reg [23:0] xip_addr_r;
++reg [31:0] xip_rdata_r;
++
++wire        wb_ack_o;
++wire [31:0] wb_dat_o;
++wire        wb_err_o;
++
++wire xip_active = (xip_state_r != XIP_IDLE);
++wire xip_wb_state = (xip_state_r == XIP_WAIT_IDLE)  ||
++                    (xip_state_r == XIP_DIV)        ||
++                    (xip_state_r == XIP_SS)         ||
++                    (xip_state_r == XIP_TX0)        ||
++                    (xip_state_r == XIP_TX1)        ||
++                    (xip_state_r == XIP_CTRL_SETUP) ||
++                    (xip_state_r == XIP_CTRL_GO)    ||
++                    (xip_state_r == XIP_POLL)       ||
++                    (xip_state_r == XIP_RX0)        ||
++                    (xip_state_r == XIP_CLR_SS);
++wire xip_wb_req = xip_wb_state && !wb_ack_o;
++
++reg [4:0]  xip_wb_adr;
++reg [31:0] xip_wb_dat;
++reg        xip_wb_we;
++
++always @(*) begin
++  xip_wb_adr = 5'h00;
++  xip_wb_dat = 32'd0;
++  xip_wb_we  = 1'b0;
++  case (xip_state_r)
++    XIP_WAIT_IDLE: begin
++      xip_wb_adr = 5'h10;
++      xip_wb_dat = 32'd0;
++      xip_wb_we  = 1'b0;
++    end
++    XIP_DIV: begin
++      xip_wb_adr = 5'h14;
++      xip_wb_dat = 32'h0000_0000;
++      xip_wb_we  = 1'b1;
++    end
++    XIP_SS: begin
++      xip_wb_adr = 5'h18;
++      xip_wb_dat = 32'h0000_0001;
++      xip_wb_we  = 1'b1;
++    end
++    XIP_TX0: begin
++      xip_wb_adr = 5'h00;
++      xip_wb_dat = 32'h0000_0000;
++      xip_wb_we  = 1'b1;
++    end
++    XIP_TX1: begin
++      xip_wb_adr = 5'h04;
++      xip_wb_dat = {8'h03, xip_addr_r};
++      xip_wb_we  = 1'b1;
++    end
++    XIP_CTRL_SETUP: begin
++      xip_wb_adr = 5'h10;
++      xip_wb_dat = XIP_CTRL_SETUP_VAL;
++      xip_wb_we  = 1'b1;
++    end
++    XIP_CTRL_GO: begin
++      xip_wb_adr = 5'h10;
++      xip_wb_dat = XIP_CTRL_GO_VAL;
++      xip_wb_we  = 1'b1;
++    end
++    XIP_POLL: begin
++      xip_wb_adr = 5'h10;
++      xip_wb_dat = 32'd0;
++      xip_wb_we  = 1'b0;
++    end
++    XIP_RX0: begin
++      xip_wb_adr = 5'h00;
++      xip_wb_dat = 32'd0;
++      xip_wb_we  = 1'b0;
++    end
++    XIP_CLR_SS: begin
++      xip_wb_adr = 5'h18;
++      xip_wb_dat = 32'h0000_0000;
++      xip_wb_we  = 1'b1;
++    end
++    default: begin
++      xip_wb_adr = 5'h00;
++      xip_wb_dat = 32'd0;
++      xip_wb_we  = 1'b0;
++    end
++  endcase
++end
++
++always @(posedge clock) begin
++  if (reset) begin
++    xip_state_r <= XIP_IDLE;
++    xip_addr_r  <= 24'd0;
++    xip_rdata_r <= 32'd0;
++  end else begin
++    case (xip_state_r)
++      XIP_IDLE: begin
++        if (in_psel && !in_penable && is_xip) begin
++          if (in_pwrite) begin
++            xip_state_r <= XIP_ERR;
++          end else begin
++            xip_addr_r  <= {in_paddr[23:2], 2'b00};
++            xip_state_r <= XIP_WAIT_IDLE;
++          end
++        end
++      end
++      XIP_WAIT_IDLE: begin
++        if (wb_ack_o && !wb_dat_o[8]) begin
++          xip_state_r <= XIP_DIV;
++        end
++      end
++      XIP_DIV:        if (wb_ack_o) xip_state_r <= XIP_SS;
++      XIP_SS:         if (wb_ack_o) xip_state_r <= XIP_TX0;
++      XIP_TX0:        if (wb_ack_o) xip_state_r <= XIP_TX1;
++      XIP_TX1:        if (wb_ack_o) xip_state_r <= XIP_CTRL_SETUP;
++      XIP_CTRL_SETUP: if (wb_ack_o) xip_state_r <= XIP_CTRL_GO;
++      XIP_CTRL_GO:    if (wb_ack_o) xip_state_r <= XIP_POLL;
++      XIP_POLL: begin
++        if (wb_ack_o && !wb_dat_o[8]) begin
++          xip_state_r <= XIP_RX0;
++        end
++      end
++      XIP_RX0: begin
++        if (wb_ack_o) begin
++          // Flash shifts out byte0..byte3 MSB-first; byte-swap back to little-endian
++          xip_rdata_r <= {wb_dat_o[7:0], wb_dat_o[15:8], wb_dat_o[23:16], wb_dat_o[31:24]};
++          xip_state_r <= XIP_CLR_SS;
++        end
++      end
++      XIP_CLR_SS: if (wb_ack_o) xip_state_r <= XIP_DONE;
++      XIP_DONE, XIP_ERR: begin
++        if (!in_psel || (in_psel && in_penable)) begin
++          xip_state_r <= XIP_IDLE;
++        end
++      end
++      default: xip_state_r <= XIP_IDLE;
++    endcase
++  end
++end
++
++// Mux between XIP FSM and direct SPI APB register access (0x1000_1000..0x1000_101F)
++wire        use_direct = !xip_active && !is_xip;
++wire [4:0]  wb_adr_i   = xip_active ? xip_wb_adr : in_paddr[4:0];
++wire [31:0] wb_dat_i   = xip_active ? xip_wb_dat : in_pwdata;
++wire [3:0]  wb_sel_i   = xip_active ? 4'hF       : in_pstrb;
++wire        wb_we_i    = xip_active ? xip_wb_we  : in_pwrite;
++wire        wb_stb_i   = xip_active ? xip_wb_req : (use_direct && in_psel);
++wire        wb_cyc_i   = xip_active ? xip_wb_req : (use_direct && in_penable);
++
++assign in_pready  = xip_active ? ((xip_state_r == XIP_DONE) || (xip_state_r == XIP_ERR)) :
++                    (use_direct ? wb_ack_o : 1'b0);
++assign in_prdata  = xip_active ? xip_rdata_r :
++                    (use_direct ? wb_dat_o : 32'd0);
++assign in_pslverr = xip_active ? (xip_state_r == XIP_ERR) :
++                    (use_direct ? wb_err_o : 1'b0);
++
+ spi_top u0_spi_top (
+   .wb_clk_i(clock),
+   .wb_rst_i(reset),
+-  .wb_adr_i(in_paddr[4:0]),
+-  .wb_dat_i(in_pwdata),
+-  .wb_dat_o(in_prdata),
+-  .wb_sel_i(in_pstrb),
+-  .wb_we_i (in_pwrite),
+-  .wb_stb_i(in_psel),
+-  .wb_cyc_i(in_penable),
+-  .wb_ack_o(in_pready),
+-  .wb_err_o(in_pslverr),
++  .wb_adr_i(wb_adr_i),
++  .wb_dat_i(wb_dat_i),
++  .wb_dat_o(wb_dat_o),
++  .wb_sel_i(wb_sel_i),
++  .wb_we_i (wb_we_i),
++  .wb_stb_i(wb_stb_i),
++  .wb_cyc_i(wb_cyc_i),
++  .wb_ack_o(wb_ack_o),
++  .wb_err_o(wb_err_o),
+   .wb_int_o(spi_irq_out),
+ 
+   .ss_pad_o(spi_ss),
+diff --git a/perip/vga/myvga_top_apb.v b/perip/vga/myvga_top_apb.v
+index fee516a..6d6c52c 100644
+--- a/perip/vga/myvga_top_apb.v
++++ b/perip/vga/myvga_top_apb.v
+@@ -17,7 +17,124 @@ module myvga_top_apb(
+   output [7:0]  vga_b,
+   output        vga_hsync,
+   output        vga_vsync,
+-  output        vga_valid
++  output        vga_valid,
++
++  output [31:0] dbg_fb_syncs,
++  output [31:0] dbg_nonzero_pixels
+ );
++  localparam [15:0] FB_W      = 16'd400;
++  localparam [15:0] FB_H      = 16'd300;
++  localparam integer FB_PIXELS = 400 * 300; // 120,000 pixels (480 KB)
++
++  // Timing parameters for 400x300 scanout
++  localparam [9:0] H_ACTIVE = 10'd400;
++  localparam [9:0] H_FP     = 10'd16;
++  localparam [9:0] H_SYNC   = 10'd48;
++  localparam [9:0] H_TOTAL  = 10'd496;
++
++  localparam [9:0] V_ACTIVE = 10'd300;
++  localparam [9:0] V_FP     = 10'd5;
++  localparam [9:0] V_SYNC   = 10'd4;
++  localparam [9:0] V_TOTAL  = 10'd325;
++
++  /* verilator lint_off UNUSEDSIGNAL */
++  wire unused_apb = (|in_paddr[31:21]) | (|in_paddr[1:0]) | (|in_pprot);
++  /* verilator lint_on UNUSEDSIGNAL */
++
++  reg [31:0] fb_r [0:FB_PIXELS-1];
++  reg [31:0] sync_cnt_r;
++  reg [31:0] nonzero_cnt_r;
++
++  reg [9:0]  h_cnt_r;
++  reg [9:0]  v_cnt_r;
++  reg [16:0] scan_idx_r;
++
++  integer init_i;
++  initial begin
++    for (init_i = 0; init_i < FB_PIXELS; init_i = init_i + 1) begin
++      fb_r[init_i] = 32'd0;
++    end
++  end
++
++  wire [18:0] word_off  = in_paddr[20:2];
++  wire        is_fb     = (word_off < 19'd120000);
++  wire        is_ctl    = (in_paddr[20:2] == 19'h7C000); // 0x211F_0000
++  wire        is_sync   = (in_paddr[20:2] == 19'h7C001); // 0x211F_0004
++  wire [16:0] fb_idx    = is_fb ? word_off[16:0] : 17'd0;
++
++  wire [31:0] old_px    = is_fb ? fb_r[fb_idx] : 32'd0;
++  wire [31:0] new_px    = {
++    in_pstrb[3] ? in_pwdata[31:24] : old_px[31:24],
++    in_pstrb[2] ? in_pwdata[23:16] : old_px[23:16],
++    in_pstrb[1] ? in_pwdata[15:8]  : old_px[15:8],
++    in_pstrb[0] ? in_pwdata[7:0]   : old_px[7:0]
++  };
++  wire [31:0] sync_wmask = {
++    {8{in_pstrb[3]}}, {8{in_pstrb[2]}}, {8{in_pstrb[1]}}, {8{in_pstrb[0]}}
++  };
++
++  wire apb_wr = in_psel && in_penable && in_pwrite;
++
++  always @(posedge clock) begin
++    if (reset) begin
++      sync_cnt_r    <= 32'd0;
++      nonzero_cnt_r <= 32'd0;
++      h_cnt_r       <= 10'd0;
++      v_cnt_r       <= 10'd0;
++      scan_idx_r    <= 17'd0;
++    end else begin
++      // APB write handling
++      if (apb_wr) begin
++        if (is_fb) begin
++          fb_r[fb_idx] <= new_px;
++          if ((old_px[23:0] == 24'd0) && (new_px[23:0] != 24'd0)) begin
++            nonzero_cnt_r <= nonzero_cnt_r + 32'd1;
++          end else if ((old_px[23:0] != 24'd0) && (new_px[23:0] == 24'd0)) begin
++            nonzero_cnt_r <= nonzero_cnt_r - 32'd1;
++          end
++        end else if (is_sync) begin
++          if ((in_pwdata & sync_wmask) != 32'd0) begin
++            sync_cnt_r <= sync_cnt_r + 32'd1;
++          end
++        end
++      end
++
++      // VGA scanout counters
++      if (h_cnt_r == H_TOTAL - 10'd1) begin
++        h_cnt_r <= 10'd0;
++        if (v_cnt_r == V_TOTAL - 10'd1) begin
++          v_cnt_r    <= 10'd0;
++          scan_idx_r <= 17'd0;
++        end else begin
++          v_cnt_r <= v_cnt_r + 10'd1;
++        end
++      end else begin
++        h_cnt_r <= h_cnt_r + 10'd1;
++        if ((h_cnt_r < H_ACTIVE) && (v_cnt_r < V_ACTIVE)) begin
++          scan_idx_r <= scan_idx_r + 17'd1;
++        end
++      end
++    end
++  end
++
++  wire        active_px     = (h_cnt_r < H_ACTIVE) && (v_cnt_r < V_ACTIVE);
++  wire [16:0] scan_idx_safe = (active_px && (scan_idx_r < 17'd120000)) ? scan_idx_r : 17'd0;
++  wire [23:0] scan_px       = active_px ? fb_r[scan_idx_safe][23:0] : 24'd0;
++
++  assign vga_valid = active_px;
++  assign vga_r     = scan_px[23:16];
++  assign vga_g     = scan_px[15:8];
++  assign vga_b     = scan_px[7:0];
++  assign vga_hsync = !((h_cnt_r >= (H_ACTIVE + H_FP)) && (h_cnt_r < (H_ACTIVE + H_FP + H_SYNC)));
++  assign vga_vsync = !((v_cnt_r >= (V_ACTIVE + V_FP)) && (v_cnt_r < (V_ACTIVE + V_FP + V_SYNC)));
++
++  assign in_pready  = 1'b1;
++  assign in_pslverr = 1'b0;
++  assign in_prdata  = !in_psel ? 32'd0 :
++                      is_ctl   ? {FB_W, FB_H} :
++                      is_sync  ? sync_cnt_r :
++                      is_fb    ? fb_r[fb_idx] : 32'd0;
+ 
++  assign dbg_fb_syncs       = sync_cnt_r;
++  assign dbg_nonzero_pixels = nonzero_cnt_r;
+ endmodule

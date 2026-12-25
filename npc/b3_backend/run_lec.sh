@@ -93,7 +93,7 @@ run_top_lec() {
   echo "=== [LEC] Top: rv32e_pipe_asic_top ($tag, seq=$induct_seq) ==="
   if [ ! -f "$gate_v" ]; then
     echo "SKIP: $gate_v not found"
-    return 0
+    return 1
   fi
 
   local gate_src="$gate_v"
@@ -152,18 +152,18 @@ case "$TARGET" in
     run_submod_lec rv32e_dcache "$VSRC/rv32e_dcache.v" "chparam -set NUM_SETS 16 -set SYNC_READ 1 rv32e_dcache" 8
     ;;
   core)
-    run_submod_lec rv32e_pipe_core "$VSRC/rv32e_muldiv.v $VSRC/rv32e_pipe_core.v" "chparam -set RESET_PC 32'h80000000 rv32e_pipe_core" 4
+    run_submod_lec rv32e_pipe_core "$VSRC/rv32e_muldiv.v $VSRC/rv32e_pipe_core.v" "chparam -set RESET_PC 32'h80000000 -set BP_ENTRIES 16 rv32e_pipe_core" 4
     ;;
   top)
-    TOP_NETLIST="${3:-/tmp/ecc_b3_pipe/b3_signoff/Synthesis_yosys/output/rv32e_pipe_Synthesis.v.gz}"
+    TOP_NETLIST="${3:-$B3/signoff/rv32e_pipe_Synthesis.v.gz}"
     run_top_lec "$TOP_NETLIST" "rv32e_pipe_asic_top_syn" 4
     ;;
   all)
     run_submod_lec rv32e_muldiv "$VSRC/rv32e_muldiv.v" "" 8
     run_submod_lec rv32e_icache "$VSRC/rv32e_icache.v" "chparam -set NUM_SETS 16 -set SYNC_READ 1 -set CACHE_FLASH_EN 1 rv32e_icache" 8
     run_submod_lec rv32e_dcache "$VSRC/rv32e_dcache.v" "chparam -set NUM_SETS 16 -set SYNC_READ 1 rv32e_dcache" 8
-    run_submod_lec rv32e_pipe_core "$VSRC/rv32e_muldiv.v $VSRC/rv32e_pipe_core.v" "chparam -set RESET_PC 32'h80000000 rv32e_pipe_core" 4
-    TOP_NETLIST="${3:-/tmp/ecc_b3_pipe/b3_signoff/Synthesis_yosys/output/rv32e_pipe_Synthesis.v.gz}"
+    run_submod_lec rv32e_pipe_core "$VSRC/rv32e_muldiv.v $VSRC/rv32e_pipe_core.v" "chparam -set RESET_PC 32'h80000000 -set BP_ENTRIES 16 rv32e_pipe_core" 4
+    TOP_NETLIST="${3:-$B3/signoff/rv32e_pipe_Synthesis.v.gz}"
     run_top_lec "$TOP_NETLIST" "rv32e_pipe_asic_top_syn" 4
     ;;
   *)
@@ -171,3 +171,4 @@ case "$TARGET" in
     exit 2
     ;;
 esac
+exit "$FAIL_CNT"

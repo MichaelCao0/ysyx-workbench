@@ -210,7 +210,7 @@ module tb_netlist;
       if (m_awvalid === 1'b1 && ((^m_awaddr === 1'bx) || (^m_awlen === 1'bx) || (^m_awsize === 1'bx))) begin
         xz_errors <= xz_errors + 1;
       end
-      if (m_wvalid === 1'b1 && ((^m_wdata === 1'bx) || (^m_wstrb === 1'bx) || (m_wlast === 1'bx))) begin
+      if (m_wvalid === 1'b1 && ((^m_wdata === 1'bx) || (^m_wstrb === 1'bx) || (^m_wlast === 1'bx))) begin
         xz_errors <= xz_errors + 1;
       end
 

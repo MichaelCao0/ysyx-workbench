@@ -41,7 +41,7 @@ loop_alu:
     bne     a3, t0, fail_4
     li      t0, -104            /* expected div  (0xffffff98) */
     bne     a4, t0, fail_5
-    li      t0, 0x00000038      /* expected rem  (488) */
+    li      t0, 0x00000038      /* expected rem  (56) */
     bne     a5, t0, fail_6
 
     /* 3. DCache store -> unaligned sh/lh -> dirty eviction -> WB -> reload */

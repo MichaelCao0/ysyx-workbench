@@ -1,5 +1,0 @@
-Usage: ecc report [OPTIONS] COMMAND [ARGS]...
-Try 'ecc report --help' for help.
-╭─ Error ──────────────────────────────────────────────────────────────────────╮
-│ No such command 'design-summary'. Did you mean 'summary'?                    │
-╰──────────────────────────────────────────────────────────────────────────────╯

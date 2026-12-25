@@ -1,0 +1,366 @@
+diff --git a/bsp/abstract-machine/src/context.c b/bsp/abstract-machine/src/context.c
+index ee38829..5ee0d1f 100644
+--- a/bsp/abstract-machine/src/context.c
++++ b/bsp/abstract-machine/src/context.c
+@@ -1,31 +1,138 @@
+ #include <am.h>
+ #include <klib.h>
++#include <rthw.h>
+ #include <rtthread.h>
+ 
++#define CLINT_MTIME_LO    ((volatile uint32_t *)0x02000000u)
++#define CLINT_MTIME_HI    ((volatile uint32_t *)0x02000004u)
++#define CLINT_MTIMECMP_LO ((volatile uint32_t *)0x02004000u)
++#define CLINT_MTIMECMP_HI ((volatile uint32_t *)0x02004004u)
++#define CLINT_TICK_CYCLES 25000ull
++
++static rt_ubase_t g_switch_from = 0;
++static rt_ubase_t g_switch_to   = 0;
++static rt_ubase_t g_irq_from    = 0;
++static rt_ubase_t g_irq_to      = 0;
++static bool       g_irq_switch  = false;
++static volatile uint32_t g_clint_irq_count = 0;
++
++static uint64_t clint_read_mtime(void) {
++  uint32_t hi, lo, hi2;
++  do {
++    hi = *CLINT_MTIME_HI;
++    lo = *CLINT_MTIME_LO;
++    hi2 = *CLINT_MTIME_HI;
++  } while (hi != hi2);
++  return ((uint64_t)hi << 32) | lo;
++}
++
++static void clint_write_mtimecmp(uint64_t next) {
++  *CLINT_MTIMECMP_HI = 0xffffffffu;
++  *CLINT_MTIMECMP_LO = (uint32_t)(next & 0xffffffffu);
++  *CLINT_MTIMECMP_HI = (uint32_t)(next >> 32);
++}
++
++static void clint_timer_init(void) {
++  uint64_t now = clint_read_mtime();
++  clint_write_mtimecmp(now + CLINT_TICK_CYCLES);
++  /* Enable M-mode timer interrupt (MTIE = bit 7 in mie) */
++  asm volatile("csrs mie, %0" :: "r"((uintptr_t)0x80u) : "memory");
++}
++
++uint32_t rt_bsp_clint_irq_count(void) {
++  return g_clint_irq_count;
++}
++
++static void thread_entry_wrapper(void *arg) {
++  uintptr_t *args = (uintptr_t *)arg;
++  void (*tentry)(void *) = (void (*)(void *))args[0];
++  void *parameter        = (void *)args[1];
++  void (*texit)(void)    = (void (*)(void))args[2];
++  tentry(parameter);
++  texit();
++  while (1) {}
++}
++
+ static Context* ev_handler(Event e, Context *c) {
+   switch (e.event) {
+-    default: printf("Unhandled event ID = %d\n", e.event); assert(0);
++    case EVENT_YIELD: {
++      if (g_switch_to != 0) {
++        if (g_switch_from != 0) {
++          *(Context **)g_switch_from = c;
++        }
++        Context *next = *(Context **)g_switch_to;
++        g_switch_from = 0;
++        g_switch_to = 0;
++        return next;
++      }
++      return c;
++    }
++    case EVENT_IRQ_TIMER: {
++      uint64_t now = clint_read_mtime();
++      clint_write_mtimecmp(now + CLINT_TICK_CYCLES);
++      g_clint_irq_count++;
++      rt_interrupt_enter();
++      rt_tick_increase();
++      rt_interrupt_leave();
++      if (g_irq_switch) {
++        g_irq_switch = false;
++        if (g_irq_from != 0) {
++          *(Context **)g_irq_from = c;
++        }
++        Context *next = *(Context **)g_irq_to;
++        g_irq_from = 0;
++        g_irq_to = 0;
++        return next;
++      }
++      return c;
++    }
++    default:
++      printf("Unhandled event ID = %d, mcause = 0x%x, mepc = 0x%x\n",
++             e.event, (unsigned)c->mcause, (unsigned)c->mepc);
++      assert(0);
+   }
+   return c;
+ }
+ 
+-void __am_cte_init() {
++void __am_cte_init(void) {
+   cte_init(ev_handler);
+ }
+ 
+ void rt_hw_context_switch_to(rt_ubase_t to) {
+-  assert(0);
++  g_switch_from = 0;
++  g_switch_to = to;
++  clint_timer_init();
++  yield();
+ }
+ 
+ void rt_hw_context_switch(rt_ubase_t from, rt_ubase_t to) {
+-  assert(0);
++  g_switch_from = from;
++  g_switch_to = to;
++  yield();
+ }
+ 
+-void rt_hw_context_switch_interrupt(void *context, rt_ubase_t from, rt_ubase_t to, struct rt_thread *to_thread) {
+-  assert(0);
++void rt_hw_context_switch_interrupt(rt_ubase_t from, rt_ubase_t to,
++                                    rt_thread_t from_thread, rt_thread_t to_thread) {
++  (void)from_thread;
++  (void)to_thread;
++  if (!g_irq_switch) {
++    g_irq_from = from;
++    g_irq_switch = true;
++  }
++  g_irq_to = to;
+ }
+ 
+ rt_uint8_t *rt_hw_stack_init(void *tentry, void *parameter, rt_uint8_t *stack_addr, void *texit) {
+-  assert(0);
+-  return NULL;
++  uintptr_t top = ((uintptr_t)stack_addr) & ~(uintptr_t)0xf;
++  top -= 4 * sizeof(uintptr_t); /* 16-byte aligned wrapper args block */
++  uintptr_t *args = (uintptr_t *)top;
++  args[0] = (uintptr_t)tentry;
++  args[1] = (uintptr_t)parameter;
++  args[2] = (uintptr_t)texit;
++  args[3] = 0;
++
++  Context *c = kcontext((Area){ .start = NULL, .end = (void *)top }, thread_entry_wrapper, args);
++  /* MPP=M (0x1800) | MPIE=1 (0x0080) so mret enables M-mode interrupts for newly started threads */
++  c->mstatus = 0x1880;
++  return (rt_uint8_t *)c;
+ }
+diff --git a/bsp/abstract-machine/src/hello.c b/bsp/abstract-machine/src/hello.c
+index cda4015..590646a 100644
+--- a/bsp/abstract-machine/src/hello.c
++++ b/bsp/abstract-machine/src/hello.c
+@@ -1,8 +1,74 @@
++#include <am.h>
+ #include <klib.h>
+ #include <rtthread.h>
+ 
+-static int hello() {
++extern uint32_t rt_bsp_clint_irq_count(void);
++
++static int hello(void) {
+   printf("Hello RISC-V!\n");
+   return 0;
+ }
+ INIT_ENV_EXPORT(hello);
++
++static volatile int g_mt_a_steps = 0;
++static volatile int g_mt_b_steps = 0;
++static volatile int g_mt_a_done = 0;
++static volatile int g_mt_b_done = 0;
++
++static void mt_worker_a(void *param) {
++  (void)param;
++  for (int i = 1; i <= 4; i++) {
++    g_mt_a_steps = i;
++    rt_kprintf("[mt_test] workerA step=%d tick=%u clint_irqs=%u\n",
++               i, (unsigned)rt_tick_get(), (unsigned)rt_bsp_clint_irq_count());
++    rt_thread_delay(1);
++  }
++  g_mt_a_done = 1;
++}
++
++static void mt_worker_b(void *param) {
++  (void)param;
++  for (int i = 1; i <= 4; i++) {
++    g_mt_b_steps = i;
++    rt_kprintf("[mt_test] workerB step=%d tick=%u clint_irqs=%u\n",
++               i, (unsigned)rt_tick_get(), (unsigned)rt_bsp_clint_irq_count());
++    rt_thread_yield();
++    rt_thread_delay(1);
++  }
++  g_mt_b_done = 1;
++}
++
++static int mt_test(int argc, char *argv[]) {
++  (void)argc; (void)argv;
++  g_mt_a_steps = 0;
++  g_mt_b_steps = 0;
++  g_mt_a_done = 0;
++  g_mt_b_done = 0;
++  rt_tick_t t0 = rt_tick_get();
++  uint32_t irq0 = rt_bsp_clint_irq_count();
++  rt_thread_t ta = rt_thread_create("workerA", mt_worker_a, RT_NULL, 2048, 20, 5);
++  rt_thread_t tb = rt_thread_create("workerB", mt_worker_b, RT_NULL, 2048, 20, 5);
++  assert(ta != RT_NULL && tb != RT_NULL);
++  rt_thread_startup(ta);
++  rt_thread_startup(tb);
++  while (!g_mt_a_done || !g_mt_b_done) {
++    rt_thread_delay(1);
++  }
++  rt_tick_t t1 = rt_tick_get();
++  uint32_t irq1 = rt_bsp_clint_irq_count();
++  rt_kprintf("[mt_test] PASS: workerA=%d workerB=%d ticks=%u->%u clint_irqs=%u->%u\n",
++             g_mt_a_steps, g_mt_b_steps,
++             (unsigned)t0, (unsigned)t1,
++             (unsigned)irq0, (unsigned)irq1);
++  return 0;
++}
++MSH_CMD_EXPORT(mt_test, multi-thread yield and CLINT mtimecmp timer tick test);
++
++static int cmd_halt(int argc, char *argv[]) {
++  (void)argc; (void)argv;
++  rt_kprintf("[msh] halting cleanly via AM halt(0) (clint_irqs=%u, ticks=%u)\n",
++             (unsigned)rt_bsp_clint_irq_count(), (unsigned)rt_tick_get());
++  halt(0);
++  return 0;
++}
++MSH_CMD_EXPORT_ALIAS(cmd_halt, halt, halt NPC cleanly);
+diff --git a/bsp/abstract-machine/src/interrupt.c b/bsp/abstract-machine/src/interrupt.c
+index 1652c5d..d6663d7 100644
+--- a/bsp/abstract-machine/src/interrupt.c
++++ b/bsp/abstract-machine/src/interrupt.c
+@@ -1,10 +1,15 @@
+ #include <am.h>
+ #include <klib.h>
++#include <rthw.h>
+ 
+-void rt_hw_interrupt_enable() {
+-  iset(1);
++rt_base_t rt_hw_interrupt_disable(void) {
++  rt_ubase_t mstatus;
++  asm volatile("csrrci %0, mstatus, 0x8" : "=r"(mstatus) :: "memory");
++  return (rt_base_t)(mstatus & 0x8u);
+ }
+ 
+-void rt_hw_interrupt_disable() {
+-  iset(0);
++void rt_hw_interrupt_enable(rt_base_t level) {
++  if (level & 0x8) {
++    asm volatile("csrsi mstatus, 0x8" ::: "memory");
++  }
+ }
+diff --git a/bsp/abstract-machine/src/libc.c b/bsp/abstract-machine/src/libc.c
+index b57efe1..cd6288d 100644
+--- a/bsp/abstract-machine/src/libc.c
++++ b/bsp/abstract-machine/src/libc.c
+@@ -2,21 +2,35 @@
+ #include <rtthread.h>
+ 
+ __attribute__((weak)) char *strchr(const char *s, int c) {
+-  assert(0);
++  char ch = (char)c;
++  while (*s) {
++    if (*s == ch) return (char *)s;
++    s++;
++  }
++  return ch == '\0' ? (char *)s : NULL;
+ }
+ 
+ __attribute__((weak)) char *strrchr(const char *s, int c) {
+-  assert(0);
++  char ch = (char)c;
++  const char *last = NULL;
++  while (*s) {
++    if (*s == ch) last = s;
++    s++;
++  }
++  if (ch == '\0') return (char *)s;
++  return (char *)last;
+ }
+ 
+ __attribute__((weak)) char *strstr(const char *haystack, const char *needle) {
+   return rt_strstr(haystack, needle);
+ }
+ 
+-__attribute__((weak)) long strtol(const char *restrict nptr, char **restrict endptr, int base) {
+-  assert(0);
+-}
+-
+ __attribute__((weak)) char *strncat(char *restrict dst, const char *restrict src, size_t sz) {
+-  assert(0);
++  char *d = dst;
++  while (*d) d++;
++  while (sz-- > 0 && *src) {
++    *d++ = *src++;
++  }
++  *d = '\0';
++  return dst;
+ }
+diff --git a/bsp/abstract-machine/src/uart.c b/bsp/abstract-machine/src/uart.c
+index e4eb866..c0b5e70 100644
+--- a/bsp/abstract-machine/src/uart.c
++++ b/bsp/abstract-machine/src/uart.c
+@@ -1,18 +1,10 @@
+-/*
+- * Copyright (c) 2006-2020, RT-Thread Development Team
+- *
+- * SPDX-License-Identifier: Apache-2.0
+- *
+- * Change Logs:
+- * Date           Author       Notes
+- */
+-
+ #include <rtdevice.h>
+ #include <rtthread.h>
+ #include <am.h>
+ #include <klib.h>
+ 
+ #define UART_DEFAULT_BAUDRATE 115200
++#define UART_RX_MMIO ((volatile uint32_t *)0x10000000u)
+ 
+ struct device_uart {
+   rt_ubase_t hw_base;
+@@ -37,8 +29,9 @@ static int _uart_putc(struct rt_serial_device *serial, char c) {
+ }
+ 
+ static int _uart_getc(struct rt_serial_device *serial) {
+-  static const char *p = "help\ndate\nversion\nfree\nps\npwd\nls\nmemtrace\nmemcheck\nutest_list\n";
+-  return (*p != '\0' ? *(p ++) : -1);
++  (void)serial;
++  uint32_t v = *UART_RX_MMIO;
++  return (v != 0xffffffffu) ? (int)(v & 0xffu) : -1;
+ }
+ 
+ const struct rt_uart_ops _uart_ops = {
+@@ -46,17 +39,13 @@ const struct rt_uart_ops _uart_ops = {
+   _uart_control,
+   _uart_putc,
+   _uart_getc,
+-  // TODO: add DMA support
+-  RT_NULL};
++  RT_NULL
++};
+ 
+-/*
+- * UART Initiation
+- */
+ int rt_hw_uart_init(void) {
+   struct rt_serial_device *serial;
+   struct device_uart *uart;
+   struct serial_configure config = RT_SERIAL_CONFIG_DEFAULT;
+-  // register device
+   serial = &serial0;
+   uart = &uart0;
+ 
+@@ -73,7 +62,6 @@ int rt_hw_uart_init(void) {
+   return 0;
+ }
+ 
+-/* WEAK for SDK 0.5.6 */
+ rt_weak void uart_debug_init(int uart_channel)
+ {
+ }
