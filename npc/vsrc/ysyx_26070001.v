@@ -1,5 +1,8 @@
 // ysyxSoC 2607 CPU wrapper around rv32e_pipe_top configured for Flash XIP boot (0x3000_0000)
-module ysyx_26070001 (
+module ysyx_26070001 #(
+  parameter integer NUM_SETS = 64,
+  parameter integer NUM_WAYS = 2
+) (
   input          clock,
   input          reset,
   input          io_interrupt,
@@ -101,7 +104,8 @@ module ysyx_26070001 (
 );
   rv32e_pipe_top #(
     .RESET_PC       (32'h3000_0000),
-    .NUM_SETS       (128),
+    .NUM_SETS       (NUM_SETS),
+    .NUM_WAYS       (NUM_WAYS),
     .SYNC_READ      (0),
     .CACHE_FLASH_EN (1)
   ) u_rv32e_pipe_top (

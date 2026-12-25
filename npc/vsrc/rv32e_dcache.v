@@ -1,13 +1,17 @@
-// Parameterized Direct-Mapped Write-Back DCache (NUM_SETS x 4 words = 16 B/line)
+// Parameterized Direct-Mapped / 2-Way Set-Associative Write-Back DCache
+// (NUM_SETS x NUM_WAYS x 4 words = 16 B/line)
 // Features:
-// - Parameterized NUM_SETS (default 128 = 2KB; 16 = 256B / 32 = 512B for 55nm P&R)
+// - Parameterized NUM_SETS (default 64) & NUM_WAYS (default 2 => 2KB 2-way; 1 => direct-mapped)
+// - 1-bit per-set LRU replacement (invalid-way-first on miss, LRU update on hit & refill)
 // - SYNC_READ=0 (1-cycle combinational hit) or SYNC_READ=1 (registered SRAM-style read)
-// - 1-line Non-Blocking Write Buffer: evicts dirty victim into WB buffer and immediately issues
-//   AR/R refill concurrently with background AW/W/B drain; drains on WB-full, addr-match, MMIO, fence.i
+// - 1-line Non-Blocking Write Buffer: evicts dirty victim from chosen way into WB buffer and
+//   immediately issues AR/R refill concurrently with background AW/W/B drain; drains on
+//   WB-full, addr-match, MMIO write, and fence.i (sweeping BOTH ways cleanly)
 // - Tight 128MB PMEM cacheability checked on BOTH low and high words for unaligned accesses
 // - Aborts high-word sub-step on low-word refill/bus error; preserves dirty bit on failed writeback
 module rv32e_dcache #(
-  parameter integer NUM_SETS  = 128,
+  parameter integer NUM_SETS  = 64,
+  parameter integer NUM_WAYS  = 2,
   parameter integer SYNC_READ = 0
 ) (
   input         clock,
@@ -102,17 +106,55 @@ module rv32e_dcache #(
   localparam [1:0] WBS_W    = 2'd2;
   localparam [1:0] WBS_B    = 2'd3;
 
-  // Cache arrays
-  reg                valid_r [0:NUM_SETS-1];
-  reg                dirty_r [0:NUM_SETS-1];
-  reg [TAG_BITS-1:0] tag_r   [0:NUM_SETS-1];
-  reg [31:0]         data_r  [0:TOTAL_WORDS-1];
+  // Way 0 arrays (always instantiated)
+  reg                valid_w0_r [0:NUM_SETS-1];
+  reg                dirty_w0_r [0:NUM_SETS-1];
+  reg [TAG_BITS-1:0] tag_w0_r   [0:NUM_SETS-1];
+  reg [31:0]         data_w0_r  [0:TOTAL_WORDS-1];
 
-  // Registered read buffers (used when SYNC_READ != 0)
-  reg                rd_valid_r;
-  reg                rd_dirty_r;
-  reg [TAG_BITS-1:0] rd_tag_r;
-  reg [31:0]         rd_data_r;
+  // Way 0 registered read buffers (used when SYNC_READ != 0)
+  reg                rd_valid_w0_r;
+  reg                rd_dirty_w0_r;
+  reg [TAG_BITS-1:0] rd_tag_w0_r;
+  reg [31:0]         rd_data_w0_r;
+  reg [31:0]         evict_rd_data_r;
+
+  // Way 1 + LRU read wires (driven by generate block below)
+  wire                w1_req_valid;
+  wire                w1_req_dirty;
+  wire [TAG_BITS-1:0] w1_req_tag;
+  wire [31:0]         w1_req_data;
+  wire [31:0]         w1_req_line0;
+  wire [31:0]         w1_req_line1;
+  wire [31:0]         w1_req_line2;
+  wire [31:0]         w1_req_line3;
+  wire                lru_req;
+
+  wire                w1_cur_valid;
+  wire                w1_cur_dirty;
+  wire [TAG_BITS-1:0] w1_cur_tag;
+  wire [31:0]         w1_cur_data;
+  wire [31:0]         w1_cur_line0;
+  wire [31:0]         w1_cur_line1;
+  wire [31:0]         w1_cur_line2;
+  wire [31:0]         w1_cur_line3;
+  wire                lru_cur;
+
+  wire                w1_flush_valid;
+  wire                w1_flush_dirty;
+  wire [TAG_BITS-1:0] w1_flush_tag;
+  wire [31:0]         w1_flush_line0;
+  wire [31:0]         w1_flush_line1;
+  wire [31:0]         w1_flush_line2;
+  wire [31:0]         w1_flush_line3;
+
+  wire [31:0]         w1_evict_next_word;
+
+  wire                rd_valid_w1;
+  wire                rd_dirty_w1;
+  wire [TAG_BITS-1:0] rd_tag_w1;
+  wire [31:0]         rd_data_w1;
+  wire                rd_lru;
 
   // Main FSM registers
   reg [3:0]  state_r;
@@ -125,6 +167,7 @@ module rv32e_dcache #(
   reg        req_mmio_word_r;
   reg        wait_for_mmio_r;
   reg        wait_for_flush_r;
+  reg        fill_way_r;
 
   // Unaligned 2-word split state
   reg        unaligned_r;
@@ -134,10 +177,12 @@ module rv32e_dcache #(
 
   // Flush & evict-read state
   reg [IDX_BITS-1:0] flush_idx_r;
+  reg                flush_way_r;
   reg                flush_rd_wait_r;
   reg                flush_last_r;
   reg [1:0]          evict_beat_r;
   reg                evict_for_flush_r;
+  reg                evict_way_r;
   reg [TAG_BITS-1:0] evict_tag_r;
   reg [IDX_BITS-1:0] evict_idx_r;
 
@@ -155,6 +200,7 @@ module rv32e_dcache #(
   reg [31:0]         wb_data_r [0:3];
   reg [1:0]          wb_beat_r;
   reg                wb_is_flush_r;
+  reg                wb_flush_way_r;
   reg [IDX_BITS-1:0] wb_flush_idx_r;
 
   // Registered AXI4 outputs
@@ -194,13 +240,15 @@ module rv32e_dcache #(
   wire        req_mmio_word    = req_unaligned || (req_size == 2'b01 && req_boff == 2'b01);
 
   // Combinational fast hit (SYNC_READ == 0)
-  wire fast_hit = (SYNC_READ == 0) && (state_r == ST_IDLE) && req_valid && !flush_req &&
-                  req_cacheable && !req_unaligned &&
-                  valid_r[req_idx] && (tag_r[req_idx] == req_tag);
+  wire fast_lookup = (SYNC_READ == 0) && (state_r == ST_IDLE) && req_valid && !flush_req &&
+                     req_cacheable && !req_unaligned;
+  wire fast_hit_w0 = fast_lookup && valid_w0_r[req_idx] && (tag_w0_r[req_idx] == req_tag);
+  wire fast_hit_w1 = (NUM_WAYS == 2) && fast_lookup && w1_req_valid && (w1_req_tag == req_tag);
+  wire fast_hit    = fast_hit_w0 || fast_hit_w1;
 
   wire [31:0] fast_wdata_sh = req_wdata << {req_boff, 3'b000};
   wire [3:0]  fast_wmask_sh = req_wmask << req_boff;
-  wire [31:0] fast_old_word = data_r[{req_idx, req_word}];
+  wire [31:0] fast_old_word = fast_hit_w1 ? w1_req_data : data_w0_r[{req_idx, req_word}];
   wire [31:0] fast_new_word = {
     fast_wmask_sh[3] ? fast_wdata_sh[31:24] : fast_old_word[31:24],
     fast_wmask_sh[2] ? fast_wdata_sh[23:16] : fast_old_word[23:16],
@@ -209,16 +257,55 @@ module rv32e_dcache #(
   };
   wire [31:0] fast_rdata = fast_old_word >> {req_boff, 3'b000};
 
+  // Victim selection in ST_IDLE (SYNC_READ == 0 aligned miss)
+  wire                idle_fill_way  = (NUM_WAYS == 2) ?
+                                       (!valid_w0_r[req_idx] ? 1'b0 : (!w1_req_valid ? 1'b1 : lru_req)) : 1'b0;
+  wire                idle_vic_valid = idle_fill_way ? w1_req_valid : valid_w0_r[req_idx];
+  wire                idle_vic_dirty = idle_fill_way ? w1_req_dirty : dirty_w0_r[req_idx];
+  wire [TAG_BITS-1:0] idle_vic_tag   = idle_fill_way ? w1_req_tag   : tag_w0_r[req_idx];
+
   // Latched-request helpers
   wire [IDX_BITS-1:0] cur_idx   = cur_waddr_r[1+IDX_BITS:2];
   wire [TAG_BITS-1:0] cur_tag   = cur_waddr_r[29:2+IDX_BITS];
   wire [1:0]          cur_word  = cur_waddr_r[1:0];
   wire [1:0]          lat_boff  = req_addr_r[1:0];
 
-  wire cur_valid_v = (SYNC_READ != 0) ? rd_valid_r : valid_r[cur_idx];
-  wire cur_dirty_v = (SYNC_READ != 0) ? rd_dirty_r : dirty_r[cur_idx];
-  wire [TAG_BITS-1:0] cur_tag_v = (SYNC_READ != 0) ? rd_tag_r : tag_r[cur_idx];
-  wire cur_hit     = cur_valid_v && (cur_tag_v == cur_tag);
+  wire                cur_valid_w0 = (SYNC_READ != 0) ? rd_valid_w0_r : valid_w0_r[cur_idx];
+  wire                cur_dirty_w0 = (SYNC_READ != 0) ? rd_dirty_w0_r : dirty_w0_r[cur_idx];
+  wire [TAG_BITS-1:0] cur_tag_w0   = (SYNC_READ != 0) ? rd_tag_w0_r   : tag_w0_r[cur_idx];
+
+  wire                cur_valid_w1 = (SYNC_READ != 0) ? rd_valid_w1   : w1_cur_valid;
+  wire                cur_dirty_w1 = (SYNC_READ != 0) ? rd_dirty_w1   : w1_cur_dirty;
+  wire [TAG_BITS-1:0] cur_tag_w1   = (SYNC_READ != 0) ? rd_tag_w1     : w1_cur_tag;
+  wire                cur_lru_v    = (SYNC_READ != 0) ? rd_lru        : lru_cur;
+
+  wire cur_hit_w0 = cur_valid_w0 && (cur_tag_w0 == cur_tag);
+  wire cur_hit_w1 = (NUM_WAYS == 2) && cur_valid_w1 && (cur_tag_w1 == cur_tag);
+  wire cur_hit    = cur_hit_w0 || cur_hit_w1;
+
+  wire                cur_fill_way  = (NUM_WAYS == 2) ?
+                                      (!cur_valid_w0 ? 1'b0 : (!cur_valid_w1 ? 1'b1 : cur_lru_v)) : 1'b0;
+  wire                cur_vic_valid = cur_fill_way ? cur_valid_w1 : cur_valid_w0;
+  wire                cur_vic_dirty = cur_fill_way ? cur_dirty_w1 : cur_dirty_w0;
+  wire [TAG_BITS-1:0] cur_vic_tag   = cur_fill_way ? cur_tag_w1   : cur_tag_w0;
+
+  // Victim metadata for ST_WAIT_WB (uses already-latched fill_way_r)
+  wire                wait_vic_valid = fill_way_r ? cur_valid_w1 : cur_valid_w0;
+  wire                wait_vic_dirty = fill_way_r ? cur_dirty_w1 : cur_dirty_w0;
+  wire [TAG_BITS-1:0] wait_vic_tag   = fill_way_r ? cur_tag_w1   : cur_tag_w0;
+
+  // Flush scan helpers (sweeps way 0 sets 0..NUM_SETS-1, then way 1 sets 0..NUM_SETS-1 if NUM_WAYS==2)
+  wire                flush_valid_w0 = (SYNC_READ != 0) ? rd_valid_w0_r : valid_w0_r[flush_idx_r];
+  wire                flush_dirty_w0 = (SYNC_READ != 0) ? rd_dirty_w0_r : dirty_w0_r[flush_idx_r];
+  wire [TAG_BITS-1:0] flush_tag_w0   = (SYNC_READ != 0) ? rd_tag_w0_r   : tag_w0_r[flush_idx_r];
+  wire                flush_valid_w1 = (SYNC_READ != 0) ? rd_valid_w1   : w1_flush_valid;
+  wire                flush_dirty_w1 = (SYNC_READ != 0) ? rd_dirty_w1   : w1_flush_dirty;
+  wire [TAG_BITS-1:0] flush_tag_w1   = (SYNC_READ != 0) ? rd_tag_w1     : w1_flush_tag;
+
+  wire                flush_cur_valid = flush_way_r ? flush_valid_w1 : flush_valid_w0;
+  wire                flush_cur_dirty = flush_way_r ? flush_dirty_w1 : flush_dirty_w0;
+  wire [TAG_BITS-1:0] flush_cur_tag   = flush_way_r ? flush_tag_w1   : flush_tag_w0;
+  wire                flush_at_last   = (flush_idx_r == LAST_SET) && ((NUM_WAYS == 1) || flush_way_r);
 
   // Sync-mode aligned hit response in ST_TAG_CMP
   wire sync_hit_resp = (SYNC_READ != 0) && (state_r == ST_TAG_CMP) && cur_hit;
@@ -228,7 +315,10 @@ module rv32e_dcache #(
   wire [31:0] sub_wdata   = (!unaligned_r || !sub_step_r) ? w64_shifted[31:0] : w64_shifted[63:32];
   wire [3:0]  sub_wmask   = (!unaligned_r || !sub_step_r) ? m8_shifted[3:0]   : m8_shifted[7:4];
 
-  wire [31:0] cur_old_word = (SYNC_READ != 0) ? rd_data_r : data_r[{cur_idx, cur_word}];
+  wire [31:0] cur_data_w0  = (SYNC_READ != 0) ? rd_data_w0_r : data_w0_r[{cur_idx, cur_word}];
+  wire [31:0] cur_data_w1  = (SYNC_READ != 0) ? rd_data_w1   : w1_cur_data;
+  wire [31:0] cur_old_word = cur_hit_w1 ? cur_data_w1 : cur_data_w0;
+
   wire [31:0] cur_new_word = {
     sub_wmask[3] ? sub_wdata[31:24] : cur_old_word[31:24],
     sub_wmask[2] ? sub_wdata[23:16] : cur_old_word[23:16],
@@ -242,7 +332,7 @@ module rv32e_dcache #(
     sub_wmask[0] ? sub_wdata[7:0]   : refill_word_r[7:0]
   };
 
-  wire [31:0] sync_hit_rdata = rd_data_r >> {lat_boff, 3'b000};
+  wire [31:0] sync_hit_rdata = (cur_hit_w1 ? rd_data_w1 : rd_data_w0_r) >> {lat_boff, 3'b000};
 
   reg [31:0] unalign_combined;
   always @(*) begin
@@ -272,6 +362,7 @@ module rv32e_dcache #(
   end
 
   wire [29:0] next_hi_waddr = req_addr_r[31:2] + 30'd1;
+  wire [1:0]  evict_next_beat = evict_beat_r + 2'd1;
 
   // WB hazard checks for current miss
   wire wb_addr_match_req = wb_valid_r && (wb_line_addr_r == req_addr[31:4]);
@@ -310,70 +401,316 @@ module rv32e_dcache #(
   assign dbg_mmio_access = mmio_pulse_r;
   assign dbg_axi_err     = axi_err_r;
 
+  // =========================================================================
+  // Way 1 Storage + 1-Bit Per-Set LRU (only instantiated when NUM_WAYS == 2)
+  // =========================================================================
+  generate
+    if (NUM_WAYS == 2) begin : gen_way1
+      reg                valid_w1_r [0:NUM_SETS-1];
+      reg                dirty_w1_r [0:NUM_SETS-1];
+      reg [TAG_BITS-1:0] tag_w1_r   [0:NUM_SETS-1];
+      reg [31:0]         data_w1_r  [0:TOTAL_WORDS-1];
+      reg                lru_r      [0:NUM_SETS-1];
+
+      reg                rd_valid_w1_r;
+      reg                rd_dirty_w1_r;
+      reg [TAG_BITS-1:0] rd_tag_w1_r;
+      reg [31:0]         rd_data_w1_r;
+      reg                rd_lru_r;
+
+      integer j;
+
+      assign w1_req_valid       = valid_w1_r[req_idx];
+      assign w1_req_dirty       = dirty_w1_r[req_idx];
+      assign w1_req_tag         = tag_w1_r[req_idx];
+      assign w1_req_data        = data_w1_r[{req_idx, req_word}];
+      assign w1_req_line0       = data_w1_r[{req_idx, 2'd0}];
+      assign w1_req_line1       = data_w1_r[{req_idx, 2'd1}];
+      assign w1_req_line2       = data_w1_r[{req_idx, 2'd2}];
+      assign w1_req_line3       = data_w1_r[{req_idx, 2'd3}];
+      assign lru_req            = lru_r[req_idx];
+
+      assign w1_cur_valid       = valid_w1_r[cur_idx];
+      assign w1_cur_dirty       = dirty_w1_r[cur_idx];
+      assign w1_cur_tag         = tag_w1_r[cur_idx];
+      assign w1_cur_data        = data_w1_r[{cur_idx, cur_word}];
+      assign w1_cur_line0       = data_w1_r[{cur_idx, 2'd0}];
+      assign w1_cur_line1       = data_w1_r[{cur_idx, 2'd1}];
+      assign w1_cur_line2       = data_w1_r[{cur_idx, 2'd2}];
+      assign w1_cur_line3       = data_w1_r[{cur_idx, 2'd3}];
+      assign lru_cur            = lru_r[cur_idx];
+
+      assign w1_flush_valid     = valid_w1_r[flush_idx_r];
+      assign w1_flush_dirty     = dirty_w1_r[flush_idx_r];
+      assign w1_flush_tag       = tag_w1_r[flush_idx_r];
+      assign w1_flush_line0     = data_w1_r[{flush_idx_r, 2'd0}];
+      assign w1_flush_line1     = data_w1_r[{flush_idx_r, 2'd1}];
+      assign w1_flush_line2     = data_w1_r[{flush_idx_r, 2'd2}];
+      assign w1_flush_line3     = data_w1_r[{flush_idx_r, 2'd3}];
+
+      assign w1_evict_next_word = data_w1_r[{evict_idx_r, evict_next_beat}];
+
+      assign rd_valid_w1        = rd_valid_w1_r;
+      assign rd_dirty_w1        = rd_dirty_w1_r;
+      assign rd_tag_w1          = rd_tag_w1_r;
+      assign rd_data_w1         = rd_data_w1_r;
+      assign rd_lru             = rd_lru_r;
+
+      always @(posedge clock) begin
+        if (reset) begin
+          for (j = 0; j < NUM_SETS; j = j + 1) begin
+            valid_w1_r[j] <= 1'b0;
+            dirty_w1_r[j] <= 1'b0;
+            tag_w1_r[j]   <= {TAG_BITS{1'b0}};
+            lru_r[j]      <= 1'b0;
+          end
+          rd_valid_w1_r <= 1'b0;
+          rd_dirty_w1_r <= 1'b0;
+          rd_tag_w1_r   <= {TAG_BITS{1'b0}};
+          rd_data_w1_r  <= 32'd0;
+          rd_lru_r      <= 1'b0;
+        end else begin
+          // Background Write-Buffer B-channel completion for way 1 flush
+          if (wb_state_r == WBS_B && io_axi_bvalid && bready_r &&
+              (io_axi_bresp == 2'b00) && wb_is_flush_r && wb_flush_way_r) begin
+            dirty_w1_r[wb_flush_idx_r] <= 1'b0;
+          end
+
+          case (state_r)
+            ST_IDLE: begin
+              if (!(flush_req && !flush_done_r) && req_valid && !flush_req) begin
+                if (fast_hit) begin
+                  lru_r[req_idx] <= fast_hit_w0 ? 1'b1 : 1'b0;
+                  if (fast_hit_w1 && req_wen) begin
+                    data_w1_r[{req_idx, req_word}] <= fast_new_word;
+                    dirty_w1_r[req_idx]            <= 1'b1;
+                  end
+                end else if (req_cacheable && req_unaligned) begin
+                  if (SYNC_READ != 0) begin
+                    rd_valid_w1_r <= valid_w1_r[req_idx];
+                    rd_dirty_w1_r <= dirty_w1_r[req_idx];
+                    rd_tag_w1_r   <= tag_w1_r[req_idx];
+                    rd_data_w1_r  <= data_w1_r[{req_idx, req_word}];
+                    rd_lru_r      <= lru_r[req_idx];
+                  end
+                end else if (req_cacheable) begin
+                  if (SYNC_READ != 0) begin
+                    rd_valid_w1_r <= valid_w1_r[req_idx];
+                    rd_dirty_w1_r <= dirty_w1_r[req_idx];
+                    rd_tag_w1_r   <= tag_w1_r[req_idx];
+                    rd_data_w1_r  <= data_w1_r[{req_idx, req_word}];
+                    rd_lru_r      <= lru_r[req_idx];
+                  end else begin
+                    if (!(wb_addr_match_req || (idle_vic_valid && idle_vic_dirty && wb_valid_r)) &&
+                        idle_vic_valid && idle_vic_dirty && idle_fill_way) begin
+                      valid_w1_r[req_idx] <= 1'b0;
+                      dirty_w1_r[req_idx] <= 1'b0;
+                    end
+                  end
+                end
+              end
+            end
+
+            ST_TAG_CMP: begin
+              if (cur_hit) begin
+                lru_r[cur_idx] <= cur_hit_w0 ? 1'b1 : 1'b0;
+                if (cur_hit_w1 && req_wen_r) begin
+                  data_w1_r[{cur_idx, cur_word}] <= cur_new_word;
+                  dirty_w1_r[cur_idx]            <= 1'b1;
+                end
+              end
+            end
+
+            ST_WAIT_WB: begin
+              if (!wb_valid_r && !wait_for_flush_r && !wait_for_mmio_r &&
+                  (SYNC_READ == 0) && wait_vic_valid && wait_vic_dirty && fill_way_r) begin
+                valid_w1_r[cur_idx] <= 1'b0;
+                dirty_w1_r[cur_idx] <= 1'b0;
+              end
+            end
+
+            ST_EVICT_RD: begin
+              if ((evict_beat_r == 2'd3) && !evict_for_flush_r && evict_way_r) begin
+                valid_w1_r[evict_idx_r] <= 1'b0;
+                dirty_w1_r[evict_idx_r] <= 1'b0;
+              end
+            end
+
+            ST_UNALIGN_RD: begin
+              rd_valid_w1_r <= valid_w1_r[cur_idx];
+              rd_dirty_w1_r <= dirty_w1_r[cur_idx];
+              rd_tag_w1_r   <= tag_w1_r[cur_idx];
+              rd_data_w1_r  <= data_w1_r[{cur_idx, cur_word}];
+              rd_lru_r      <= lru_r[cur_idx];
+            end
+
+            ST_UNALIGN_CHECK: begin
+              if (cur_hit) begin
+                lru_r[cur_idx] <= cur_hit_w0 ? 1'b1 : 1'b0;
+                if (cur_hit_w1 && req_wen_r) begin
+                  data_w1_r[{cur_idx, cur_word}] <= cur_new_word;
+                  dirty_w1_r[cur_idx]            <= 1'b1;
+                end
+              end else begin
+                if (!(wb_addr_match_cur || (cur_vic_valid && cur_vic_dirty && wb_valid_r)) &&
+                    cur_vic_valid && cur_vic_dirty && (SYNC_READ == 0) && cur_fill_way) begin
+                  valid_w1_r[cur_idx] <= 1'b0;
+                  dirty_w1_r[cur_idx] <= 1'b0;
+                end
+              end
+            end
+
+            ST_REFILL_R: begin
+              if (io_axi_rvalid && rready_r) begin
+                if (fill_way_r) begin
+                  data_w1_r[{cur_idx, beat_cnt_r}] <= io_axi_rdata;
+                end
+                if (io_axi_rlast) begin
+                  if (!refill_err_r && (io_axi_rresp == 2'b00)) begin
+                    if (fill_way_r) begin
+                      valid_w1_r[cur_idx] <= 1'b1;
+                      dirty_w1_r[cur_idx] <= 1'b0;
+                      tag_w1_r[cur_idx]   <= cur_tag;
+                    end
+                    lru_r[cur_idx] <= ~fill_way_r;
+                  end else if (fill_way_r) begin
+                    valid_w1_r[cur_idx] <= 1'b0;
+                    dirty_w1_r[cur_idx] <= 1'b0;
+                  end
+                end
+              end
+            end
+
+            ST_FINISH: begin
+              if (!refill_err_r && req_wen_r && fill_way_r) begin
+                data_w1_r[{cur_idx, cur_word}] <= ref_new_word;
+                dirty_w1_r[cur_idx]            <= 1'b1;
+              end
+            end
+
+            ST_FLUSH_SCAN: begin
+              if (!wb_valid_r && !flush_last_r && (SYNC_READ != 0) && !flush_rd_wait_r) begin
+                rd_valid_w1_r <= valid_w1_r[flush_idx_r];
+                rd_dirty_w1_r <= dirty_w1_r[flush_idx_r];
+                rd_tag_w1_r   <= tag_w1_r[flush_idx_r];
+              end
+            end
+
+            default: ;
+          endcase
+        end
+      end
+    end else begin : gen_way1_off
+      assign w1_req_valid       = 1'b0;
+      assign w1_req_dirty       = 1'b0;
+      assign w1_req_tag         = {TAG_BITS{1'b0}};
+      assign w1_req_data        = 32'd0;
+      assign w1_req_line0       = 32'd0;
+      assign w1_req_line1       = 32'd0;
+      assign w1_req_line2       = 32'd0;
+      assign w1_req_line3       = 32'd0;
+      assign lru_req            = 1'b0;
+
+      assign w1_cur_valid       = 1'b0;
+      assign w1_cur_dirty       = 1'b0;
+      assign w1_cur_tag         = {TAG_BITS{1'b0}};
+      assign w1_cur_data        = 32'd0;
+      assign w1_cur_line0       = 32'd0;
+      assign w1_cur_line1       = 32'd0;
+      assign w1_cur_line2       = 32'd0;
+      assign w1_cur_line3       = 32'd0;
+      assign lru_cur            = 1'b0;
+
+      assign w1_flush_valid     = 1'b0;
+      assign w1_flush_dirty     = 1'b0;
+      assign w1_flush_tag       = {TAG_BITS{1'b0}};
+      assign w1_flush_line0     = 32'd0;
+      assign w1_flush_line1     = 32'd0;
+      assign w1_flush_line2     = 32'd0;
+      assign w1_flush_line3     = 32'd0;
+
+      assign w1_evict_next_word = 32'd0;
+
+      assign rd_valid_w1        = 1'b0;
+      assign rd_dirty_w1        = 1'b0;
+      assign rd_tag_w1          = {TAG_BITS{1'b0}};
+      assign rd_data_w1         = 32'd0;
+      assign rd_lru             = 1'b0;
+    end
+  endgenerate
+
+  // =========================================================================
+  // Main DCache FSM, Background Write-Buffer FSM & Way 0 Storage
+  // =========================================================================
   always @(posedge clock) begin
     if (reset) begin
       for (i = 0; i < NUM_SETS; i = i + 1) begin
-        valid_r[i] <= 1'b0;
-        dirty_r[i] <= 1'b0;
-        tag_r[i]   <= {TAG_BITS{1'b0}};
+        valid_w0_r[i] <= 1'b0;
+        dirty_w0_r[i] <= 1'b0;
+        tag_w0_r[i]   <= {TAG_BITS{1'b0}};
       end
-      rd_valid_r       <= 1'b0;
-      rd_dirty_r       <= 1'b0;
-      rd_tag_r         <= {TAG_BITS{1'b0}};
-      rd_data_r        <= 32'd0;
-      state_r          <= ST_IDLE;
-      flush_done_r     <= 1'b0;
-      req_addr_r       <= 32'd0;
-      req_size_r       <= 2'd0;
-      req_wen_r        <= 1'b0;
-      req_wdata_r      <= 32'd0;
-      req_wmask_r      <= 4'd0;
-      req_mmio_word_r  <= 1'b0;
-      wait_for_mmio_r  <= 1'b0;
-      wait_for_flush_r <= 1'b0;
-      unaligned_r      <= 1'b0;
-      sub_step_r       <= 1'b0;
-      cur_waddr_r      <= 30'd0;
-      lo_word_hi_r     <= 24'd0;
-      flush_idx_r      <= {IDX_BITS{1'b0}};
-      flush_rd_wait_r  <= 1'b0;
-      flush_last_r     <= 1'b0;
-      evict_beat_r     <= 2'd0;
-      evict_for_flush_r<= 1'b0;
-      evict_tag_r      <= {TAG_BITS{1'b0}};
-      evict_idx_r      <= {IDX_BITS{1'b0}};
-      beat_cnt_r       <= 2'd0;
-      refill_err_r     <= 1'b0;
-      refill_word_r    <= 32'd0;
-      resp_data_r      <= 32'd0;
-      mmio_pulse_r     <= 1'b0;
-      wb_valid_r       <= 1'b0;
-      wb_state_r       <= WBS_IDLE;
-      wb_line_addr_r   <= 28'd0;
-      wb_data_r[0]     <= 32'd0;
-      wb_data_r[1]     <= 32'd0;
-      wb_data_r[2]     <= 32'd0;
-      wb_data_r[3]     <= 32'd0;
-      wb_beat_r        <= 2'd0;
-      wb_is_flush_r    <= 1'b0;
-      wb_flush_idx_r   <= {IDX_BITS{1'b0}};
-      awvalid_r        <= 1'b0;
-      awaddr_r         <= 32'd0;
-      awlen_r          <= 8'd0;
-      awsize_r         <= 3'b010;
-      wvalid_r         <= 1'b0;
-      wdata_r          <= 32'd0;
-      wstrb_r          <= 4'd0;
-      wlast_r          <= 1'b0;
-      bready_r         <= 1'b0;
-      arvalid_r        <= 1'b0;
-      araddr_r         <= 32'd0;
-      arlen_r          <= 8'd0;
-      arsize_r         <= 3'b010;
-      rready_r         <= 1'b0;
-      hits_r           <= 64'd0;
-      misses_r         <= 64'd0;
-      axi_err_r        <= 1'b0;
+      rd_valid_w0_r     <= 1'b0;
+      rd_dirty_w0_r     <= 1'b0;
+      rd_tag_w0_r       <= {TAG_BITS{1'b0}};
+      rd_data_w0_r      <= 32'd0;
+      evict_rd_data_r   <= 32'd0;
+      state_r           <= ST_IDLE;
+      flush_done_r      <= 1'b0;
+      req_addr_r        <= 32'd0;
+      req_size_r        <= 2'd0;
+      req_wen_r         <= 1'b0;
+      req_wdata_r       <= 32'd0;
+      req_wmask_r       <= 4'd0;
+      req_mmio_word_r   <= 1'b0;
+      wait_for_mmio_r   <= 1'b0;
+      wait_for_flush_r  <= 1'b0;
+      fill_way_r        <= 1'b0;
+      unaligned_r       <= 1'b0;
+      sub_step_r        <= 1'b0;
+      cur_waddr_r       <= 30'd0;
+      lo_word_hi_r      <= 24'd0;
+      flush_idx_r       <= {IDX_BITS{1'b0}};
+      flush_way_r       <= 1'b0;
+      flush_rd_wait_r   <= 1'b0;
+      flush_last_r      <= 1'b0;
+      evict_beat_r      <= 2'd0;
+      evict_for_flush_r <= 1'b0;
+      evict_way_r       <= 1'b0;
+      evict_tag_r       <= {TAG_BITS{1'b0}};
+      evict_idx_r       <= {IDX_BITS{1'b0}};
+      beat_cnt_r        <= 2'd0;
+      refill_err_r      <= 1'b0;
+      refill_word_r     <= 32'd0;
+      resp_data_r       <= 32'd0;
+      mmio_pulse_r      <= 1'b0;
+      wb_valid_r        <= 1'b0;
+      wb_state_r        <= WBS_IDLE;
+      wb_line_addr_r    <= 28'd0;
+      wb_data_r[0]      <= 32'd0;
+      wb_data_r[1]      <= 32'd0;
+      wb_data_r[2]      <= 32'd0;
+      wb_data_r[3]      <= 32'd0;
+      wb_beat_r         <= 2'd0;
+      wb_is_flush_r     <= 1'b0;
+      wb_flush_way_r    <= 1'b0;
+      wb_flush_idx_r    <= {IDX_BITS{1'b0}};
+      awvalid_r         <= 1'b0;
+      awaddr_r          <= 32'd0;
+      awlen_r           <= 8'd0;
+      awsize_r          <= 3'b010;
+      wvalid_r          <= 1'b0;
+      wdata_r           <= 32'd0;
+      wstrb_r           <= 4'd0;
+      wlast_r           <= 1'b0;
+      bready_r          <= 1'b0;
+      arvalid_r         <= 1'b0;
+      araddr_r          <= 32'd0;
+      arlen_r           <= 8'd0;
+      arsize_r          <= 3'b010;
+      rready_r          <= 1'b0;
+      hits_r            <= 64'd0;
+      misses_r          <= 64'd0;
+      axi_err_r         <= 1'b0;
     end else begin
       mmio_pulse_r <= 1'b0;
       flush_done_r <= 1'b0;
@@ -419,7 +756,9 @@ module rv32e_dcache #(
               axi_err_r <= 1'b1;
               // Do NOT clear dirty bit on failed writeback!
             end else if (wb_is_flush_r) begin
-              dirty_r[wb_flush_idx_r] <= 1'b0;
+              if (!wb_flush_way_r) begin
+                dirty_w0_r[wb_flush_idx_r] <= 1'b0;
+              end
             end
             wb_valid_r    <= 1'b0;
             wb_is_flush_r <= 1'b0;
@@ -442,6 +781,7 @@ module rv32e_dcache #(
 
           if (flush_req && !flush_done_r) begin
             flush_idx_r     <= {IDX_BITS{1'b0}};
+            flush_way_r     <= 1'b0;
             flush_rd_wait_r <= 1'b0;
             flush_last_r    <= 1'b0;
             if (wb_valid_r) begin
@@ -453,9 +793,9 @@ module rv32e_dcache #(
           end else if (req_valid && !flush_req) begin
             if (fast_hit) begin
               hits_r <= hits_r + 64'd1;
-              if (req_wen) begin
-                data_r[{req_idx, req_word}] <= fast_new_word;
-                dirty_r[req_idx]            <= 1'b1;
+              if (req_wen && fast_hit_w0) begin
+                data_w0_r[{req_idx, req_word}] <= fast_new_word;
+                dirty_w0_r[req_idx]            <= 1'b1;
               end
             end else if (req_cacheable && req_unaligned) begin
               req_addr_r  <= req_addr;
@@ -467,13 +807,13 @@ module rv32e_dcache #(
               sub_step_r  <= 1'b0;
               cur_waddr_r <= req_addr[31:2];
               if (SYNC_READ != 0) begin
-                rd_valid_r <= valid_r[req_idx];
-                rd_dirty_r <= dirty_r[req_idx];
-                rd_tag_r   <= tag_r[req_idx];
-                rd_data_r  <= data_r[{req_idx, req_word}];
-                state_r    <= ST_UNALIGN_CHECK;
+                rd_valid_w0_r <= valid_w0_r[req_idx];
+                rd_dirty_w0_r <= dirty_w0_r[req_idx];
+                rd_tag_w0_r   <= tag_w0_r[req_idx];
+                rd_data_w0_r  <= data_w0_r[{req_idx, req_word}];
+                state_r       <= ST_UNALIGN_CHECK;
               end else begin
-                state_r    <= ST_UNALIGN_CHECK;
+                state_r       <= ST_UNALIGN_CHECK;
               end
             end else if (req_cacheable) begin
               req_addr_r  <= req_addr;
@@ -485,33 +825,36 @@ module rv32e_dcache #(
               sub_step_r  <= 1'b0;
               cur_waddr_r <= req_addr[31:2];
               if (SYNC_READ != 0) begin
-                rd_valid_r <= valid_r[req_idx];
-                rd_dirty_r <= dirty_r[req_idx];
-                rd_tag_r   <= tag_r[req_idx];
-                rd_data_r  <= data_r[{req_idx, req_word}];
-                state_r    <= ST_TAG_CMP;
+                rd_valid_w0_r <= valid_w0_r[req_idx];
+                rd_dirty_w0_r <= dirty_w0_r[req_idx];
+                rd_tag_w0_r   <= tag_w0_r[req_idx];
+                rd_data_w0_r  <= data_w0_r[{req_idx, req_word}];
+                state_r       <= ST_TAG_CMP;
               end else begin
                 // SYNC_READ == 0 aligned miss
-                misses_r <= misses_r + 64'd1;
-                if (wb_addr_match_req || (valid_r[req_idx] && dirty_r[req_idx] && wb_valid_r)) begin
+                misses_r   <= misses_r + 64'd1;
+                fill_way_r <= idle_fill_way;
+                if (wb_addr_match_req || (idle_vic_valid && idle_vic_dirty && wb_valid_r)) begin
                   state_r <= ST_WAIT_WB;
                 end else begin
-                  if (valid_r[req_idx] && dirty_r[req_idx]) begin
-                    // Move dirty victim to WB buffer & start background AW/W/B drain
+                  if (idle_vic_valid && idle_vic_dirty) begin
+                    // Move dirty victim from idle_fill_way to WB buffer & start background AW/W/B drain
                     wb_valid_r     <= 1'b1;
                     wb_is_flush_r  <= 1'b0;
-                    wb_line_addr_r <= {tag_r[req_idx], req_idx};
-                    wb_data_r[0]   <= data_r[{req_idx, 2'd0}];
-                    wb_data_r[1]   <= data_r[{req_idx, 2'd1}];
-                    wb_data_r[2]   <= data_r[{req_idx, 2'd2}];
-                    wb_data_r[3]   <= data_r[{req_idx, 2'd3}];
+                    wb_line_addr_r <= {idle_vic_tag, req_idx};
+                    wb_data_r[0]   <= idle_fill_way ? w1_req_line0 : data_w0_r[{req_idx, 2'd0}];
+                    wb_data_r[1]   <= idle_fill_way ? w1_req_line1 : data_w0_r[{req_idx, 2'd1}];
+                    wb_data_r[2]   <= idle_fill_way ? w1_req_line2 : data_w0_r[{req_idx, 2'd2}];
+                    wb_data_r[3]   <= idle_fill_way ? w1_req_line3 : data_w0_r[{req_idx, 2'd3}];
                     wb_state_r     <= WBS_AW;
                     awvalid_r      <= 1'b1;
-                    awaddr_r       <= {tag_r[req_idx], req_idx, 4'b0000};
+                    awaddr_r       <= {idle_vic_tag, req_idx, 4'b0000};
                     awlen_r        <= 8'd3;
                     awsize_r       <= 3'b010;
-                    valid_r[req_idx] <= 1'b0;
-                    dirty_r[req_idx] <= 1'b0;
+                    if (!idle_fill_way) begin
+                      valid_w0_r[req_idx] <= 1'b0;
+                      dirty_w0_r[req_idx] <= 1'b0;
+                    end
                   end
                   // Immediately issue AR refill concurrently!
                   beat_cnt_r   <= 2'd0;
@@ -560,21 +903,23 @@ module rv32e_dcache #(
           // Only entered when SYNC_READ != 0 for aligned cacheable access
           if (cur_hit) begin
             hits_r <= hits_r + 64'd1;
-            if (req_wen_r) begin
-              data_r[{cur_idx, cur_word}] <= cur_new_word;
-              dirty_r[cur_idx]            <= 1'b1;
+            if (req_wen_r && cur_hit_w0) begin
+              data_w0_r[{cur_idx, cur_word}] <= cur_new_word;
+              dirty_w0_r[cur_idx]            <= 1'b1;
             end
             state_r <= ST_IDLE;
           end else begin
-            misses_r <= misses_r + 64'd1;
-            if (wb_addr_match_cur || (cur_valid_v && cur_dirty_v && wb_valid_r)) begin
+            misses_r   <= misses_r + 64'd1;
+            fill_way_r <= cur_fill_way;
+            if (wb_addr_match_cur || (cur_vic_valid && cur_vic_dirty && wb_valid_r)) begin
               state_r <= ST_WAIT_WB;
-            end else if (cur_valid_v && cur_dirty_v) begin
+            end else if (cur_vic_valid && cur_vic_dirty) begin
               evict_for_flush_r <= 1'b0;
-              evict_tag_r       <= cur_tag_v;
+              evict_way_r       <= cur_fill_way;
+              evict_tag_r       <= cur_vic_tag;
               evict_idx_r       <= cur_idx;
               evict_beat_r      <= 2'd0;
-              rd_data_r         <= data_r[{cur_idx, 2'd0}];
+              evict_rd_data_r   <= cur_fill_way ? w1_cur_line0 : data_w0_r[{cur_idx, 2'd0}];
               state_r           <= ST_EVICT_RD;
             end else begin
               beat_cnt_r   <= 2'd0;
@@ -602,36 +947,39 @@ module rv32e_dcache #(
               state_r         <= ST_MMIO_AW;
             end else begin
               // Cache miss waited for WB buffer to become free / drain matching line
-              if (cur_valid_v && cur_dirty_v) begin
+              if (wait_vic_valid && wait_vic_dirty) begin
                 if (SYNC_READ != 0) begin
                   evict_for_flush_r <= 1'b0;
-                  evict_tag_r       <= cur_tag_v;
+                  evict_way_r       <= fill_way_r;
+                  evict_tag_r       <= wait_vic_tag;
                   evict_idx_r       <= cur_idx;
                   evict_beat_r      <= 2'd0;
-                  rd_data_r         <= data_r[{cur_idx, 2'd0}];
+                  evict_rd_data_r   <= fill_way_r ? w1_cur_line0 : data_w0_r[{cur_idx, 2'd0}];
                   state_r           <= ST_EVICT_RD;
                 end else begin
-                  wb_valid_r       <= 1'b1;
-                  wb_is_flush_r    <= 1'b0;
-                  wb_line_addr_r   <= {tag_r[cur_idx], cur_idx};
-                  wb_data_r[0]     <= data_r[{cur_idx, 2'd0}];
-                  wb_data_r[1]     <= data_r[{cur_idx, 2'd1}];
-                  wb_data_r[2]     <= data_r[{cur_idx, 2'd2}];
-                  wb_data_r[3]     <= data_r[{cur_idx, 2'd3}];
-                  wb_state_r       <= WBS_AW;
-                  awvalid_r        <= 1'b1;
-                  awaddr_r         <= {tag_r[cur_idx], cur_idx, 4'b0000};
-                  awlen_r          <= 8'd3;
-                  awsize_r         <= 3'b010;
-                  valid_r[cur_idx] <= 1'b0;
-                  dirty_r[cur_idx] <= 1'b0;
-                  beat_cnt_r       <= 2'd0;
-                  refill_err_r     <= 1'b0;
-                  arvalid_r        <= 1'b1;
-                  araddr_r         <= {cur_waddr_r[29:2], 4'b0000};
-                  arlen_r          <= 8'd3;
-                  arsize_r         <= 3'b010;
-                  state_r          <= ST_REFILL_AR;
+                  wb_valid_r     <= 1'b1;
+                  wb_is_flush_r  <= 1'b0;
+                  wb_line_addr_r <= {wait_vic_tag, cur_idx};
+                  wb_data_r[0]   <= fill_way_r ? w1_cur_line0 : data_w0_r[{cur_idx, 2'd0}];
+                  wb_data_r[1]   <= fill_way_r ? w1_cur_line1 : data_w0_r[{cur_idx, 2'd1}];
+                  wb_data_r[2]   <= fill_way_r ? w1_cur_line2 : data_w0_r[{cur_idx, 2'd2}];
+                  wb_data_r[3]   <= fill_way_r ? w1_cur_line3 : data_w0_r[{cur_idx, 2'd3}];
+                  wb_state_r     <= WBS_AW;
+                  awvalid_r      <= 1'b1;
+                  awaddr_r       <= {wait_vic_tag, cur_idx, 4'b0000};
+                  awlen_r        <= 8'd3;
+                  awsize_r       <= 3'b010;
+                  if (!fill_way_r) begin
+                    valid_w0_r[cur_idx] <= 1'b0;
+                    dirty_w0_r[cur_idx] <= 1'b0;
+                  end
+                  beat_cnt_r     <= 2'd0;
+                  refill_err_r   <= 1'b0;
+                  arvalid_r      <= 1'b1;
+                  araddr_r       <= {cur_waddr_r[29:2], 4'b0000};
+                  arlen_r        <= 8'd3;
+                  arsize_r       <= 3'b010;
+                  state_r        <= ST_REFILL_AR;
                 end
               end else begin
                 beat_cnt_r   <= 2'd0;
@@ -648,10 +996,11 @@ module rv32e_dcache #(
 
         ST_EVICT_RD: begin
           // Single-port SRAM sequential read of 4 words into wb_data_r (SYNC_READ != 0)
-          wb_data_r[evict_beat_r] <= rd_data_r;
+          wb_data_r[evict_beat_r] <= evict_rd_data_r;
           if (evict_beat_r == 2'd3) begin
             wb_valid_r     <= 1'b1;
             wb_is_flush_r  <= evict_for_flush_r;
+            wb_flush_way_r <= evict_way_r;
             wb_flush_idx_r <= evict_idx_r;
             wb_line_addr_r <= {evict_tag_r, evict_idx_r};
             wb_state_r     <= WBS_AW;
@@ -662,43 +1011,50 @@ module rv32e_dcache #(
             if (evict_for_flush_r) begin
               wait_for_flush_r <= 1'b1;
               state_r          <= ST_WAIT_WB;
-              if (flush_idx_r == LAST_SET) begin
+              if (flush_at_last) begin
                 flush_last_r <= 1'b1;
+              end else if (flush_idx_r == LAST_SET) begin
+                flush_idx_r <= {IDX_BITS{1'b0}};
+                flush_way_r <= 1'b1;
               end else begin
                 flush_idx_r <= flush_idx_r + IDX_ONE;
               end
             end else begin
-              valid_r[evict_idx_r] <= 1'b0;
-              dirty_r[evict_idx_r] <= 1'b0;
-              beat_cnt_r           <= 2'd0;
-              refill_err_r         <= 1'b0;
-              arvalid_r            <= 1'b1;
-              araddr_r             <= {cur_waddr_r[29:2], 4'b0000};
-              arlen_r              <= 8'd3;
-              arsize_r             <= 3'b010;
-              state_r              <= ST_REFILL_AR;
+              if (!evict_way_r) begin
+                valid_w0_r[evict_idx_r] <= 1'b0;
+                dirty_w0_r[evict_idx_r] <= 1'b0;
+              end
+              beat_cnt_r   <= 2'd0;
+              refill_err_r <= 1'b0;
+              arvalid_r    <= 1'b1;
+              araddr_r     <= {cur_waddr_r[29:2], 4'b0000};
+              arlen_r      <= 8'd3;
+              arsize_r     <= 3'b010;
+              state_r      <= ST_REFILL_AR;
             end
           end else begin
-            evict_beat_r <= evict_beat_r + 2'd1;
-            rd_data_r    <= data_r[{evict_idx_r, evict_beat_r + 2'd1}];
+            evict_beat_r    <= evict_next_beat;
+            evict_rd_data_r <= evict_way_r ? w1_evict_next_word : data_w0_r[{evict_idx_r, evict_next_beat}];
           end
         end
 
         ST_UNALIGN_RD: begin
           // Registered read for high-word check in SYNC_READ != 0
-          rd_valid_r <= valid_r[cur_idx];
-          rd_dirty_r <= dirty_r[cur_idx];
-          rd_tag_r   <= tag_r[cur_idx];
-          rd_data_r  <= data_r[{cur_idx, cur_word}];
-          state_r    <= ST_UNALIGN_CHECK;
+          rd_valid_w0_r <= valid_w0_r[cur_idx];
+          rd_dirty_w0_r <= dirty_w0_r[cur_idx];
+          rd_tag_w0_r   <= tag_w0_r[cur_idx];
+          rd_data_w0_r  <= data_w0_r[{cur_idx, cur_word}];
+          state_r       <= ST_UNALIGN_CHECK;
         end
 
         ST_UNALIGN_CHECK: begin
           if (cur_hit) begin
             hits_r <= hits_r + 64'd1;
             if (req_wen_r) begin
-              data_r[{cur_idx, cur_word}] <= cur_new_word;
-              dirty_r[cur_idx]            <= 1'b1;
+              if (cur_hit_w0) begin
+                data_w0_r[{cur_idx, cur_word}] <= cur_new_word;
+                dirty_w0_r[cur_idx]            <= 1'b1;
+              end
               if (!sub_step_r) begin
                 sub_step_r  <= 1'b1;
                 cur_waddr_r <= next_hi_waddr;
@@ -719,39 +1075,43 @@ module rv32e_dcache #(
               end
             end
           end else begin
-            misses_r <= misses_r + 64'd1;
-            if (wb_addr_match_cur || (cur_valid_v && cur_dirty_v && wb_valid_r)) begin
+            misses_r   <= misses_r + 64'd1;
+            fill_way_r <= cur_fill_way;
+            if (wb_addr_match_cur || (cur_vic_valid && cur_vic_dirty && wb_valid_r)) begin
               state_r <= ST_WAIT_WB;
-            end else if (cur_valid_v && cur_dirty_v) begin
+            end else if (cur_vic_valid && cur_vic_dirty) begin
               if (SYNC_READ != 0) begin
                 evict_for_flush_r <= 1'b0;
-                evict_tag_r       <= cur_tag_v;
+                evict_way_r       <= cur_fill_way;
+                evict_tag_r       <= cur_vic_tag;
                 evict_idx_r       <= cur_idx;
                 evict_beat_r      <= 2'd0;
-                rd_data_r         <= data_r[{cur_idx, 2'd0}];
+                evict_rd_data_r   <= cur_fill_way ? w1_cur_line0 : data_w0_r[{cur_idx, 2'd0}];
                 state_r           <= ST_EVICT_RD;
               end else begin
-                wb_valid_r       <= 1'b1;
-                wb_is_flush_r    <= 1'b0;
-                wb_line_addr_r   <= {tag_r[cur_idx], cur_idx};
-                wb_data_r[0]     <= data_r[{cur_idx, 2'd0}];
-                wb_data_r[1]     <= data_r[{cur_idx, 2'd1}];
-                wb_data_r[2]     <= data_r[{cur_idx, 2'd2}];
-                wb_data_r[3]     <= data_r[{cur_idx, 2'd3}];
-                wb_state_r       <= WBS_AW;
-                awvalid_r        <= 1'b1;
-                awaddr_r         <= {tag_r[cur_idx], cur_idx, 4'b0000};
-                awlen_r          <= 8'd3;
-                awsize_r         <= 3'b010;
-                valid_r[cur_idx] <= 1'b0;
-                dirty_r[cur_idx] <= 1'b0;
-                beat_cnt_r       <= 2'd0;
-                refill_err_r     <= 1'b0;
-                arvalid_r        <= 1'b1;
-                araddr_r         <= {cur_waddr_r[29:2], 4'b0000};
-                arlen_r          <= 8'd3;
-                arsize_r         <= 3'b010;
-                state_r          <= ST_REFILL_AR;
+                wb_valid_r     <= 1'b1;
+                wb_is_flush_r  <= 1'b0;
+                wb_line_addr_r <= {cur_vic_tag, cur_idx};
+                wb_data_r[0]   <= cur_fill_way ? w1_cur_line0 : data_w0_r[{cur_idx, 2'd0}];
+                wb_data_r[1]   <= cur_fill_way ? w1_cur_line1 : data_w0_r[{cur_idx, 2'd1}];
+                wb_data_r[2]   <= cur_fill_way ? w1_cur_line2 : data_w0_r[{cur_idx, 2'd2}];
+                wb_data_r[3]   <= cur_fill_way ? w1_cur_line3 : data_w0_r[{cur_idx, 2'd3}];
+                wb_state_r     <= WBS_AW;
+                awvalid_r      <= 1'b1;
+                awaddr_r       <= {cur_vic_tag, cur_idx, 4'b0000};
+                awlen_r        <= 8'd3;
+                awsize_r       <= 3'b010;
+                if (!cur_fill_way) begin
+                  valid_w0_r[cur_idx] <= 1'b0;
+                  dirty_w0_r[cur_idx] <= 1'b0;
+                end
+                beat_cnt_r     <= 2'd0;
+                refill_err_r   <= 1'b0;
+                arvalid_r      <= 1'b1;
+                araddr_r       <= {cur_waddr_r[29:2], 4'b0000};
+                arlen_r        <= 8'd3;
+                arsize_r       <= 3'b010;
+                state_r        <= ST_REFILL_AR;
               end
             end else begin
               beat_cnt_r   <= 2'd0;
@@ -779,19 +1139,23 @@ module rv32e_dcache #(
               axi_err_r    <= 1'b1;
               refill_err_r <= 1'b1;
             end
-            data_r[{cur_idx, beat_cnt_r}] <= io_axi_rdata;
+            if (!fill_way_r) begin
+              data_w0_r[{cur_idx, beat_cnt_r}] <= io_axi_rdata;
+            end
             if (beat_cnt_r == cur_word) begin
               refill_word_r <= io_axi_rdata;
             end
             if (io_axi_rlast) begin
               rready_r <= 1'b0;
               if (!refill_err_r && (io_axi_rresp == 2'b00)) begin
-                valid_r[cur_idx] <= 1'b1;
-                dirty_r[cur_idx] <= 1'b0;
-                tag_r[cur_idx]   <= cur_tag;
-              end else begin
-                valid_r[cur_idx] <= 1'b0;
-                dirty_r[cur_idx] <= 1'b0;
+                if (!fill_way_r) begin
+                  valid_w0_r[cur_idx] <= 1'b1;
+                  dirty_w0_r[cur_idx] <= 1'b0;
+                  tag_w0_r[cur_idx]   <= cur_tag;
+                end
+              end else if (!fill_way_r) begin
+                valid_w0_r[cur_idx] <= 1'b0;
+                dirty_w0_r[cur_idx] <= 1'b0;
               end
               state_r <= ST_FINISH;
             end else begin
@@ -807,17 +1171,21 @@ module rv32e_dcache #(
             state_r     <= ST_RESP;
           end else if (!unaligned_r) begin
             if (req_wen_r) begin
-              data_r[{cur_idx, cur_word}] <= ref_new_word;
-              dirty_r[cur_idx]            <= 1'b1;
-              resp_data_r                 <= 32'd0;
+              if (!fill_way_r) begin
+                data_w0_r[{cur_idx, cur_word}] <= ref_new_word;
+                dirty_w0_r[cur_idx]            <= 1'b1;
+              end
+              resp_data_r <= 32'd0;
             end else begin
               resp_data_r <= refill_word_r >> {lat_boff, 3'b000};
             end
             state_r <= ST_RESP;
           end else begin
             if (req_wen_r) begin
-              data_r[{cur_idx, cur_word}] <= ref_new_word;
-              dirty_r[cur_idx]            <= 1'b1;
+              if (!fill_way_r) begin
+                data_w0_r[{cur_idx, cur_word}] <= ref_new_word;
+                dirty_w0_r[cur_idx]            <= 1'b1;
+              end
               if (!sub_step_r) begin
                 sub_step_r  <= 1'b1;
                 cur_waddr_r <= next_hi_waddr;
@@ -919,7 +1287,8 @@ module rv32e_dcache #(
         end
 
         ST_FLUSH_SCAN: begin
-          // Flush all dirty lines via WB buffer (waits for each line so bresp failure preserves dirty_r)
+          // Flush all dirty lines across way 0 (and way 1 when NUM_WAYS==2) via WB buffer
+          // (waits for each line so bresp failure preserves dirty_w0_r / dirty_w1_r)
           if (wb_valid_r) begin
             // Wait for WB buffer to finish
           end else if (flush_last_r) begin
@@ -927,43 +1296,51 @@ module rv32e_dcache #(
             flush_done_r <= 1'b1;
             state_r      <= ST_IDLE;
           end else if (SYNC_READ != 0 && !flush_rd_wait_r) begin
-            rd_valid_r      <= valid_r[flush_idx_r];
-            rd_dirty_r      <= dirty_r[flush_idx_r];
-            rd_tag_r        <= tag_r[flush_idx_r];
+            rd_valid_w0_r   <= valid_w0_r[flush_idx_r];
+            rd_dirty_w0_r   <= dirty_w0_r[flush_idx_r];
+            rd_tag_w0_r     <= tag_w0_r[flush_idx_r];
             flush_rd_wait_r <= 1'b1;
           end else begin
             flush_rd_wait_r <= 1'b0;
-            if (((SYNC_READ != 0) ? (rd_valid_r && rd_dirty_r) : (valid_r[flush_idx_r] && dirty_r[flush_idx_r]))) begin
+            if (flush_cur_valid && flush_cur_dirty) begin
               if (SYNC_READ != 0) begin
                 evict_for_flush_r <= 1'b1;
-                evict_tag_r       <= rd_tag_r;
+                evict_way_r       <= flush_way_r;
+                evict_tag_r       <= flush_cur_tag;
                 evict_idx_r       <= flush_idx_r;
                 evict_beat_r      <= 2'd0;
-                rd_data_r         <= data_r[{flush_idx_r, 2'd0}];
+                evict_rd_data_r   <= flush_way_r ? w1_flush_line0 : data_w0_r[{flush_idx_r, 2'd0}];
                 state_r           <= ST_EVICT_RD;
               end else begin
                 wb_valid_r     <= 1'b1;
                 wb_is_flush_r  <= 1'b1;
+                wb_flush_way_r <= flush_way_r;
                 wb_flush_idx_r <= flush_idx_r;
-                wb_line_addr_r <= {tag_r[flush_idx_r], flush_idx_r};
-                wb_data_r[0]   <= data_r[{flush_idx_r, 2'd0}];
-                wb_data_r[1]   <= data_r[{flush_idx_r, 2'd1}];
-                wb_data_r[2]   <= data_r[{flush_idx_r, 2'd2}];
-                wb_data_r[3]   <= data_r[{flush_idx_r, 2'd3}];
+                wb_line_addr_r <= {flush_cur_tag, flush_idx_r};
+                wb_data_r[0]   <= flush_way_r ? w1_flush_line0 : data_w0_r[{flush_idx_r, 2'd0}];
+                wb_data_r[1]   <= flush_way_r ? w1_flush_line1 : data_w0_r[{flush_idx_r, 2'd1}];
+                wb_data_r[2]   <= flush_way_r ? w1_flush_line2 : data_w0_r[{flush_idx_r, 2'd2}];
+                wb_data_r[3]   <= flush_way_r ? w1_flush_line3 : data_w0_r[{flush_idx_r, 2'd3}];
                 wb_state_r     <= WBS_AW;
                 awvalid_r      <= 1'b1;
-                awaddr_r       <= {tag_r[flush_idx_r], flush_idx_r, 4'b0000};
+                awaddr_r       <= {flush_cur_tag, flush_idx_r, 4'b0000};
                 awlen_r        <= 8'd3;
                 awsize_r       <= 3'b010;
-                if (flush_idx_r == LAST_SET) begin
+                if (flush_at_last) begin
                   flush_last_r <= 1'b1;
+                end else if (flush_idx_r == LAST_SET) begin
+                  flush_idx_r <= {IDX_BITS{1'b0}};
+                  flush_way_r <= 1'b1;
                 end else begin
                   flush_idx_r <= flush_idx_r + IDX_ONE;
                 end
               end
-            end else if (flush_idx_r == LAST_SET) begin
+            end else if (flush_at_last) begin
               flush_done_r <= 1'b1;
               state_r      <= ST_IDLE;
+            end else if (flush_idx_r == LAST_SET) begin
+              flush_idx_r <= {IDX_BITS{1'b0}};
+              flush_way_r <= 1'b1;
             end else begin
               flush_idx_r <= flush_idx_r + IDX_ONE;
             end

@@ -148,8 +148,8 @@ TARGET="${2:-all}"
 case "$TARGET" in
   submods)
     run_submod_lec rv32e_muldiv "$VSRC/rv32e_muldiv.v" "" 8
-    run_submod_lec rv32e_icache "$VSRC/rv32e_icache.v" "chparam -set NUM_SETS 16 -set SYNC_READ 1 -set CACHE_FLASH_EN 1 rv32e_icache" 8
-    run_submod_lec rv32e_dcache "$VSRC/rv32e_dcache.v" "chparam -set NUM_SETS 16 -set SYNC_READ 1 rv32e_dcache" 8
+    run_submod_lec rv32e_icache "$VSRC/rv32e_icache.v" "chparam -set NUM_SETS 16 -set NUM_WAYS 1 -set SYNC_READ 1 -set CACHE_FLASH_EN 1 rv32e_icache" 8
+    run_submod_lec rv32e_dcache "$VSRC/rv32e_dcache.v" "chparam -set NUM_SETS 16 -set NUM_WAYS 1 -set SYNC_READ 1 rv32e_dcache" 8
     ;;
   core)
     run_submod_lec rv32e_pipe_core "$VSRC/rv32e_muldiv.v $VSRC/rv32e_pipe_core.v" "chparam -set RESET_PC 32'h80000000 -set BP_ENTRIES 16 rv32e_pipe_core" 4
@@ -160,8 +160,8 @@ case "$TARGET" in
     ;;
   all)
     run_submod_lec rv32e_muldiv "$VSRC/rv32e_muldiv.v" "" 8
-    run_submod_lec rv32e_icache "$VSRC/rv32e_icache.v" "chparam -set NUM_SETS 16 -set SYNC_READ 1 -set CACHE_FLASH_EN 1 rv32e_icache" 8
-    run_submod_lec rv32e_dcache "$VSRC/rv32e_dcache.v" "chparam -set NUM_SETS 16 -set SYNC_READ 1 rv32e_dcache" 8
+    run_submod_lec rv32e_icache "$VSRC/rv32e_icache.v" "chparam -set NUM_SETS 16 -set NUM_WAYS 1 -set SYNC_READ 1 -set CACHE_FLASH_EN 1 rv32e_icache" 8
+    run_submod_lec rv32e_dcache "$VSRC/rv32e_dcache.v" "chparam -set NUM_SETS 16 -set NUM_WAYS 1 -set SYNC_READ 1 rv32e_dcache" 8
     run_submod_lec rv32e_pipe_core "$VSRC/rv32e_muldiv.v $VSRC/rv32e_pipe_core.v" "chparam -set RESET_PC 32'h80000000 -set BP_ENTRIES 16 rv32e_pipe_core" 4
     TOP_NETLIST="${3:-$B3/signoff/rv32e_pipe_Synthesis.v.gz}"
     run_top_lec "$TOP_NETLIST" "rv32e_pipe_asic_top_syn" 4

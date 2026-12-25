@@ -1,48 +1,50 @@
 ENTRY(_start)
 
-MEMORY {
-  flash (rx)  : ORIGIN = 0x30000000, LENGTH = 16M
-  psram (rwx) : ORIGIN = 0x80000000, LENGTH = 8M
-}
-
 SECTIONS {
-  _pmem_start = ORIGIN(psram);
+  _pmem_start = 0x80000000;
 
-  .entry ORIGIN(flash) : {
+  .entry 0x30000000 : {
     KEEP(*(entry))
     KEEP(*(.entry*))
-  } > flash AT> flash
+    . = 0x100;
+  }
 
-  ASSERT(SIZEOF(.entry) <= 0x100, "FSBL .entry exceeds 256-byte Flash header window")
+  ASSERT(SIZEOF(.entry) == 0x100, "FSBL .entry must fit in 256-byte Flash header window")
 
-  .payload ORIGIN(psram) : AT(ORIGIN(flash) + 0x100) {
+  .text 0x80000000 : AT(0x30000100) {
     _payload_vma_start = .;
     *(.text*)
     etext = .;
     _etext = .;
     . = ALIGN(8);
+  }
+
+  .rodata : AT(0x30000100 + (ADDR(.rodata) - 0x80000000)) ALIGN(8) {
     *(.rodata*)
     *(.srodata*)
     . = ALIGN(8);
+  }
+
+  .data : AT(0x30000100 + (ADDR(.data) - 0x80000000)) ALIGN(8) {
     *(.data*)
     *(.sdata*)
     . = ALIGN(4);
-    _payload_vma_end = .;
     edata = .;
     _data = .;
-  } > psram
+  }
 
-  _payload_lma = LOADADDR(.payload);
+  _payload_vma_end = .;
+  _payload_lma = LOADADDR(.text);
+  _bss_start = ALIGN(8);
 
-  .bss (NOLOAD) : ALIGN(4) {
-    _bss_start = .;
+  .bss (NOLOAD) : ALIGN(8) {
     *(.bss*)
     *(.sbss*)
     *(.scommon)
     *(COMMON)
     . = ALIGN(4);
     _bss_end = .;
-  } > psram
+  }
 
   . = ALIGN(0x1000);
   _stack_top = .;
@@ -52,5 +54,6 @@ SECTIONS {
   _end = .;
   _heap_start = ALIGN(0x1000);
 
+  ASSERT((LOADADDR(.data) + SIZEOF(.data) - LOADADDR(.text)) == (_payload_vma_end - _payload_vma_start), "Flash LMA / PSRAM VMA skew")
   ASSERT(_heap_start <= 0x80800000, "PSRAM overflow")
 }

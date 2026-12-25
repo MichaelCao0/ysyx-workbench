@@ -57,3 +57,5 @@ Simulated against the archived post-DRC signoff netlist (`signoff/rv32e_pipe_asi
    - Post-DRC signoff netlist: `signoff/rv32e_pipe_asic_top_signoff.v.gz`
    - Layout PNGs (`1920x1920`): `images/{place,cts,route,drc,harden}.png`
    - Reports: `reports/{checklist.json,flow.json,drc_summary.json,lvs_summary.json,lvs.rpt,route_metrics.json,sta/*,netlist_*.log,lec/*}`
+
+- **RTL snapshot provenance**: The archived post-DRC signoff netlist (`signoff/rv32e_pipe_asic_top_signoff.v.gz`) was signed off at commit `6bac90a` (direct-mapped `NUM_WAYS=1`); subsequent Direction B RTL upgrades (`NUM_WAYS=2` default) preserve `.NUM_WAYS(1)` in `rv32e_pipe_asic_top.v` and `run_lec.sh`.

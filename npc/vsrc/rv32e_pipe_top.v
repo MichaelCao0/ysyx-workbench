@@ -3,7 +3,8 @@
 // latched CLINT routing, and full on-chip CLINT (mtime + mtimecmp + mtip interrupt).
 module rv32e_pipe_top #(
   parameter [31:0]  RESET_PC       = 32'h80000000,
-  parameter integer NUM_SETS       = 128,
+  parameter integer NUM_SETS       = 64,
+  parameter integer NUM_WAYS       = 2,
   parameter integer SYNC_READ      = 0,
   parameter integer CACHE_FLASH_EN = 0,
   parameter integer BP_ENTRIES     = 128
@@ -485,6 +486,7 @@ module rv32e_pipe_top #(
 
   rv32e_icache #(
     .NUM_SETS       (NUM_SETS),
+    .NUM_WAYS       (NUM_WAYS),
     .SYNC_READ      (SYNC_READ),
     .CACHE_FLASH_EN (CACHE_FLASH_EN)
   ) u_icache (
@@ -516,6 +518,7 @@ module rv32e_pipe_top #(
 
   rv32e_dcache #(
     .NUM_SETS  (NUM_SETS),
+    .NUM_WAYS  (NUM_WAYS),
     .SYNC_READ (SYNC_READ)
   ) u_dcache (
     .clock           (clock),

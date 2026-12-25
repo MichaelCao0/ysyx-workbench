@@ -16,6 +16,9 @@ static constexpr uint32_t kMromBase  = 0x20000000u;
 static constexpr uint32_t kMromSize  = 4u * 1024u;
 static constexpr uint32_t kPsramBase = 0x80000000u;
 static constexpr uint32_t kPsramSize = 8u * 1024u * 1024u;
+static constexpr uint32_t kVgaWidth  = 400u;
+static constexpr uint32_t kVgaHeight = 300u;
+static constexpr uint32_t kVgaPixels = kVgaWidth * kVgaHeight;
 static constexpr uint64_t kDefaultMaxCycles = 500000000ull;
 static constexpr size_t   kIRingSize = 16;
 
@@ -48,6 +51,7 @@ struct DiffTestApi {
 static std::vector<uint8_t> g_flash(kFlashSize, 0u);
 static std::vector<uint8_t> g_mrom(kMromSize, 0u);
 static std::vector<uint8_t> g_psram_shadow(kPsramSize, 0u);
+static std::vector<uint32_t> g_vga_fb(kVgaPixels, 0u);
 static uint32_t g_psram_max_written = 0;
 static size_t   g_flash_img_size = 0;
 
@@ -57,6 +61,7 @@ static uint64_t g_fsbl_cycles = 0;
 static uint64_t g_fsbl_insts = 0;
 static uint64_t g_diff_insts = 0;
 static uint64_t g_diff_skips = 0;
+static uint64_t g_intr_count = 0;
 
 static IRingEntry g_iring[kIRingSize] = {};
 static size_t g_iring_idx = 0;
@@ -139,10 +144,18 @@ struct UartTxDecoder {
   uint8_t shift = 0;
 
   std::vector<uint8_t> expected;
+  std::string tail;
+  bool prompt_ready = false;
   uint64_t decoded_count = 0;
   uint64_t framing_errors = 0;
   uint64_t mismatches = 0;
   bool failed = false;
+
+  bool consume_prompt() {
+    if (!prompt_ready) return false;
+    prompt_ready = false;
+    return true;
+  }
 
   void on_tx_write(uint8_t b) {
     expected.push_back(b);
@@ -216,6 +229,12 @@ struct UartTxDecoder {
                            static_cast<unsigned>(shift), exp_b);
             }
             ++decoded_count;
+            tail.push_back(static_cast<char>(shift));
+            if (tail.size() > 16u) tail.erase(0, tail.size() - 16u);
+            if ((tail.size() >= 6u && tail.compare(tail.size() - 6u, 6u, "msh />") == 0) ||
+                (tail.size() >= 5u && tail.compare(tail.size() - 5u, 5u, "msh >") == 0)) {
+              prompt_ready = true;
+            }
           }
           state = IDLE;
         }
@@ -231,26 +250,64 @@ struct UartRxDriver {
   int bit_idx = 0; // 0=start, 1..8=data, 9=stop, 10=inter-byte idle
   uint32_t bit_rem = 0;
   uint64_t settle_cnt = 0;
+  uint64_t gap_rem = 0;
+  uint32_t burst_cnt = 0;
+  uint64_t bytes_sent = 0;
+  bool prompt_paced = false;
+  bool line_active = false;
   bool started = false;
   bool done = true;
 
   void load(const std::string& s) {
-    bytes.assign(s.begin(), s.end());
+    bytes.clear();
+    for (size_t i = 0; i < s.size(); ++i) {
+      if (s[i] == '\\' && i + 1 < s.size()) {
+        ++i;
+        if (s[i] == 'n') bytes.push_back('\n');
+        else if (s[i] == 'r') bytes.push_back('\r');
+        else if (s[i] == 't') bytes.push_back('\t');
+        else if (s[i] == '\\') bytes.push_back('\\');
+        else bytes.push_back(static_cast<uint8_t>(s[i]));
+      } else {
+        bytes.push_back(static_cast<uint8_t>(s[i]));
+      }
+    }
     byte_idx = 0;
     bit_idx = 0;
     bit_rem = 0;
     settle_cnt = 0;
+    gap_rem = 0;
+    burst_cnt = 0;
+    bytes_sent = 0;
+    prompt_paced = (std::find(bytes.begin(), bytes.end(), static_cast<uint8_t>('\n')) != bytes.end());
+    line_active = false;
     started = false;
     done = bytes.empty();
   }
 
+  void notify_prompt() {
+    if (!done && prompt_paced && !line_active) {
+      line_active = true;
+      settle_cnt = 0;
+      started = false;
+      gap_rem = 0;
+      burst_cnt = 0;
+    }
+  }
+
   uint8_t next_pin(bool fsbl_ready, uint32_t dl) {
     if (done || !fsbl_ready || dl == 0) return 1u;
+    if (prompt_paced && !line_active) return 1u;
     if (!started) {
-      if (++settle_cnt < 500u) return 1u;
+      const uint64_t wait_cyc = prompt_paced ? 200u : 500u;
+      if (++settle_cnt < wait_cyc) return 1u;
       started = true;
       bit_idx = 0;
       bit_rem = 16u * dl;
+    }
+    if (gap_rem > 0u) {
+      --gap_rem;
+      return 1u;
     }
     uint8_t out = 1u;
     const uint8_t b = bytes[byte_idx];
@@ -261,12 +318,21 @@ struct UartRxDriver {
     if (--bit_rem == 0) {
       ++bit_idx;
       if (bit_idx >= 11) {
+        ++bytes_sent;
         ++byte_idx;
         if (byte_idx >= bytes.size()) {
           done = true;
+          line_active = false;
+        } else if (prompt_paced && b == static_cast<uint8_t>('\n')) {
+          line_active = false;
+          started = false;
         } else {
           bit_idx = 0;
           bit_rem = 16u * dl;
+          if (prompt_paced && ++burst_cnt >= 8u) {
+            burst_cnt = 0;
+            gap_rem = 2000u;
+          }
         }
       } else {
         bit_rem = 16u * dl;
@@ -276,22 +342,41 @@ struct UartRxDriver {
   }
 };
 
+struct Ps2ScheduledByte {
+  enum TriggerKind { IMMEDIATE, AFTER_FB_SYNC, AFTER_CYCLE };
+  TriggerKind kind = IMMEDIATE;
+  uint64_t threshold = 0;
+  uint8_t byte = 0;
+};
+
 struct Ps2Driver {
   static constexpr uint32_t kHalfPeriod = 16u;
   static constexpr uint32_t kInterByteGap = 2000u;
 
-  std::vector<uint8_t> bytes;
+  std::vector<Ps2ScheduledByte> items;
   size_t byte_idx = 0;
   int bit_idx = 0;
   uint32_t phase_cnt = 0;
   uint8_t cur_frame[11] = {};
   uint64_t start_delay = 0;
+  uint64_t bytes_sent = 0;
   bool in_gap = false;
-  bool started = false;
+  bool transmitting = false;
   bool done = true;
 
+  void reset_state() {
+    byte_idx = 0;
+    bit_idx = 0;
+    phase_cnt = 0;
+    start_delay = 0;
+    bytes_sent = 0;
+    in_gap = false;
+    transmitting = false;
+    done = items.empty();
+  }
+
   void load_hex_list(const char* s) {
-    bytes.clear();
+    items.clear();
     const char* p = s;
     while (*p != '\0') {
       while (*p == ' ' || *p == ',' || *p == ';' || *p == '\t') ++p;
@@ -299,16 +384,60 @@ struct Ps2Driver {
       char* endp = nullptr;
       const unsigned long val = std::strtoul(p, &endp, 16);
       if (endp == p) break;
-      bytes.push_back(static_cast<uint8_t>(val & 0xffu));
+      items.push_back({Ps2ScheduledByte::IMMEDIATE, 0u, static_cast<uint8_t>(val & 0xffu)});
       p = endp;
     }
-    byte_idx = 0;
-    bit_idx = 0;
-    phase_cnt = 0;
-    start_delay = 0;
-    in_gap = false;
-    started = false;
-    done = bytes.empty();
+    reset_state();
+  }
+
+  void load_schedule(const char* s) {
+    items.clear();
+    const char* p = s;
+    while (*p != '\0') {
+      while (*p == ' ' || *p == ',' || *p == ';' || *p == '\t') ++p;
+      if (*p == '\0') break;
+      Ps2ScheduledByte entry{};
+      const char* tok_end = p;
+      bool has_colon = false;
+      while (*tok_end != '\0' && *tok_end != ',' && *tok_end != ';' && *tok_end != ' ' && *tok_end != '\t') {
+        if (*tok_end == ':') has_colon = true;
+        ++tok_end;
+      }
+      if (has_colon && (*p == 'f' || *p == 'F' || *p == 'c' || *p == 'C')) {
+        const bool is_fb = (*p == 'f' || *p == 'F');
+        ++p;
+        char* endp = nullptr;
+        const uint64_t thr = std::strtoull(p, &endp, 10);
+        if (endp == p || *endp != ':') {
+          std::fprintf(stderr, "ERROR: malformed --ps2-schedule token near '%s'\n", p);
+          std::exit(2);
+        }
+        p = endp + 1;
+        char* endh = nullptr;
+        const unsigned long val = std::strtoul(p, &endh, 16);
+        if (endh == p || endh != tok_end) {
+          std::fprintf(stderr, "ERROR: malformed --ps2-schedule hex byte near '%s'\n", p);
+          std::exit(2);
+        }
+        entry.kind = is_fb ? Ps2ScheduledByte::AFTER_FB_SYNC : Ps2ScheduledByte::AFTER_CYCLE;
+        entry.threshold = thr;
+        entry.byte = static_cast<uint8_t>(val & 0xffu);
+        p = endh;
+      } else {
+        char* endh = nullptr;
+        const unsigned long val = std::strtoul(p, &endh, 16);
+        if (endh == p || endh != tok_end) {
+          std::fprintf(stderr, "ERROR: malformed --ps2-schedule immediate byte near '%s'\n", p);
+          std::exit(2);
+        }
+        entry.kind = Ps2ScheduledByte::IMMEDIATE;
+        entry.threshold = 0u;
+        entry.byte = static_cast<uint8_t>(val & 0xffu);
+        p = endh;
+      }
+      items.push_back(entry);
+    }
+    reset_state();
   }
 
   void prepare_frame(uint8_t b) {
@@ -322,23 +451,27 @@ struct Ps2Driver {
     cur_frame[10] = 1u; // stop bit
   }
 
-  void next_pins(bool fsbl_ready, uint8_t& clk_out, uint8_t& data_out) {
+  bool item_ready(const Ps2ScheduledByte& it, uint64_t fb_syncs, uint64_t cycle) {
+    switch (it.kind) {
+      case Ps2ScheduledByte::IMMEDIATE:
+        if (start_delay < 2000u) {
+          ++start_delay;
+          return false;
+        }
+        return true;
+      case Ps2ScheduledByte::AFTER_FB_SYNC:
+        return fb_syncs >= it.threshold;
+      case Ps2ScheduledByte::AFTER_CYCLE:
+        return cycle >= it.threshold;
+    }
+    return false;
+  }
+
+  void next_pins(bool fsbl_ready, uint64_t fb_syncs, uint64_t cycle, uint8_t& clk_out, uint8_t& data_out) {
     if (done || !fsbl_ready) {
       clk_out = 1u;
       data_out = 1u;
       return;
-    }
-    if (!started) {
-      if (++start_delay < 2000u) {
-        clk_out = 1u;
-        data_out = 1u;
-        return;
-      }
-      started = true;
-      in_gap = false;
-      bit_idx = 0;
-      phase_cnt = 0;
-      prepare_frame(bytes[byte_idx]);
     }
     if (in_gap) {
       clk_out = 1u;
@@ -346,10 +479,19 @@ struct Ps2Driver {
       if (++phase_cnt >= kInterByteGap) {
         in_gap = false;
         phase_cnt = 0;
-        bit_idx = 0;
-        prepare_frame(bytes[byte_idx]);
       }
       return;
+    }
+    if (!transmitting) {
+      if (!item_ready(items[byte_idx], fb_syncs, cycle)) {
+        clk_out = 1u;
+        data_out = 1u;
+        return;
+      }
+      transmitting = true;
+      bit_idx = 0;
+      phase_cnt = 0;
+      prepare_frame(items[byte_idx].byte);
     }
     data_out = cur_frame[bit_idx];
     clk_out = (phase_cnt < kHalfPeriod) ? 1u : 0u;
@@ -357,8 +499,10 @@ struct Ps2Driver {
       phase_cnt = 0;
       ++bit_idx;
       if (bit_idx >= 11) {
+        ++bytes_sent;
         ++byte_idx;
-        if (byte_idx >= bytes.size()) {
+        transmitting = false;
+        if (byte_idx >= items.size()) {
           done = true;
         } else {
           in_gap = true;
@@ -416,11 +560,61 @@ static void snoop_psram_write(const Vysyxsoc_axi4_top* const top) {
   }
 }
 
+static void snoop_vga_write(const Vysyxsoc_axi4_top* const top) {
+  if (!top->dbg_vga_wr_valid) return;
+  const uint32_t idx = static_cast<uint32_t>(top->dbg_vga_wr_idx);
+  if (idx >= kVgaPixels) return;
+  const uint32_t data = static_cast<uint32_t>(top->dbg_vga_wr_data);
+  const uint8_t  strb = static_cast<uint8_t>(top->dbg_vga_wr_strb);
+  uint32_t px = g_vga_fb[idx];
+  for (uint32_t i = 0; i < 4u; ++i) {
+    if ((strb >> i) & 1u) {
+      px = (px & ~(0xffu << (8u * i))) | (data & (0xffu << (8u * i)));
+    }
+  }
+  g_vga_fb[idx] = px;
+}
+
+static uint64_t compute_fb_hash(uint32_t* const nonzero_out) {
+  uint64_t h = 14695981039346656037ull;
+  uint32_t nz = 0;
+  for (uint32_t i = 0; i < kVgaPixels; ++i) {
+    const uint32_t px = g_vga_fb[i] & 0x00ffffffu;
+    if (px != 0u) ++nz;
+    h ^= static_cast<uint64_t>(px);
+    h *= 1099511628211ull;
+  }
+  if (nonzero_out != nullptr) *nonzero_out = nz;
+  return h;
+}
+
+static void dump_fb_ppm(const std::string& path) {
+  std::FILE* const fp = std::fopen(path.c_str(), "wb");
+  if (fp == nullptr) {
+    std::fprintf(stderr, "cannot open dump-fb output: %s\n", path.c_str());
+    return;
+  }
+  std::fprintf(fp, "P6\n%u %u\n255\n", kVgaWidth, kVgaHeight);
+  for (uint32_t i = 0; i < kVgaPixels; ++i) {
+    const uint32_t px = g_vga_fb[i];
+    const uint8_t rgb[3] = {
+      static_cast<uint8_t>((px >> 16) & 0xffu),
+      static_cast<uint8_t>((px >> 8) & 0xffu),
+      static_cast<uint8_t>(px & 0xffu),
+    };
+    std::fwrite(rgb, 1, 3, fp);
+  }
+  std::fclose(fp);
+}
+
 int main(int argc, char** argv) {
   const char* img_path = nullptr;
   const char* diff_so = nullptr;
   const char* uart_rx_arg = nullptr;
+  bool uart_rx_paced = false;
   const char* ps2_bytes_arg = nullptr;
+  const char* ps2_sched_arg = nullptr;
+  std::string dump_fb_path;
   uint64_t max_cycles = kDefaultMaxCycles;
   uint64_t max_fb_syncs = 0;
   uint64_t max_uart_tx = 0;
@@ -444,12 +638,22 @@ int main(int argc, char** argv) {
       init_sw = static_cast<uint16_t>(std::strtoul(argv[++i], nullptr, 0));
     } else if (std::strcmp(argv[i], "--uart-rx") == 0 && i + 1 < argc) {
       uart_rx_arg = argv[++i];
+    } else if (std::strcmp(argv[i], "--uart-rx-paced") == 0) {
+      uart_rx_paced = true;
     } else if (std::strncmp(argv[i], "--uart-rx=", 10) == 0) {
       uart_rx_arg = argv[i] + 10;
     } else if (std::strcmp(argv[i], "--ps2-bytes") == 0 && i + 1 < argc) {
       ps2_bytes_arg = argv[++i];
     } else if (std::strncmp(argv[i], "--ps2-bytes=", 12) == 0) {
       ps2_bytes_arg = argv[i] + 12;
+    } else if (std::strcmp(argv[i], "--ps2-schedule") == 0 && i + 1 < argc) {
+      ps2_sched_arg = argv[++i];
+    } else if (std::strncmp(argv[i], "--ps2-schedule=", 15) == 0) {
+      ps2_sched_arg = argv[i] + 15;
+    } else if (std::strcmp(argv[i], "--dump-fb") == 0 && i + 1 < argc) {
+      dump_fb_path = argv[++i];
+    } else if (std::strncmp(argv[i], "--dump-fb=", 10) == 0) {
+      dump_fb_path = argv[i] + 10;
     } else if (std::strcmp(argv[i], "--max-cycles") == 0 && i + 1 < argc) {
       max_cycles = std::strtoull(argv[++i], nullptr, 0);
     } else if (std::strncmp(argv[i], "--max-cycles=", 13) == 0) {
@@ -470,8 +674,9 @@ int main(int argc, char** argv) {
   if (img_path == nullptr) {
     std::fprintf(stderr,
                  "Usage: %s <flash-image.bin> [--diff <nemu.so>] [--perf] [--print-gpu] "
-                 "[--max-cycles N] [--max-fb-syncs N] [--max-uart-chars N] [--sw HEX] "
-                 "[--print-gpio] [--uart-rx STR] [--ps2-bytes HEX,HEX,...]\n",
+                 "[--dump-fb <ppm>] [--max-cycles N] [--max-fb-syncs N] [--max-uart-chars N] "
+                 "[--sw HEX] [--print-gpio] [--uart-rx STR] [--ps2-bytes HEX,HEX,...] "
+                 "[--ps2-schedule f1:23,f2:f0,f2:23]\n",
                  argv[0]);
     return 1;
   }
@@ -483,7 +688,8 @@ int main(int argc, char** argv) {
   UartRxDriver uart_rx_drv;
   Ps2Driver ps2_drv;
   if (uart_rx_arg != nullptr) uart_rx_drv.load(uart_rx_arg);
-  if (ps2_bytes_arg != nullptr) ps2_drv.load_hex_list(ps2_bytes_arg);
+  if (ps2_sched_arg != nullptr) ps2_drv.load_schedule(ps2_sched_arg);
+  else if (ps2_bytes_arg != nullptr) ps2_drv.load_hex_list(ps2_bytes_arg);
 
   // Populate MROM with ebreak fallback
   for (uint32_t off = 0; off < kMromSize; off += 4u) {
@@ -528,12 +734,13 @@ int main(int argc, char** argv) {
     // Drive external serial stimulus pins (real 8N1 UART RX + real 11-bit odd-parity PS/2)
     top->uart_rx = uart_rx_drv.next_pin(fsbl_verified, static_cast<uint32_t>(top->dbg_uart_dl));
     uint8_t kbd_c = 1u, kbd_d = 1u;
-    ps2_drv.next_pins(fsbl_verified, kbd_c, kbd_d);
+    ps2_drv.next_pins(fsbl_verified, static_cast<uint64_t>(top->dbg_fb_syncs), g_cycles, kbd_c, kbd_d);
     top->kbd_clk = kbd_c;
     top->kbd_data = kbd_d;
 
-    // Sample combinational pre-edge PSRAM write & UART TX handshakes before rising clock edge
+    // Sample combinational pre-edge PSRAM/VGA write & UART TX handshakes before rising clock edge
     snoop_psram_write(top);
+    snoop_vga_write(top);
     if (top->dbg_uart_tx_valid) {
       uart_tx_dec.on_tx_write(static_cast<uint8_t>(top->dbg_uart_tx_data));
     }
@@ -548,6 +755,9 @@ int main(int argc, char** argv) {
     }
     uart_tx_dec.tick(static_cast<uint8_t>(top->uart_tx),
                      static_cast<uint32_t>(top->dbg_uart_dl), g_cycles);
+    if (uart_tx_dec.consume_prompt()) {
+      uart_rx_drv.notify_prompt();
+    }
     if (uart_tx_dec.failed) {
       break;
     }
@@ -562,6 +772,7 @@ int main(int argc, char** argv) {
     }
 
     if (top->dbg_intr_taken) {
+      ++g_intr_count;
       if (g_diff.enabled && g_diff.synced) {
         const uint32_t cause = static_cast<uint32_t>(top->dbg_intr_cause);
         g_diff.raise_intr_fn(cause);
@@ -767,10 +978,17 @@ int main(int argc, char** argv) {
                 static_cast<unsigned>(top->gpio_seg_0));
   }
 
-  if (print_gpu || top->dbg_fb_syncs > 0) {
-    std::printf("[VGA] fb_syncs = %u, nonzero_pixels = %u / 120000\n",
+  if (print_gpu || top->dbg_fb_syncs > 0 || !dump_fb_path.empty()) {
+    uint32_t shadow_nz = 0;
+    const uint64_t fb_hash = compute_fb_hash(&shadow_nz);
+    std::printf("[VGA] fb_syncs = %u, nonzero_pixels = %u / %u (shadow=%u), fb_hash = 0x%016llx\n",
                 static_cast<unsigned>(top->dbg_fb_syncs),
-                static_cast<unsigned>(top->dbg_nonzero_pixels));
+                static_cast<unsigned>(top->dbg_nonzero_pixels),
+                kVgaPixels, shadow_nz,
+                static_cast<unsigned long long>(fb_hash));
+    if (!dump_fb_path.empty()) {
+      dump_fb_ppm(dump_fb_path);
+    }
   }
 
   if (print_perf) {
@@ -803,7 +1021,7 @@ int main(int argc, char** argv) {
                 static_cast<unsigned long long>(br_t),
                 br_acc,
                 static_cast<unsigned long long>(ld_s));
-    std::printf("[SOC] flash_img=%zuB fsbl=(%llu cyc, %llu insts, verify=%s:%zuB) psram_loaded=%uB | flash_xip_rd=%llu psram_rd=%llu psram_wr=%llu uart_tx_wr=%llu uart_serial_decoded=%llu/%zu uart_tx_edges=%llu | diff=(%s, checked=%llu, skips=%llu)\n",
+    std::printf("[SOC] flash_img=%zuB fsbl=(%llu cyc, %llu insts, verify=%s:%zuB) psram_loaded=%uB | flash_xip_rd=%llu psram_rd=%llu psram_wr=%llu uart_tx_wr=%llu uart_serial_decoded=%llu/%zu uart_tx_edges=%llu uart_rx_sent=%llu ps2_sent=%llu irqs=%llu | diff=(%s, checked=%llu, skips=%llu)\n",
                 g_flash_img_size,
                 static_cast<unsigned long long>(g_fsbl_cycles),
                 static_cast<unsigned long long>(g_fsbl_insts),
@@ -817,6 +1035,9 @@ int main(int argc, char** argv) {
                 static_cast<unsigned long long>(uart_tx_dec.decoded_count),
                 uart_tx_dec.expected.size(),
                 static_cast<unsigned long long>(uart_tx_transitions),
+                static_cast<unsigned long long>(uart_rx_drv.bytes_sent),
+                static_cast<unsigned long long>(ps2_drv.bytes_sent),
+                static_cast<unsigned long long>(g_intr_count),
                 g_diff.enabled ? (g_diff.synced ? "LIVE" : "NOT_SYNCED") : "OFF",
                 static_cast<unsigned long long>(g_diff_insts),
                 static_cast<unsigned long long>(g_diff_skips));

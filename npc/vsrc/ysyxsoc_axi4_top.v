@@ -70,6 +70,10 @@ module ysyxsoc_axi4_top (
   // Peripheral & Bus Debug / Snoop
   output [31:0]  dbg_fb_syncs,
   output [31:0]  dbg_nonzero_pixels,
+  output         dbg_vga_wr_valid,
+  output [16:0]  dbg_vga_wr_idx,
+  output [31:0]  dbg_vga_wr_data,
+  output [3:0]   dbg_vga_wr_strb,
   output         dbg_psram_wr_valid,
   output [31:0]  dbg_psram_wr_addr,
   output [31:0]  dbg_psram_wr_data,
@@ -950,6 +954,14 @@ module ysyxsoc_axi4_top (
                         !apb_pwrite_r && (apb_paddr_r[31:28] == 4'h3);
   wire uart_tx_fire   = apb_psel_any && sel_uart && apb_penable && uart_pready &&
                         apb_pwrite_r && (apb_paddr_r[2:0] == 3'd0) && !uart_dlab_r;
+
+  wire vga_fb_wr      = apb_psel_any && sel_vga && apb_penable && vga_pready &&
+                        apb_pwrite_r && (apb_paddr_r[20:2] < 19'd120000);
+
+  assign dbg_vga_wr_valid   = vga_fb_wr;
+  assign dbg_vga_wr_idx     = apb_paddr_r[18:2];
+  assign dbg_vga_wr_data    = apb_pwdata_r;
+  assign dbg_vga_wr_strb    = apb_pstrb_r;
 
   assign dbg_psram_wr_valid = psram_apb_fire && apb_pwrite_r;
   assign dbg_psram_wr_addr  = {apb_paddr_r[31:2], 2'b00};
