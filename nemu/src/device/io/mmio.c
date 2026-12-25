@@ -54,6 +54,14 @@ void add_mmio_map(const char *name, paddr_t addr, void *space, uint32_t len, io_
 }
 
 /* bus interface */
+#ifdef CONFIG_RV32_LINUX
+bool mmio_has_addr(paddr_t addr, int len) {
+  IOMap *map = fetch_mmio_map(addr);
+  if (map == NULL || len <= 0) return false;
+  return addr >= map->low && addr <= map->high && (paddr_t)(len - 1) <= map->high - addr;
+}
+#endif
+
 word_t mmio_read(paddr_t addr, int len) {
   return map_read(addr, len, fetch_mmio_map(addr));
 }

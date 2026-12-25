@@ -17,6 +17,16 @@
 #include <memory/paddr.h>
 #include <device/mmio.h>
 #include <isa.h>
+#ifdef CONFIG_RV32_LINUX
+#include <cpu/cpu.h>
+#include <rv32_linux.h>
+#include <utils.h>
+#ifdef CONFIG_DEVICE
+bool mmio_has_addr(paddr_t addr, int len);
+#endif
+static paddr_t rv32_tohost_addr = 0;
+void rv32_set_tohost(paddr_t addr) { rv32_tohost_addr = addr; }
+#endif
 
 #if   defined(CONFIG_PMEM_MALLOC)
 static uint8_t *pmem = NULL;
@@ -55,6 +65,53 @@ static inline bool in_pmem_range(paddr_t addr, int len) {
   paddr_t off = addr - CONFIG_MBASE;
   return off < CONFIG_MSIZE && (paddr_t)len <= (paddr_t)CONFIG_MSIZE - off;
 }
+
+#ifdef CONFIG_RV32_LINUX
+bool rv32_paddr_is_valid(paddr_t addr, int len) {
+  if (likely(in_pmem_range(addr, len))) return true;
+#ifdef CONFIG_DEVICE
+  if (mmio_has_addr(addr, len)) return true;
+#endif
+  return false;
+}
+
+bool rv32_paddr_read_checked(paddr_t addr, int len, word_t *out) {
+  if (likely(in_pmem_range(addr, len))) {
+    *out = pmem_read(addr, len);
+    return true;
+  }
+#ifdef CONFIG_DEVICE
+  if (mmio_has_addr(addr, len)) {
+    *out = mmio_read(addr, len);
+    return true;
+  }
+#endif
+  return false;
+}
+
+bool rv32_paddr_write_checked(paddr_t addr, int len, word_t data) {
+  if (unlikely(rv32_tohost_addr != 0 && addr == rv32_tohost_addr && data != 0)) {
+    if (likely(in_pmem_range(addr, len))) pmem_write(addr, len, data);
+    if (data == 1) {
+      set_nemu_state(NEMU_END, cpu.pc, 0);
+    } else {
+      set_nemu_state(NEMU_END, cpu.pc, (int)(data >> 1));
+    }
+    return true;
+  }
+  if (likely(in_pmem_range(addr, len))) {
+    pmem_write(addr, len, data);
+    return true;
+  }
+#ifdef CONFIG_DEVICE
+  if (mmio_has_addr(addr, len)) {
+    mmio_write(addr, len, data);
+    return true;
+  }
+#endif
+  return false;
+}
+#endif
 
 word_t paddr_read(paddr_t addr, int len) {
   if (likely(in_pmem_range(addr, len))) return pmem_read(addr, len);

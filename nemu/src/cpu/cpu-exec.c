@@ -17,6 +17,12 @@
 #include <cpu/decode.h>
 #include <cpu/difftest.h>
 #include <locale.h>
+#ifdef CONFIG_RV32_LINUX
+#include <rv32_linux.h>
+static uint64_t rv32_max_inst = 0;
+void rv32_set_max_inst(uint64_t limit) { rv32_max_inst = limit; }
+uint64_t rv32_get_max_inst(void) { return rv32_max_inst; }
+#endif
 
 /* The assembly code of instructions executed is only output to the screen
  * when the number of instructions executed is less than this value.
@@ -82,6 +88,16 @@ static void execute(uint64_t n) {
   for (;n > 0; n --) {
     exec_once(&s, cpu.pc);
     g_nr_guest_inst ++;
+#ifdef CONFIG_RV32_LINUX
+    IFDEF(CONFIG_DEVICE, linux_soc_tick());
+    if (unlikely(rv32_max_inst > 0 && g_nr_guest_inst >= rv32_max_inst &&
+                 nemu_state.state == NEMU_RUNNING)) {
+      nemu_state.state = NEMU_ABORT;
+      nemu_state.halt_pc = cpu.pc;
+      nemu_state.halt_ret = -1;
+      break;
+    }
+#endif
     trace_and_difftest(&s, cpu.pc);
     if (nemu_state.state != NEMU_RUNNING) break;
     IFDEF(CONFIG_DEVICE, device_update());

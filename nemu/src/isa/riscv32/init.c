@@ -15,6 +15,9 @@
 
 #include <isa.h>
 #include <memory/paddr.h>
+#ifdef CONFIG_RV32_LINUX
+#include <rv32_linux.h>
+#endif
 
 // this is not consistent with uint8_t
 // but it is ok since we do not access the array directly
@@ -33,8 +36,20 @@ static void restart() {
   /* The zero register is always 0. */
   cpu.gpr[0] = 0;
 
+#ifdef CONFIG_RV32_LINUX
+  memset(&cpu.csr, 0, sizeof(cpu.csr));
+  cpu.priv = PRIV_M;
+  cpu.lr_valid = false;
+  cpu.lr_addr = 0;
+  cpu.trap_pending = false;
+  cpu.trap_cause = 0;
+  cpu.trap_tval = 0;
+  cpu.hw_mip = 0;
+  rv32_tlb_flush();
+#else
   /* Initialize mstatus with MPP = M-mode (0b11 << 11). */
   cpu.csr.mstatus = 0x1800;
+#endif
 }
 
 void init_isa() {

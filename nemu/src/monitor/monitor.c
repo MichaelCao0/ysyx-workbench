@@ -15,6 +15,9 @@
 
 #include <isa.h>
 #include <memory/paddr.h>
+#ifdef CONFIG_RV32_LINUX
+#include <rv32_linux.h>
+#endif
 
 void init_rand();
 void init_log(const char *log_file);
@@ -70,12 +73,18 @@ static long load_img() {
 
 static int parse_args(int argc, char *argv[]) {
   const struct option table[] = {
-    {"batch"    , no_argument      , NULL, 'b'},
-    {"log"      , required_argument, NULL, 'l'},
-    {"diff"     , required_argument, NULL, 'd'},
-    {"port"     , required_argument, NULL, 'p'},
-    {"help"     , no_argument      , NULL, 'h'},
-    {0          , 0                , NULL,  0 },
+    {"batch"      , no_argument      , NULL, 'b'},
+    {"log"        , required_argument, NULL, 'l'},
+    {"diff"       , required_argument, NULL, 'd'},
+    {"port"       , required_argument, NULL, 'p'},
+#ifdef CONFIG_RV32_LINUX
+    {"uart-rx"    , required_argument, NULL, 1001},
+    {"uart-rx-raw", required_argument, NULL, 1002},
+    {"tohost"     , required_argument, NULL, 1003},
+    {"max-inst"   , required_argument, NULL, 1004},
+#endif
+    {"help"       , no_argument      , NULL, 'h'},
+    {0            , 0                , NULL,  0 },
   };
   int o;
   while ( (o = getopt_long(argc, argv, "-bhl:d:p:", table, NULL)) != -1) {
@@ -84,6 +93,12 @@ static int parse_args(int argc, char *argv[]) {
       case 'p': sscanf(optarg, "%d", &difftest_port); break;
       case 'l': log_file = optarg; break;
       case 'd': diff_so_file = optarg; break;
+#ifdef CONFIG_RV32_LINUX
+      case 1001: IFDEF(CONFIG_DEVICE, uart16550_set_rx_script(optarg, false)); break;
+      case 1002: IFDEF(CONFIG_DEVICE, uart16550_set_rx_script(optarg, true)); break;
+      case 1003: rv32_set_tohost((paddr_t)strtoul(optarg, NULL, 0)); break;
+      case 1004: rv32_set_max_inst(strtoull(optarg, NULL, 0)); break;
+#endif
       case 1: img_file = optarg; return 0;
       default:
         printf("Usage: %s [OPTION...] IMAGE [args]\n\n", argv[0]);
@@ -91,6 +106,12 @@ static int parse_args(int argc, char *argv[]) {
         printf("\t-l,--log=FILE           output log to FILE\n");
         printf("\t-d,--diff=REF_SO        run DiffTest with reference REF_SO\n");
         printf("\t-p,--port=PORT          run DiffTest with port PORT\n");
+#ifdef CONFIG_RV32_LINUX
+        printf("\t   --uart-rx=STR        prompt-synced scripted UART RX input\n");
+        printf("\t   --uart-rx-raw=STR    raw scripted UART RX input\n");
+        printf("\t   --tohost=ADDR        halt on riscv-tests tohost write\n");
+        printf("\t   --max-inst=N         stop after N guest instructions\n");
+#endif
         printf("\n");
         exit(0);
     }

@@ -6,6 +6,8 @@
 !/nanos-lite/*
 !/navy-apps/*
 !/npc/*
+!/stage-a-linux/*
+/stage-a-linux/out/
 !Makefile
 !README.md
 !.gitignore

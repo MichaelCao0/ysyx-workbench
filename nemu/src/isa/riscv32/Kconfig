@@ -7,4 +7,9 @@ config RV64
 config RVE
   bool "Use E extension"
   default n
+
+config RV32_LINUX
+  depends on !RV64 && !RVE
+  bool "Full RV32IMAC + M/S/U + Sv32 MMU + Linux SoC support"
+  default n
 endmenu
