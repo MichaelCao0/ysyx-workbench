@@ -1,0 +1,3 @@
+WARNING: tb_netlist.v:295: $readmemh(program.hex): Not enough words in the file for the requested range [0:8191].
+IVERILOG 4STATE PASS sentinel=0x600dcafe cycles=646 ar=31 aw=3 r_beats=124 w_beats=9 xz_err=0
+tb_netlist.v:328: $finish called at 7105000 (1ps)
