@@ -7,8 +7,9 @@
 // - Full M-mode CSRs with WARL masks, RO CSR write trap, misaligned PC trap, clean trap/halt
 // - Precise Machine Timer Interrupt (MTIP, mcause=0x80000007) with DiffTest handshake
 module rv32e_pipe_core #(
-  parameter [31:0] RESET_PC = 32'h80000000,
-  parameter [31:0] MARCHID  = 32'h6d696368
+  parameter [31:0]  RESET_PC   = 32'h80000000,
+  parameter [31:0]  MARCHID    = 32'h6d696368,
+  parameter integer BP_ENTRIES = 128
 ) (
   input          clock,
   input          reset,
@@ -65,15 +66,17 @@ module rv32e_pipe_core #(
   reg [31:0] csr_mepc;
   reg [31:0] csr_mcause;
 
-  // Branch predictor: 128-entry 2-bit Gshare BHT + 128-entry typed BTB + 8-entry RAS
-  reg [1:0]  bht_r           [0:127];
-  reg [6:0]  ghr_r;
-  reg        btb_valid_r     [0:127];
-  reg [22:0] btb_tag_r       [0:127];
-  reg [31:0] btb_target_r    [0:127];
-  reg        btb_is_branch_r [0:127];
-  reg        btb_is_call_r   [0:127];
-  reg        btb_is_ret_r    [0:127];
+  // Branch predictor: parameterized Gshare BHT + typed BTB (default 128) + 8-entry RAS
+  localparam integer BP_BITS      = $clog2(BP_ENTRIES);
+  localparam integer BTB_TAG_BITS = 30 - BP_BITS;
+  reg [1:0]              bht_r           [0:BP_ENTRIES-1];
+  reg [BP_BITS-1:0]      ghr_r;
+  reg                    btb_valid_r     [0:BP_ENTRIES-1];
+  reg [BTB_TAG_BITS-1:0] btb_tag_r       [0:BP_ENTRIES-1];
+  reg [31:0]             btb_target_r    [0:BP_ENTRIES-1];
+  reg                    btb_is_branch_r [0:BP_ENTRIES-1];
+  reg                    btb_is_call_r   [0:BP_ENTRIES-1];
+  reg                    btb_is_ret_r    [0:BP_ENTRIES-1];
   reg [31:0] ras_r           [0:7];
   reg [2:0]  ras_sp_r;
 
@@ -90,7 +93,7 @@ module rv32e_pipe_core #(
   reg [31:0] if_id_inst;
   reg [31:0] if_id_pred_pc;
   reg        if_id_pred_taken;
-  reg [6:0]  if_id_bht_idx;
+  reg [BP_BITS-1:0] if_id_bht_idx;
   reg [2:0]  if_id_ras_sp;
   reg        if_id_fetch_err;
 
@@ -100,7 +103,7 @@ module rv32e_pipe_core #(
   reg [31:0] id_ex_inst;
   reg [31:0] id_ex_pred_pc;
   reg        id_ex_pred_taken;
-  reg [6:0]  id_ex_bht_idx;
+  reg [BP_BITS-1:0] id_ex_bht_idx;
   reg [2:0]  id_ex_ras_sp;
   reg        id_ex_fetch_err;
   reg [31:0] id_ex_rs1_val;
@@ -191,9 +194,9 @@ module rv32e_pipe_core #(
   // =========================================================================
   // Stage 1: IF (Gshare + Typed BTB + 8-entry RAS + ICache request)
   // =========================================================================
-  wire [6:0]  if_btb_idx       = pc_r[8:2];
-  wire [6:0]  if_bht_idx       = ghr_r ^ pc_r[8:2];
-  wire        if_btb_hit       = btb_valid_r[if_btb_idx] && (btb_tag_r[if_btb_idx] == pc_r[31:9]);
+  wire [BP_BITS-1:0] if_btb_idx = pc_r[BP_BITS+1:2];
+  wire [BP_BITS-1:0] if_bht_idx = ghr_r ^ pc_r[BP_BITS+1:2];
+  wire        if_btb_hit       = btb_valid_r[if_btb_idx] && (btb_tag_r[if_btb_idx] == pc_r[31:BP_BITS+2]);
   wire        if_btb_is_branch = btb_is_branch_r[if_btb_idx];
   wire        if_btb_is_call   = btb_is_call_r[if_btb_idx];
   wire        if_btb_is_ret    = btb_is_ret_r[if_btb_idx];
@@ -528,7 +531,7 @@ module rv32e_pipe_core #(
   wire [2:0] ex_post_ras_sp = (ex_is_call && !ex_is_ret) ? (id_ex_ras_sp + 3'd1) :
                               (ex_is_ret && !ex_is_call) ? (id_ex_ras_sp - 3'd1) : id_ex_ras_sp;
 
-  wire [6:0] ex_btb_idx = id_ex_pc[8:2];
+  wire [BP_BITS-1:0] ex_btb_idx = id_ex_pc[BP_BITS+1:2];
 
   // Gate ICache request on !ex_flush and !intr_take to prevent wrong-path ICache miss leaks!
   assign io_ifu_fence_i  = mem_need_flush;
@@ -592,16 +595,16 @@ module rv32e_pipe_core #(
   always @(posedge clock) begin
     if (reset) begin
       for (i = 1; i < 16; i = i + 1) gpr[i] <= 32'd0;
-      for (i = 0; i < 128; i = i + 1) begin
+      for (i = 0; i < BP_ENTRIES; i = i + 1) begin
         bht_r[i]           <= 2'b01;
         btb_valid_r[i]     <= 1'b0;
-        btb_tag_r[i]       <= 23'd0;
+        btb_tag_r[i]       <= {BTB_TAG_BITS{1'b0}};
         btb_target_r[i]    <= 32'd0;
         btb_is_branch_r[i] <= 1'b0;
         btb_is_call_r[i]   <= 1'b0;
         btb_is_ret_r[i]    <= 1'b0;
       end
-      ghr_r <= 7'd0;
+      ghr_r <= {BP_BITS{1'b0}};
       for (i = 0; i < 8; i = i + 1) begin
         ras_r[i] <= 32'd0;
       end
@@ -626,7 +629,7 @@ module rv32e_pipe_core #(
       if_id_inst        <= 32'd0;
       if_id_pred_pc     <= 32'd0;
       if_id_pred_taken  <= 1'b0;
-      if_id_bht_idx     <= 7'd0;
+      if_id_bht_idx     <= {BP_BITS{1'b0}};
       if_id_ras_sp      <= 3'd0;
       if_id_fetch_err   <= 1'b0;
 
@@ -635,7 +638,7 @@ module rv32e_pipe_core #(
       id_ex_inst        <= 32'd0;
       id_ex_pred_pc     <= 32'd0;
       id_ex_pred_taken  <= 1'b0;
-      id_ex_bht_idx     <= 7'd0;
+      id_ex_bht_idx     <= {BP_BITS{1'b0}};
       id_ex_ras_sp      <= 3'd0;
       id_ex_fetch_err   <= 1'b0;
       id_ex_rs1_val     <= 32'd0;
@@ -819,7 +822,7 @@ module rv32e_pipe_core #(
 
             // Branch predictor training (Gshare BHT, typed BTB, fence.i invalidate)
             if (!ex_is_fault && id_ex_is_fence_i) begin
-              for (i = 0; i < 128; i = i + 1) begin
+              for (i = 0; i < BP_ENTRIES; i = i + 1) begin
                 btb_valid_r[i] <= 1'b0;
               end
             end else if (!ex_is_fault && id_ex_is_branch) begin
@@ -827,11 +830,11 @@ module rv32e_pipe_core #(
               if (ex_mispred) begin
                 perf_br_mispred_r <= perf_br_mispred_r + 64'd1;
               end
-              ghr_r <= {ghr_r[5:0], ex_branch_taken};
+              ghr_r <= {ghr_r[BP_BITS-2:0], ex_branch_taken};
               if (ex_branch_taken) begin
                 if (bht_r[id_ex_bht_idx] != 2'b11) bht_r[id_ex_bht_idx] <= bht_r[id_ex_bht_idx] + 2'd1;
                 btb_valid_r[ex_btb_idx]     <= 1'b1;
-                btb_tag_r[ex_btb_idx]       <= id_ex_pc[31:9];
+                btb_tag_r[ex_btb_idx]       <= id_ex_pc[31:BP_BITS+2];
                 btb_target_r[ex_btb_idx]    <= ex_br_target;
                 btb_is_branch_r[ex_btb_idx] <= 1'b1;
                 btb_is_call_r[ex_btb_idx]   <= 1'b0;
@@ -842,7 +845,7 @@ module rv32e_pipe_core #(
             end else if (!ex_is_fault && id_ex_is_jal) begin
               // Unconditional JAL: install typed BTB entry, do NOT pollute BHT!
               btb_valid_r[ex_btb_idx]     <= 1'b1;
-              btb_tag_r[ex_btb_idx]       <= id_ex_pc[31:9];
+              btb_tag_r[ex_btb_idx]       <= id_ex_pc[31:BP_BITS+2];
               btb_target_r[ex_btb_idx]    <= ex_jal_target;
               btb_is_branch_r[ex_btb_idx] <= 1'b0;
               btb_is_call_r[ex_btb_idx]   <= ex_is_call;
@@ -854,7 +857,7 @@ module rv32e_pipe_core #(
                 perf_br_mispred_r <= perf_br_mispred_r + 64'd1;
               end
               btb_valid_r[ex_btb_idx]     <= 1'b1;
-              btb_tag_r[ex_btb_idx]       <= id_ex_pc[31:9];
+              btb_tag_r[ex_btb_idx]       <= id_ex_pc[31:BP_BITS+2];
               btb_target_r[ex_btb_idx]    <= ex_jalr_target;
               btb_is_branch_r[ex_btb_idx] <= 1'b0;
               btb_is_call_r[ex_btb_idx]   <= ex_is_call;

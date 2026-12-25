@@ -1,0 +1,124 @@
+{
+    "steps": [
+        {
+            "name": "Synthesis",
+            "tool": "yosys",
+            "state": "Success",
+            "runtime": "0:3:13",
+            "peak memory (mb)": 1650.762,
+            "info": {}
+        },
+        {
+            "name": "lec",
+            "tool": "yosys_lec",
+            "state": "Incomplete",
+            "runtime": "0:5:19",
+            "peak memory (mb)": 4.828,
+            "info": {}
+        },
+        {
+            "name": "Floorplan",
+            "tool": "ecc",
+            "state": "Success",
+            "runtime": "0:0:8",
+            "peak memory (mb)": 639.109,
+            "info": {}
+        },
+        {
+            "name": "place",
+            "tool": "dreamplace",
+            "state": "Success",
+            "runtime": "0:3:2",
+            "peak memory (mb)": 3279.785,
+            "info": {}
+        },
+        {
+            "name": "CTS",
+            "tool": "ecc",
+            "state": "Success",
+            "runtime": "0:1:20",
+            "peak memory (mb)": 1204.16,
+            "info": {}
+        },
+        {
+            "name": "legalization",
+            "tool": "dreamplace",
+            "state": "Success",
+            "runtime": "0:0:28",
+            "peak memory (mb)": 0.0,
+            "info": {}
+        },
+        {
+            "name": "Timing optimization",
+            "tool": "sizer",
+            "state": "Success",
+            "runtime": "0:2:58",
+            "peak memory (mb)": 0.0,
+            "info": {}
+        },
+        {
+            "name": "route",
+            "tool": "ecc",
+            "state": "Success",
+            "runtime": "0:5:47",
+            "peak memory (mb)": 2875.949,
+            "info": {}
+        },
+        {
+            "name": "filler",
+            "tool": "ecc",
+            "state": "Success",
+            "runtime": "0:6:36",
+            "peak memory (mb)": 451.016,
+            "info": {}
+        },
+        {
+            "name": "RCX",
+            "tool": "ecc",
+            "state": "Success",
+            "runtime": "0:10:18",
+            "peak memory (mb)": 664.25,
+            "info": {}
+        },
+        {
+            "name": "sta",
+            "tool": "ecc",
+            "state": "Success",
+            "runtime": "2:3:48",
+            "peak memory (mb)": 5011.656,
+            "info": {}
+        },
+        {
+            "name": "lvs",
+            "tool": "ecc",
+            "state": "Success",
+            "runtime": "0:1:11",
+            "peak memory (mb)": 3033.758,
+            "info": {}
+        },
+        {
+            "name": "postRouteLec",
+            "tool": "yosys_lec",
+            "state": "Unstart",
+            "runtime": "",
+            "peak memory (mb)": 0,
+            "info": {}
+        },
+        {
+            "name": "drc",
+            "tool": "ecc",
+            "state": "Success",
+            "runtime": "0:0:47",
+            "peak memory (mb)": 2768.344,
+            "info": {}
+        },
+        {
+            "name": "Harden",
+            "tool": "ecc",
+            "state": "Success",
+            "runtime": "0:4:15",
+            "peak memory (mb)": 860.523,
+            "info": {}
+        }
+    ]
+}

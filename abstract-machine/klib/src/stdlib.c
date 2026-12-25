@@ -225,6 +225,7 @@ static void *realloc_locked(void *ptr, size_t size) {
   }
   uintptr_t addr = (uintptr_t)ptr;
   if (!heap_inited || addr < heap_lo + sizeof(MallocBlock) || addr >= heap_hi) return NULL;
+  if ((addr & (MALLOC_ALIGN - 1u)) != 0) return NULL;
   MallocBlock *blk = (MallocBlock *)ptr - 1;
   if (blk->next != ALLOC_MAGIC) return NULL;
 
@@ -277,14 +278,34 @@ static void *realloc_locked(void *ptr, size_t size) {
   free_locked(ptr);
   return ret;
 }
+static inline uintptr_t alloc_irq_lock(void) {
+#ifdef __riscv
+  uintptr_t prev;
+  asm volatile("csrrci %0, mstatus, 0x8" : "=r"(prev) :: "memory");
+  return prev & 0x8u;
+#else
+  bool ie = ienabled();
+  if (ie) iset(false);
+  return ie ? 1u : 0u;
+#endif
+}
+
+static inline void alloc_irq_unlock(uintptr_t prev) {
+#ifdef __riscv
+  if (prev & 0x8u) {
+    asm volatile("csrsi mstatus, 0x8" ::: "memory");
+  }
+#else
+  if (prev) iset(true);
+#endif
+}
 #endif
 
 void *malloc(size_t size) {
 #if !(defined(__ISA_NATIVE__) && defined(__NATIVE_USE_KLIB__))
-  bool ie = ienabled();
-  if (ie) iset(false);
+  uintptr_t prev = alloc_irq_lock();
   void *ret = malloc_locked(size);
-  if (ie) iset(true);
+  alloc_irq_unlock(prev);
   return ret;
 #else
   return NULL;
@@ -302,10 +323,9 @@ void *calloc(size_t nmemb, size_t size) {
 
 void *realloc(void *ptr, size_t size) {
 #if !(defined(__ISA_NATIVE__) && defined(__NATIVE_USE_KLIB__))
-  bool ie = ienabled();
-  if (ie) iset(false);
+  uintptr_t prev = alloc_irq_lock();
   void *ret = realloc_locked(ptr, size);
-  if (ie) iset(true);
+  alloc_irq_unlock(prev);
   return ret;
 #else
   return NULL;
@@ -314,10 +334,9 @@ void *realloc(void *ptr, size_t size) {
 
 void free(void *ptr) {
 #if !(defined(__ISA_NATIVE__) && defined(__NATIVE_USE_KLIB__))
-  bool ie = ienabled();
-  if (ie) iset(false);
+  uintptr_t prev = alloc_irq_lock();
   free_locked(ptr);
-  if (ie) iset(true);
+  alloc_irq_unlock(prev);
 #else
   (void)ptr;
 #endif

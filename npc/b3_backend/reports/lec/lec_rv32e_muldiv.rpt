@@ -1,0 +1,38 @@
+
+27. Executing EQUIV_STATUS pass.
+Found 35 $equiv cells in equiv:
+  Of those cells 2 are proven and 33 are unproven.
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21628: \result_30_gold \result_30_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21624: \result_26_gold \result_26_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21601: \result_3_gold \result_3_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21627: \result_29_gold \result_29_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21607: \result_9_gold \result_9_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21605: \result_7_gold \result_7_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21620: \result_22_gold \result_22_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21600: \result_2_gold \result_2_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21617: \result_19_gold \result_19_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21622: \result_24_gold \result_24_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21629: \result_31_gold \result_31_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21604: \result_6_gold \result_6_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21625: \result_27_gold \result_27_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21610: \result_12_gold \result_12_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21626: \result_28_gold \result_28_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21619: \result_21_gold \result_21_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21613: \result_15_gold \result_15_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21614: \result_16_gold \result_16_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21609: \result_11_gold \result_11_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21611: \result_13_gold \result_13_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21612: \result_14_gold \result_14_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21608: \result_10_gold \result_10_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21598: \result_0_gold \result_0_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21618: \result_20_gold \result_20_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21623: \result_25_gold \result_25_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21616: \result_18_gold \result_18_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21615: \result_17_gold \result_17_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21602: \result_4_gold \result_4_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21599: \result_1_gold \result_1_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21606: \result_8_gold \result_8_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21621: \result_23_gold \result_23_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21597: \done_gold \done_gate
+  Unproven $equiv $auto$equiv_make.cc:260:find_same_wires$21603: \result_5_gold \result_5_gate
+Found a total of 33 unproven $equiv cells.

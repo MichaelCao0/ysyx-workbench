@@ -1,0 +1,144 @@
+{
+    "schema_version": 4,
+    "analysis_revision": "quality-gates-v4",
+    "tool": "ecc",
+    "step": "sta",
+    "design": "rv32e_pipe",
+    "analysis_status": "valid",
+    "quality_status": "pass",
+    "metric_count": 21,
+    "dimensions": {
+        "area_cost": {
+            "metric_count": 7
+        },
+        "routability_physical": {
+            "metric_count": 2
+        },
+        "runtime": {
+            "metric_count": 2
+        },
+        "timing": {
+            "metric_count": 10
+        }
+    },
+    "gates": [
+        {
+            "id": "qor.sta.setup_closed",
+            "title": "STA setup closure",
+            "state": "pass",
+            "blocking": true,
+            "metrics": [
+                {
+                    "id": "sta_setup_wns",
+                    "actual": 0.778,
+                    "operator": ">=",
+                    "expected": 0,
+                    "source": {
+                        "kind": "feature",
+                        "path": "feature/MAX_125/Cworst/qor_summary.json",
+                        "selector": "/summary/setup/wns"
+                    }
+                },
+                {
+                    "id": "sta_setup_tns",
+                    "actual": 0,
+                    "operator": ">=",
+                    "expected": 0,
+                    "source": {
+                        "kind": "feature",
+                        "path": "feature/MAX_125/Cworst/qor_summary.json",
+                        "selector": "/summary/setup/tns"
+                    }
+                },
+                {
+                    "id": "sta_setup_violation_count",
+                    "actual": 0,
+                    "operator": "==",
+                    "expected": 0,
+                    "source": {
+                        "kind": "feature",
+                        "path": "feature/sta.step.json",
+                        "selector": "/sta/signoff_metrics/setup/violation_count"
+                    }
+                }
+            ],
+            "evidence": [
+                {
+                    "kind": "feature",
+                    "path": "feature/MAX_125/Cworst/qor_summary.json",
+                    "selector": "/summary/setup/wns"
+                },
+                {
+                    "kind": "feature",
+                    "path": "feature/MAX_125/Cworst/qor_summary.json",
+                    "selector": "/summary/setup/tns"
+                },
+                {
+                    "kind": "feature",
+                    "path": "feature/sta.step.json",
+                    "selector": "/sta/signoff_metrics/setup/violation_count"
+                }
+            ]
+        },
+        {
+            "id": "qor.sta.hold_closed",
+            "title": "STA hold closure",
+            "state": "pass",
+            "blocking": true,
+            "metrics": [
+                {
+                    "id": "sta_hold_wns",
+                    "actual": 0.084,
+                    "operator": ">=",
+                    "expected": 0,
+                    "source": {
+                        "kind": "feature",
+                        "path": "feature/MIN_m40/RCworst/qor_summary.json",
+                        "selector": "/summary/hold/wns"
+                    }
+                },
+                {
+                    "id": "sta_hold_tns",
+                    "actual": 0,
+                    "operator": ">=",
+                    "expected": 0,
+                    "source": {
+                        "kind": "feature",
+                        "path": "feature/MAX_125/Cworst/qor_summary.json",
+                        "selector": "/summary/hold/tns"
+                    }
+                },
+                {
+                    "id": "sta_hold_violation_count",
+                    "actual": 0,
+                    "operator": "==",
+                    "expected": 0,
+                    "source": {
+                        "kind": "feature",
+                        "path": "feature/sta.step.json",
+                        "selector": "/sta/signoff_metrics/hold/violation_count"
+                    }
+                }
+            ],
+            "evidence": [
+                {
+                    "kind": "feature",
+                    "path": "feature/MIN_m40/RCworst/qor_summary.json",
+                    "selector": "/summary/hold/wns"
+                },
+                {
+                    "kind": "feature",
+                    "path": "feature/MAX_125/Cworst/qor_summary.json",
+                    "selector": "/summary/hold/tns"
+                },
+                {
+                    "kind": "feature",
+                    "path": "feature/sta.step.json",
+                    "selector": "/sta/signoff_metrics/hold/violation_count"
+                }
+            ]
+        }
+    ],
+    "missing_metrics": [],
+    "metrics_file": "qor_metrics.json"
+}

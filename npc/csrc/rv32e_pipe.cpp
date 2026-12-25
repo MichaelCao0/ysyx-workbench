@@ -115,6 +115,7 @@ struct Axi4BurstSlave {
   bool r_active = false;
   uint32_t r_addr = 0;
   uint32_t r_data = 0;
+  uint8_t r_resp = 0;
   uint8_t r_id = 0;
   uint8_t r_len = 0;
   uint8_t r_size = 0;
@@ -128,6 +129,7 @@ struct Axi4BurstSlave {
   uint8_t aw_len = 0;
   uint8_t aw_size = 0;
   uint8_t aw_burst = 0;
+  uint8_t aw_bresp = 0;
   uint8_t w_beat = 0;
 
   // Single-beat W pre-buffer (in case W fires before AW)
@@ -138,6 +140,7 @@ struct Axi4BurstSlave {
 
   bool b_active = false;
   uint8_t b_id = 0;
+  uint8_t b_resp = 0;
 
   uint32_t next_delay() {
     if (!rand_delay) return 0u;
@@ -281,8 +284,37 @@ static bool in_fb(const uint32_t addr, const uint32_t len) {
   return addr >= kFbBase && static_cast<uint64_t>(addr - kFbBase) + len <= kFbSize;
 }
 
-static uint32_t slave_read_word(const uint32_t addr) {
+static bool is_whitelisted_mmio_addr(const uint32_t addr) {
+  if (addr >= 0x02000000u && addr <= 0x0200ffffu) return true; // CLINT
+  if (addr >= 0x10000000u && addr <= 0x10000fffu) return true; // UART
+  if (addr >= 0x20000000u && addr <= 0x20000fffu) return true; // Timer/RTC
+  if (addr >= 0xa0000000u && addr <= 0xa000ffffu) return true; // AM devices
+  if (addr >= 0xa1000000u && addr <= 0xa1ffffffu) return true; // VGA FB
+  return false;
+}
+
+static bool decode_mem_access_addr(const uint32_t inst, const Riscv32eState& prev_state, uint32_t* addr_out) {
+  const uint32_t opcode = inst & 0x7fu;
+  const uint32_t rs1 = (inst >> 15) & 0x1fu;
+  if (rs1 >= 16u) return false;
+  if (opcode == 0x03u) { // LOAD (I-type)
+    uint32_t imm = (inst >> 20) & 0xfffu;
+    if (imm & 0x800u) imm |= 0xfffff000u;
+    *addr_out = prev_state.gpr[rs1] + imm;
+    return true;
+  }
+  if (opcode == 0x23u) { // STORE (S-type)
+    uint32_t imm = ((inst >> 20) & 0xfe0u) | ((inst >> 7) & 0x1fu);
+    if (imm & 0x800u) imm |= 0xfffff000u;
+    *addr_out = prev_state.gpr[rs1] + imm;
+    return true;
+  }
+  return false;
+}
+
+static uint32_t slave_read_word(const uint32_t addr, bool* mapped_out) {
   const uint32_t aligned = addr & ~3u;
+  *mapped_out = true;
   if (aligned == kUartData) {
     if (!g_uart_rx_queue.empty()) {
       const uint32_t ch = g_uart_rx_queue.front();
@@ -335,16 +367,19 @@ static uint32_t slave_read_word(const uint32_t addr) {
     }
     return val;
   }
+  *mapped_out = false;
+  std::fprintf(stderr, "AXI4 DECERR (unmapped read addr=0x%08x) at cycle %llu\n",
+               addr, static_cast<unsigned long long>(g_cycles));
   return 0u;
 }
 
-static void slave_write_word(const uint32_t addr, const uint32_t data, const uint8_t strb) {
+static bool slave_write_word(const uint32_t addr, const uint32_t data, const uint8_t strb) {
   const uint32_t aligned = addr & ~3u;
   if (aligned == kUartData) {
     if (strb & 1u) {
       std::fputc(static_cast<int>(data & 0xffu), stderr);
     }
-    return;
+    return true;
   }
   if (aligned == kVgaSyncAddr) {
     uint32_t mask = 0u;
@@ -352,10 +387,10 @@ static void slave_write_word(const uint32_t addr, const uint32_t data, const uin
       if ((strb >> i) & 1u) mask |= (0xffu << (8u * i));
     }
     if ((data & mask) != 0u) ++g_fb_syncs;
-    return;
+    return true;
   }
   if (aligned == kVgaCtlAddr || aligned == kKbdAddr) {
-    return;
+    return true;
   }
   if (in_fb(aligned, 4u)) {
     const uint32_t off = aligned - kFbBase;
@@ -364,7 +399,7 @@ static void slave_write_word(const uint32_t addr, const uint32_t data, const uin
         g_fb[off + i] = static_cast<uint8_t>((data >> (8u * i)) & 0xffu);
       }
     }
-    return;
+    return true;
   }
   if (in_pmem(aligned, 4u)) {
     const uint32_t off = aligned - kPmemBase;
@@ -373,8 +408,11 @@ static void slave_write_word(const uint32_t addr, const uint32_t data, const uin
         pmem[off + i] = static_cast<uint8_t>((data >> (8u * i)) & 0xffu);
       }
     }
-    return;
+    return true;
   }
+  std::fprintf(stderr, "AXI4 DECERR (unmapped write addr=0x%08x) at cycle %llu\n",
+               addr, static_cast<unsigned long long>(g_cycles));
+  return false;
 }
 
 static bool load_image(const char* const path) {
@@ -417,7 +455,7 @@ static bool is_nondet_csr_inst(const uint32_t inst) {
   const uint32_t opcode = inst & 0x7fu;
   const uint32_t funct3 = (inst >> 12) & 0x7u;
   const uint32_t csr = (inst >> 20) & 0xfffu;
-  return opcode == 0x73u && funct3 != 0u &&
+  return opcode == 0x73u && funct3 != 0u && funct3 != 4u &&
          (csr == 0xb00u || csr == 0xb80u || csr == 0xb02u || csr == 0xb82u || csr == 0x344u);
 }
 
@@ -473,7 +511,7 @@ static void drive_slave_outputs(Vrv32e_pipe_top* const top) {
   top->io_master_arready = (!g_slave.r_active && g_slave.ar_delay == 0u) ? 1 : 0;
   top->io_master_rvalid  = (g_slave.r_active && g_slave.r_delay == 0u) ? 1 : 0;
   top->io_master_rdata   = g_slave.r_data;
-  top->io_master_rresp   = 0;
+  top->io_master_rresp   = g_slave.r_active ? g_slave.r_resp : 0u;
   top->io_master_rlast   = (g_slave.r_active && g_slave.r_beat == g_slave.r_len) ? 1 : 0;
   top->io_master_rid     = g_slave.r_id;
 
@@ -481,8 +519,14 @@ static void drive_slave_outputs(Vrv32e_pipe_top* const top) {
   top->io_master_wready  = (((g_slave.aw_active) || (!g_slave.aw_active && !g_slave.w0_buffered)) &&
                             !g_slave.b_active && g_slave.w_delay == 0u) ? 1 : 0;
   top->io_master_bvalid  = (g_slave.b_active && g_slave.b_delay == 0u) ? 1 : 0;
-  top->io_master_bresp   = 0;
+  top->io_master_bresp   = g_slave.b_active ? g_slave.b_resp : 0u;
   top->io_master_bid     = g_slave.b_id;
+}
+
+static bool is_bus_quiescent(const Vrv32e_pipe_top* const top) {
+  return !g_chk.r_burst_active && !g_chk.w_burst_active && !g_chk.b_pending &&
+         !g_slave.r_active && !g_slave.aw_active && !g_slave.w0_buffered && !g_slave.b_active &&
+         !top->io_master_arvalid && !top->io_master_awvalid && !top->io_master_wvalid;
 }
 
 static bool check_axi4_protocol(const Vrv32e_pipe_top* const top) {
@@ -620,17 +664,28 @@ static bool single_cycle(Vrv32e_pipe_top* const top) {
       return false;
     }
     if (arlen > 0u) ++g_chk.ar_bursts;
-    if ((arlen > 0u && arburst != 1u) || arsize > 2u) {
+    if (arburst == 3u || (arlen > 0u && arburst != 1u) || arsize > 2u) {
       std::fprintf(stderr, "AXI4 BURST VIOLATION (AR burst=%u len=%u size=%u) at cycle %llu\n",
                    arburst, arlen, arsize, static_cast<unsigned long long>(g_cycles));
       ++g_chk.violations;
       return false;
     }
-    if (arlen == 3u && (((araddr & 0xFu) != 0u) || arsize != 2u)) {
-      std::fprintf(stderr, "AXI4 BURST VIOLATION (AR INCR4 alignment/size: addr=0x%08x size=%u) at cycle %llu\n",
-                   araddr, arsize, static_cast<unsigned long long>(g_cycles));
-      ++g_chk.violations;
-      return false;
+    if (arlen > 0u) {
+      const uint32_t beat_bytes = 1u << arsize;
+      const uint32_t total_bytes = (static_cast<uint32_t>(arlen) + 1u) << arsize;
+      if (arsize != 2u || (araddr & (beat_bytes - 1u)) != 0u ||
+          (arlen == 3u && (araddr & 0xFu) != 0u)) {
+        std::fprintf(stderr, "AXI4 BURST VIOLATION (AR burst alignment/size: addr=0x%08x len=%u size=%u) at cycle %llu\n",
+                     araddr, arlen, arsize, static_cast<unsigned long long>(g_cycles));
+        ++g_chk.violations;
+        return false;
+      }
+      if ((araddr & 0xFFFu) + total_bytes > 0x1000u) {
+        std::fprintf(stderr, "AXI4 BURST VIOLATION (AR 4KB boundary crossing: addr=0x%08x len=%u size=%u) at cycle %llu\n",
+                     araddr, arlen, arsize, static_cast<unsigned long long>(g_cycles));
+        ++g_chk.violations;
+        return false;
+      }
     }
     g_chk.r_burst_active = true;
     g_chk.r_beats_expected = static_cast<uint32_t>(arlen) + 1u;
@@ -644,7 +699,9 @@ static bool single_cycle(Vrv32e_pipe_top* const top) {
     g_slave.r_size = arsize;
     g_slave.r_burst = arburst;
     g_slave.r_beat = 0u;
-    g_slave.r_data = slave_read_word(araddr);
+    bool r_mapped = false;
+    g_slave.r_data = slave_read_word(araddr, &r_mapped);
+    g_slave.r_resp = r_mapped ? 0u : 3u;
     g_slave.r_delay = g_slave.next_delay();
   }
 
@@ -676,7 +733,9 @@ static bool single_cycle(Vrv32e_pipe_top* const top) {
       if (g_slave.r_burst == 1u) {
         g_slave.r_addr += (1u << g_slave.r_size);
       }
-      g_slave.r_data = slave_read_word(g_slave.r_addr);
+      bool r_mapped = false;
+      g_slave.r_data = slave_read_word(g_slave.r_addr, &r_mapped);
+      g_slave.r_resp = r_mapped ? 0u : 3u;
       g_slave.r_delay = g_slave.next_delay();
     }
   }
@@ -692,17 +751,28 @@ static bool single_cycle(Vrv32e_pipe_top* const top) {
       return false;
     }
     if (awlen > 0u) ++g_chk.aw_bursts;
-    if ((awlen > 0u && awburst != 1u) || awsize > 2u) {
+    if (awburst == 3u || (awlen > 0u && awburst != 1u) || awsize > 2u) {
       std::fprintf(stderr, "AXI4 BURST VIOLATION (AW burst=%u len=%u size=%u) at cycle %llu\n",
                    awburst, awlen, awsize, static_cast<unsigned long long>(g_cycles));
       ++g_chk.violations;
       return false;
     }
-    if (awlen == 3u && (((awaddr & 0xFu) != 0u) || awsize != 2u)) {
-      std::fprintf(stderr, "AXI4 BURST VIOLATION (AW INCR4 alignment/size: addr=0x%08x size=%u) at cycle %llu\n",
-                   awaddr, awsize, static_cast<unsigned long long>(g_cycles));
-      ++g_chk.violations;
-      return false;
+    if (awlen > 0u) {
+      const uint32_t beat_bytes = 1u << awsize;
+      const uint32_t total_bytes = (static_cast<uint32_t>(awlen) + 1u) << awsize;
+      if (awsize != 2u || (awaddr & (beat_bytes - 1u)) != 0u ||
+          (awlen == 3u && (awaddr & 0xFu) != 0u)) {
+        std::fprintf(stderr, "AXI4 BURST VIOLATION (AW burst alignment/size: addr=0x%08x len=%u size=%u) at cycle %llu\n",
+                     awaddr, awlen, awsize, static_cast<unsigned long long>(g_cycles));
+        ++g_chk.violations;
+        return false;
+      }
+      if ((awaddr & 0xFFFu) + total_bytes > 0x1000u) {
+        std::fprintf(stderr, "AXI4 BURST VIOLATION (AW 4KB boundary crossing: addr=0x%08x len=%u size=%u) at cycle %llu\n",
+                     awaddr, awlen, awsize, static_cast<unsigned long long>(g_cycles));
+        ++g_chk.violations;
+        return false;
+      }
     }
     g_chk.w_burst_active = true;
     g_chk.w_beats_expected = static_cast<uint32_t>(awlen) + 1u;
@@ -719,6 +789,7 @@ static bool single_cycle(Vrv32e_pipe_top* const top) {
     g_slave.aw_len = awlen;
     g_slave.aw_size = awsize;
     g_slave.aw_burst = awburst;
+    g_slave.aw_bresp = 0u;
     g_slave.w_beat = 0u;
 
     if (g_slave.w0_buffered) {
@@ -738,12 +809,15 @@ static bool single_cycle(Vrv32e_pipe_top* const top) {
         ++g_chk.violations;
         return false;
       }
-      slave_write_word(g_slave.aw_addr, g_slave.w0_data, g_slave.w0_strb);
+      if (!slave_write_word(g_slave.aw_addr, g_slave.w0_data, g_slave.w0_strb)) {
+        g_slave.aw_bresp = 3u;
+      }
       if (g_slave.w0_last) {
         g_chk.w_burst_active = false;
         g_slave.aw_active = false;
         g_slave.b_active = true;
         g_slave.b_id = g_slave.aw_id;
+        g_slave.b_resp = g_slave.aw_bresp;
         g_slave.b_delay = g_slave.next_delay();
       } else {
         ++g_slave.w_beat;
@@ -774,12 +848,15 @@ static bool single_cycle(Vrv32e_pipe_top* const top) {
         ++g_chk.violations;
         return false;
       }
-      slave_write_word(g_slave.aw_addr, wdata, wstrb);
+      if (!slave_write_word(g_slave.aw_addr, wdata, wstrb)) {
+        g_slave.aw_bresp = 3u;
+      }
       if (wlast) {
         g_chk.w_burst_active = false;
         g_slave.aw_active = false;
         g_slave.b_active = true;
         g_slave.b_id = g_slave.aw_id;
+        g_slave.b_resp = g_slave.aw_bresp;
         g_slave.b_delay = g_slave.next_delay();
       } else {
         ++g_slave.w_beat;
@@ -857,7 +934,7 @@ int main(int argc, char** argv) {
   }
 
   if (img_path == nullptr) {
-    std::fprintf(stderr, "Usage: %s <image.bin> [--diff <nemu.so>] [--rand-delay] [--perf] [--max-cycles N]\n", argv[0]);
+    std::fprintf(stderr, "Usage: %s <image.bin> [--diff <nemu.so>] [--rand-delay] [--perf] [--print-gpu] [--keys <spec>] [--uart-rx <str>] [--dump-fb <ppm>] [--max-fb-syncs N] [--max-cycles N]\n", argv[0]);
     return 1;
   }
 
@@ -905,10 +982,13 @@ int main(int argc, char** argv) {
   g_status_cycle = ~0ull;
 
   bool trapped = false;
+  bool fb_limit_hit = false;
   bool diff_failed = false;
   bool axi_failed = false;
   uint32_t trap_code = 0;
   uint32_t trap_pc = 0;
+  Riscv32eState prev_dut_state{};
+  prev_dut_state.pc = kPmemBase;
 
   for (uint64_t i = 0; i < max_cycles; ++i) {
     if (!single_cycle(top)) {
@@ -916,6 +996,7 @@ int main(int argc, char** argv) {
       break;
     }
     if (top->dbg_intr_taken) {
+      prev_dut_state.pc = static_cast<uint32_t>(top->dbg_next_pc);
       if (g_diff.enabled) {
         const uint32_t cause = static_cast<uint32_t>(top->dbg_intr_cause);
         g_diff.raise_intr_fn(cause);
@@ -972,10 +1053,18 @@ int main(int argc, char** argv) {
         break;
       }
 
+      const Riscv32eState dut_state = capture_dut_state(top);
       if (g_diff.enabled) {
-        Riscv32eState dut_state = capture_dut_state(top);
-        if (top->dbg_retire_mmio || is_nondet_csr_inst(retired_inst)) {
-          g_diff.regcpy_fn(&dut_state, kDiffTestToRef);
+        bool skip_mmio = false;
+        if (top->dbg_retire_mmio) {
+          uint32_t mem_addr = 0u;
+          if (decode_mem_access_addr(retired_inst, prev_dut_state, &mem_addr) &&
+              is_whitelisted_mmio_addr(mem_addr)) {
+            skip_mmio = true;
+          }
+        }
+        if (skip_mmio || is_nondet_csr_inst(retired_inst)) {
+          g_diff.regcpy_fn(const_cast<Riscv32eState*>(&dut_state), kDiffTestToRef);
         } else {
           g_diff.exec_fn(1);
           Riscv32eState ref_state{};
@@ -1001,9 +1090,32 @@ int main(int argc, char** argv) {
           }
         }
       }
+      prev_dut_state = dut_state;
     }
     if (g_max_fb_syncs > 0 && g_fb_syncs >= g_max_fb_syncs) {
+      fb_limit_hit = true;
       break;
+    }
+  }
+
+  if (trapped && !axi_failed && !diff_failed) {
+    // Allow any in-flight non-blocking Write Buffer or fetch burst to finish, then verify bus quiescence
+    for (uint32_t drain = 0; drain < 256u && !is_bus_quiescent(top); ++drain) {
+      if (!single_cycle(top)) {
+        axi_failed = true;
+        break;
+      }
+    }
+    ++g_chk.checks;
+    if (!axi_failed && !is_bus_quiescent(top)) {
+      std::fprintf(stderr,
+                   "AXI4 BURST VIOLATION (bus not quiescent on trap exit: r_act=%d w_act=%d b_pend=%d ar=%d aw=%d w=%d) at cycle %llu\n",
+                   g_chk.r_burst_active ? 1 : 0, g_chk.w_burst_active ? 1 : 0,
+                   g_chk.b_pending ? 1 : 0, top->io_master_arvalid ? 1 : 0,
+                   top->io_master_awvalid ? 1 : 0, top->io_master_wvalid ? 1 : 0,
+                   static_cast<unsigned long long>(g_cycles));
+      ++g_chk.violations;
+      axi_failed = true;
     }
   }
 
@@ -1065,6 +1177,19 @@ int main(int argc, char** argv) {
   int status;
   if (axi_failed || diff_failed) {
     status = 1;
+  } else if (fb_limit_hit && !trapped) {
+    std::printf("STOPPED at max_fb_syncs = %llu, cycles = %llu, insts = %llu, axi_checks = %llu (violations = %llu, AR=%llu R=%llu AW=%llu W=%llu B=%llu)\n",
+                static_cast<unsigned long long>(g_fb_syncs),
+                static_cast<unsigned long long>(g_cycles),
+                static_cast<unsigned long long>(g_insts),
+                static_cast<unsigned long long>(g_chk.checks),
+                static_cast<unsigned long long>(g_chk.violations),
+                static_cast<unsigned long long>(g_chk.ar_handshakes),
+                static_cast<unsigned long long>(g_chk.r_handshakes),
+                static_cast<unsigned long long>(g_chk.aw_handshakes),
+                static_cast<unsigned long long>(g_chk.w_handshakes),
+                static_cast<unsigned long long>(g_chk.b_handshakes));
+    status = 0;
   } else if (!trapped) {
     std::fprintf(stderr, "TIMEOUT after %llu cycles (%llu insts) at pc=0x%08x\n",
                  static_cast<unsigned long long>(g_cycles),

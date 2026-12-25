@@ -1,0 +1,24 @@
+[design]
+name = "rv32e_pipe"
+top = "rv32e_pipe_asic_top"
+rtl = ["rtl/filelist.f"]
+clock_port = "clock"
+frequency_mhz = 100.0
+
+[pdk]
+name = "ics55"
+root = "/home/michaelcao/ysyx-workbench/third-party/icsprout55-pdk"
+
+[flow]
+preset = "rtl2gds"
+
+[pdk.overrides]
+libs = [
+  "/home/michaelcao/ysyx-workbench/third-party/icsprout55-pdk/IP/STD_cell/ics55_LLSC_H7C_V1p10C100/ics55_LLSC_H7CR/liberty/ics55_LLSC_H7CR_typ_tt_1p2_25_nldm.lib",
+  "/home/michaelcao/ysyx-workbench/third-party/icsprout55-pdk/IP/STD_cell/ics55_LLSC_H7C_V1p10C100/ics55_LLSC_H7CL/liberty/ics55_LLSC_H7CL_typ_tt_1p2_25_nldm.lib",
+]
+lefs = [
+  "/home/michaelcao/ysyx-workbench/third-party/icsprout55-pdk/IP/STD_cell/ics55_LLSC_H7C_V1p10C100/ics55_LLSC_H7CR/lef/ics55_LLSC_H7CR_ecos.lef",
+  "/home/michaelcao/ysyx-workbench/third-party/icsprout55-pdk/IP/STD_cell/ics55_LLSC_H7C_V1p10C100/ics55_LLSC_H7CL/lef/ics55_LLSC_H7CL_ecos.lef",
+]
+dont_use = [ "*AO222*", "*2BB2*", "*AOI222*", "*AOI33*", "*OA222*", "*OAI222*", "*OAI33*", "*NOR4*" ]

@@ -1,0 +1,966 @@
+{
+    "schema_version": 3,
+    "analysis_revision": "quality-gates-v4",
+    "tool": "ecc",
+    "step": "sta",
+    "design": "rv32e_pipe",
+    "status": "success",
+    "metrics": [
+        {
+            "id": "core_area",
+            "display_name": "Core Area",
+            "value": 253612.8,
+            "unit": "um^2",
+            "category": "area_cost",
+            "direction": "lower_is_better",
+            "scope": "all_configured_corners",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "sta_metrics",
+            "rating": {
+                "gate": false,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/sta.db.json",
+                "selector": "/Design Layout/core_area"
+            }
+        },
+        {
+            "id": "core_utilization",
+            "display_name": "Core Utilization",
+            "value": 0.47,
+            "unit": "ratio",
+            "category": "area_cost",
+            "direction": "target_range",
+            "scope": "all_configured_corners",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "sta_metrics",
+            "rating": {
+                "gate": false,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/sta.db.json",
+                "selector": "/Design Layout/core_usage"
+            }
+        },
+        {
+            "id": "die_area",
+            "display_name": "Die Area",
+            "value": 257657.6,
+            "unit": "um^2",
+            "category": "area_cost",
+            "direction": "lower_is_better",
+            "scope": "all_configured_corners",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "sta_metrics",
+            "rating": {
+                "gate": false,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/sta.db.json",
+                "selector": "/Design Layout/die_area"
+            }
+        },
+        {
+            "id": "die_height",
+            "display_name": "Die Height",
+            "value": 508,
+            "unit": "um",
+            "category": "area_cost",
+            "direction": "trend_only",
+            "scope": "all_configured_corners",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "sta_metrics",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/sta.db.json",
+                "selector": "/Design Layout/die_bounding_height"
+            }
+        },
+        {
+            "id": "die_utilization",
+            "display_name": "Die Utilization",
+            "value": 0.46,
+            "unit": "ratio",
+            "category": "area_cost",
+            "direction": "target_range",
+            "scope": "all_configured_corners",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "sta_metrics",
+            "rating": {
+                "gate": false,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/sta.db.json",
+                "selector": "/Design Layout/die_usage"
+            }
+        },
+        {
+            "id": "die_width",
+            "display_name": "Die Width",
+            "value": 507.2,
+            "unit": "um",
+            "category": "area_cost",
+            "direction": "trend_only",
+            "scope": "all_configured_corners",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "sta_metrics",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/sta.db.json",
+                "selector": "/Design Layout/die_bounding_width"
+            }
+        },
+        {
+            "id": "instance_count",
+            "display_name": "Instance Count",
+            "value": 117087,
+            "unit": "count",
+            "category": "area_cost",
+            "direction": "trend_only",
+            "scope": "all_configured_corners",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "sta_metrics",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/sta.db.json",
+                "selector": "/Design Statis/num_instances"
+            }
+        },
+        {
+            "id": "io_pin_count",
+            "display_name": "IO Pin Count",
+            "value": 383,
+            "unit": "count",
+            "category": "routability_physical",
+            "direction": "trend_only",
+            "scope": "all_configured_corners",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "sta_metrics",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/sta.db.json",
+                "selector": "/Design Statis/num_iopins"
+            }
+        },
+        {
+            "id": "net_count",
+            "display_name": "Net Count",
+            "value": 43801,
+            "unit": "count",
+            "category": "routability_physical",
+            "direction": "trend_only",
+            "scope": "all_configured_corners",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "sta_metrics",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/sta.db.json",
+                "selector": "/Design Statis/num_nets"
+            }
+        },
+        {
+            "id": "peak_memory_mb",
+            "display_name": "Peak Memory",
+            "value": 5011.656,
+            "unit": "MB",
+            "category": "runtime",
+            "direction": "lower_is_better",
+            "scope": "sta_execution",
+            "corner": null,
+            "project_role": "trend",
+            "step_role": "secondary",
+            "analysis_group": "runtime",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/sta.step.json",
+                "selector": "/run/peak_memory_mb"
+            }
+        },
+        {
+            "id": "runtime_seconds",
+            "display_name": "Step Runtime",
+            "value": 7428.498,
+            "unit": "s",
+            "category": "runtime",
+            "direction": "lower_is_better",
+            "scope": "sta_execution",
+            "corner": null,
+            "project_role": "trend",
+            "step_role": "secondary",
+            "analysis_group": "runtime",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/sta.step.json",
+                "selector": "/run/runtime_seconds"
+            }
+        },
+        {
+            "id": "sta_corner_count",
+            "display_name": "STA Corner Count",
+            "value": 13,
+            "unit": "count",
+            "category": "timing",
+            "direction": "trend_only",
+            "scope": "all_configured_corners",
+            "corner": "all_configured_corners",
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "sta_signoff_coverage",
+            "rating": {
+                "gate": true,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/sta.step.json",
+                "selector": "/sta/signoff_metrics/coverage/available_count"
+            }
+        },
+        {
+            "id": "sta_expected_corner_count",
+            "display_name": "STA Expected Corner Count",
+            "value": 13,
+            "unit": "count",
+            "category": "timing",
+            "direction": "trend_only",
+            "scope": "all_configured_corners",
+            "corner": "all_configured_corners",
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "sta_signoff_coverage",
+            "rating": {
+                "gate": true,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/sta.step.json",
+                "selector": "/sta/signoff_metrics/coverage/expected_count"
+            }
+        },
+        {
+            "id": "sta_frequency_mhz",
+            "display_name": "STA Frequency",
+            "value": 108,
+            "unit": "MHz",
+            "category": "timing",
+            "direction": "higher_is_better",
+            "scope": "all_configured_corners",
+            "corner": "MAX_125/Cworst",
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "sta_frequency_margin",
+            "rating": {
+                "gate": false,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "corner_context": {
+                "configured_role": "MAX",
+                "process_corner": "SS",
+                "voltage_v": 1.08,
+                "temperature_c": 125,
+                "rc_corner": "Cworst",
+                "label": "MAX - SS - 1.08 V - 125 C - Cworst"
+            },
+            "source": {
+                "kind": "feature",
+                "path": "feature/MAX_125/Cworst/qor_summary.json",
+                "selector": "/summary/setup/frequency_mhz"
+            }
+        },
+        {
+            "id": "sta_hold_tns",
+            "display_name": "STA Hold TNS",
+            "value": 0,
+            "unit": "ns",
+            "category": "timing",
+            "direction": "higher_is_better",
+            "scope": "all_configured_corners",
+            "corner": "MAX_125/Cworst",
+            "project_role": "gate",
+            "step_role": "primary",
+            "analysis_group": "sta_hold_closure",
+            "rating": {
+                "gate": true,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "corner_context": {
+                "configured_role": "MAX",
+                "process_corner": "SS",
+                "voltage_v": 1.08,
+                "temperature_c": 125,
+                "rc_corner": "Cworst",
+                "label": "MAX - SS - 1.08 V - 125 C - Cworst"
+            },
+            "source": {
+                "kind": "feature",
+                "path": "feature/MAX_125/Cworst/qor_summary.json",
+                "selector": "/summary/hold/tns"
+            }
+        },
+        {
+            "id": "sta_hold_violation_count",
+            "display_name": "STA Hold Violation Count",
+            "value": 0,
+            "unit": "count",
+            "category": "timing",
+            "direction": "lower_is_better",
+            "scope": "all_configured_corners",
+            "corner": "all_configured_corners",
+            "project_role": "gate",
+            "step_role": "primary",
+            "analysis_group": "sta_hold_closure",
+            "rating": {
+                "gate": true,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/sta.step.json",
+                "selector": "/sta/signoff_metrics/hold/violation_count"
+            }
+        },
+        {
+            "id": "sta_hold_wns",
+            "display_name": "STA Hold WNS",
+            "value": 0.084,
+            "unit": "ns",
+            "category": "timing",
+            "direction": "higher_is_better",
+            "scope": "all_configured_corners",
+            "corner": "MIN_m40/RCworst",
+            "project_role": "gate",
+            "step_role": "primary",
+            "analysis_group": "sta_hold_closure",
+            "rating": {
+                "gate": true,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "corner_context": {
+                "configured_role": "MIN",
+                "process_corner": "FF",
+                "voltage_v": 1.32,
+                "temperature_c": -40,
+                "rc_corner": "RCworst",
+                "label": "MIN - FF - 1.32 V - -40 C - RCworst"
+            },
+            "source": {
+                "kind": "feature",
+                "path": "feature/MIN_m40/RCworst/qor_summary.json",
+                "selector": "/summary/hold/wns"
+            }
+        },
+        {
+            "id": "sta_missing_corner_count",
+            "display_name": "STA Missing Corner Count",
+            "value": 0,
+            "unit": "count",
+            "category": "timing",
+            "direction": "lower_is_better",
+            "scope": "all_configured_corners",
+            "corner": "all_configured_corners",
+            "project_role": "gate",
+            "step_role": "primary",
+            "analysis_group": "sta_signoff_coverage",
+            "rating": {
+                "gate": true,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/sta.step.json",
+                "selector": "/sta/signoff_metrics/coverage/missing_count"
+            }
+        },
+        {
+            "id": "sta_setup_tns",
+            "display_name": "STA Setup TNS",
+            "value": 0,
+            "unit": "ns",
+            "category": "timing",
+            "direction": "higher_is_better",
+            "scope": "all_configured_corners",
+            "corner": "MAX_125/Cworst",
+            "project_role": "gate",
+            "step_role": "primary",
+            "analysis_group": "sta_setup_closure",
+            "rating": {
+                "gate": true,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "corner_context": {
+                "configured_role": "MAX",
+                "process_corner": "SS",
+                "voltage_v": 1.08,
+                "temperature_c": 125,
+                "rc_corner": "Cworst",
+                "label": "MAX - SS - 1.08 V - 125 C - Cworst"
+            },
+            "source": {
+                "kind": "feature",
+                "path": "feature/MAX_125/Cworst/qor_summary.json",
+                "selector": "/summary/setup/tns"
+            }
+        },
+        {
+            "id": "sta_setup_violation_count",
+            "display_name": "STA Setup Violation Count",
+            "value": 0,
+            "unit": "count",
+            "category": "timing",
+            "direction": "lower_is_better",
+            "scope": "all_configured_corners",
+            "corner": "all_configured_corners",
+            "project_role": "gate",
+            "step_role": "primary",
+            "analysis_group": "sta_setup_closure",
+            "rating": {
+                "gate": true,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/sta.step.json",
+                "selector": "/sta/signoff_metrics/setup/violation_count"
+            }
+        },
+        {
+            "id": "sta_setup_wns",
+            "display_name": "STA Setup WNS",
+            "value": 0.778,
+            "unit": "ns",
+            "category": "timing",
+            "direction": "higher_is_better",
+            "scope": "all_configured_corners",
+            "corner": "MAX_125/Cworst",
+            "project_role": "gate",
+            "step_role": "primary",
+            "analysis_group": "sta_setup_closure",
+            "rating": {
+                "gate": true,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "corner_context": {
+                "configured_role": "MAX",
+                "process_corner": "SS",
+                "voltage_v": 1.08,
+                "temperature_c": 125,
+                "rc_corner": "Cworst",
+                "label": "MAX - SS - 1.08 V - 125 C - Cworst"
+            },
+            "source": {
+                "kind": "feature",
+                "path": "feature/MAX_125/Cworst/qor_summary.json",
+                "selector": "/summary/setup/wns"
+            }
+        }
+    ],
+    "details": [
+        {
+            "id": "sta_path_group_metrics",
+            "presentation": "path_group_table",
+            "summary": {
+                "schema_version": 1,
+                "source_files": [
+                    "feature/MAX_125/Cworst/qor_summary.json",
+                    "feature/MAX_125/RCworst/qor_summary.json",
+                    "feature/WCL_m40/Cworst/qor_summary.json",
+                    "feature/WCL_m40/RCworst/qor_summary.json",
+                    "feature/TYP_25/TYPICAL/qor_summary.json",
+                    "feature/MIN_m40/Cworst/qor_summary.json",
+                    "feature/MIN_m40/RCworst/qor_summary.json",
+                    "feature/MIN_m40/Cbest/qor_summary.json",
+                    "feature/MIN_m40/RCbest/qor_summary.json",
+                    "feature/ML_125/Cworst/qor_summary.json",
+                    "feature/ML_125/RCworst/qor_summary.json",
+                    "feature/ML_125/Cbest/qor_summary.json",
+                    "feature/ML_125/RCbest/qor_summary.json"
+                ],
+                "records": [
+                    {
+                        "corner": "MAX_125/Cworst",
+                        "path_group": "clock",
+                        "source_file": "feature/MAX_125/Cworst/qor_summary.json",
+                        "corner_context": {
+                            "sta_corner": "MAX_125/Cworst",
+                            "configured_role": "MAX",
+                            "process_corner": "SS",
+                            "voltage_v": 1.08,
+                            "temperature_c": 125,
+                            "rc_corner": "Cworst",
+                            "label": "MAX - SS - 1.08 V - 125 C - Cworst"
+                        },
+                        "setup": {
+                            "wns": 0.778,
+                            "tns": 0,
+                            "nvp": 0,
+                            "frequency_mhz": 108
+                        },
+                        "hold": {
+                            "wns": 0.254,
+                            "tns": 0,
+                            "nvp": 0
+                        }
+                    },
+                    {
+                        "corner": "MAX_125/RCworst",
+                        "path_group": "clock",
+                        "source_file": "feature/MAX_125/RCworst/qor_summary.json",
+                        "corner_context": {
+                            "sta_corner": "MAX_125/RCworst",
+                            "configured_role": "MAX",
+                            "process_corner": "SS",
+                            "voltage_v": 1.08,
+                            "temperature_c": 125,
+                            "rc_corner": "RCworst",
+                            "label": "MAX - SS - 1.08 V - 125 C - RCworst"
+                        },
+                        "setup": {
+                            "wns": 1.883,
+                            "tns": 0,
+                            "nvp": 0,
+                            "frequency_mhz": 123
+                        },
+                        "hold": {
+                            "wns": 0.249,
+                            "tns": 0,
+                            "nvp": 0
+                        }
+                    },
+                    {
+                        "corner": "MIN_m40/Cbest",
+                        "path_group": "clock",
+                        "source_file": "feature/MIN_m40/Cbest/qor_summary.json",
+                        "corner_context": {
+                            "sta_corner": "MIN_m40/Cbest",
+                            "configured_role": "MIN",
+                            "process_corner": "FF",
+                            "voltage_v": 1.32,
+                            "temperature_c": -40,
+                            "rc_corner": "Cbest",
+                            "label": "MIN - FF - 1.32 V - -40 C - Cbest"
+                        },
+                        "setup": {
+                            "wns": 7.486,
+                            "tns": 0,
+                            "nvp": 0,
+                            "frequency_mhz": 398
+                        },
+                        "hold": {
+                            "wns": 0.084,
+                            "tns": 0,
+                            "nvp": 0
+                        }
+                    },
+                    {
+                        "corner": "MIN_m40/Cworst",
+                        "path_group": "clock",
+                        "source_file": "feature/MIN_m40/Cworst/qor_summary.json",
+                        "corner_context": {
+                            "sta_corner": "MIN_m40/Cworst",
+                            "configured_role": "MIN",
+                            "process_corner": "FF",
+                            "voltage_v": 1.32,
+                            "temperature_c": -40,
+                            "rc_corner": "Cworst",
+                            "label": "MIN - FF - 1.32 V - -40 C - Cworst"
+                        },
+                        "setup": {
+                            "wns": 7.187,
+                            "tns": 0,
+                            "nvp": 0,
+                            "frequency_mhz": 356
+                        },
+                        "hold": {
+                            "wns": 0.085,
+                            "tns": 0,
+                            "nvp": 0
+                        }
+                    },
+                    {
+                        "corner": "MIN_m40/RCbest",
+                        "path_group": "clock",
+                        "source_file": "feature/MIN_m40/RCbest/qor_summary.json",
+                        "corner_context": {
+                            "sta_corner": "MIN_m40/RCbest",
+                            "configured_role": "MIN",
+                            "process_corner": "FF",
+                            "voltage_v": 1.32,
+                            "temperature_c": -40,
+                            "rc_corner": "RCbest",
+                            "label": "MIN - FF - 1.32 V - -40 C - RCbest"
+                        },
+                        "setup": {
+                            "wns": 7.333,
+                            "tns": 0,
+                            "nvp": 0,
+                            "frequency_mhz": 375
+                        },
+                        "hold": {
+                            "wns": 0.085,
+                            "tns": 0,
+                            "nvp": 0
+                        }
+                    },
+                    {
+                        "corner": "MIN_m40/RCworst",
+                        "path_group": "clock",
+                        "source_file": "feature/MIN_m40/RCworst/qor_summary.json",
+                        "corner_context": {
+                            "sta_corner": "MIN_m40/RCworst",
+                            "configured_role": "MIN",
+                            "process_corner": "FF",
+                            "voltage_v": 1.32,
+                            "temperature_c": -40,
+                            "rc_corner": "RCworst",
+                            "label": "MIN - FF - 1.32 V - -40 C - RCworst"
+                        },
+                        "setup": {
+                            "wns": 7.442,
+                            "tns": 0,
+                            "nvp": 0,
+                            "frequency_mhz": 391
+                        },
+                        "hold": {
+                            "wns": 0.084,
+                            "tns": 0,
+                            "nvp": 0
+                        }
+                    },
+                    {
+                        "corner": "ML_125/Cbest",
+                        "path_group": "clock",
+                        "source_file": "feature/ML_125/Cbest/qor_summary.json",
+                        "corner_context": {
+                            "sta_corner": "ML_125/Cbest",
+                            "configured_role": "ML",
+                            "process_corner": "FF",
+                            "voltage_v": 1.32,
+                            "temperature_c": 125,
+                            "rc_corner": "Cbest",
+                            "label": "ML - FF - 1.32 V - 125 C - Cbest"
+                        },
+                        "setup": {
+                            "wns": 7.102,
+                            "tns": 0,
+                            "nvp": 0,
+                            "frequency_mhz": 345
+                        },
+                        "hold": {
+                            "wns": 0.093,
+                            "tns": 0,
+                            "nvp": 0
+                        }
+                    },
+                    {
+                        "corner": "ML_125/Cworst",
+                        "path_group": "clock",
+                        "source_file": "feature/ML_125/Cworst/qor_summary.json",
+                        "corner_context": {
+                            "sta_corner": "ML_125/Cworst",
+                            "configured_role": "ML",
+                            "process_corner": "FF",
+                            "voltage_v": 1.32,
+                            "temperature_c": 125,
+                            "rc_corner": "Cworst",
+                            "label": "ML - FF - 1.32 V - 125 C - Cworst"
+                        },
+                        "setup": {
+                            "wns": 6.737,
+                            "tns": 0,
+                            "nvp": 0,
+                            "frequency_mhz": 306
+                        },
+                        "hold": {
+                            "wns": 0.094,
+                            "tns": 0,
+                            "nvp": 0
+                        }
+                    },
+                    {
+                        "corner": "ML_125/RCbest",
+                        "path_group": "clock",
+                        "source_file": "feature/ML_125/RCbest/qor_summary.json",
+                        "corner_context": {
+                            "sta_corner": "ML_125/RCbest",
+                            "configured_role": "ML",
+                            "process_corner": "FF",
+                            "voltage_v": 1.32,
+                            "temperature_c": 125,
+                            "rc_corner": "RCbest",
+                            "label": "ML - FF - 1.32 V - 125 C - RCbest"
+                        },
+                        "setup": {
+                            "wns": 6.917,
+                            "tns": 0,
+                            "nvp": 0,
+                            "frequency_mhz": 324
+                        },
+                        "hold": {
+                            "wns": 0.094,
+                            "tns": 0,
+                            "nvp": 0
+                        }
+                    },
+                    {
+                        "corner": "ML_125/RCworst",
+                        "path_group": "clock",
+                        "source_file": "feature/ML_125/RCworst/qor_summary.json",
+                        "corner_context": {
+                            "sta_corner": "ML_125/RCworst",
+                            "configured_role": "ML",
+                            "process_corner": "FF",
+                            "voltage_v": 1.32,
+                            "temperature_c": 125,
+                            "rc_corner": "RCworst",
+                            "label": "ML - FF - 1.32 V - 125 C - RCworst"
+                        },
+                        "setup": {
+                            "wns": 7.047,
+                            "tns": 0,
+                            "nvp": 0,
+                            "frequency_mhz": 339
+                        },
+                        "hold": {
+                            "wns": 0.093,
+                            "tns": 0,
+                            "nvp": 0
+                        }
+                    },
+                    {
+                        "corner": "TYP_25/TYPICAL",
+                        "path_group": "clock",
+                        "source_file": "feature/TYP_25/TYPICAL/qor_summary.json",
+                        "corner_context": {
+                            "sta_corner": "TYP_25/TYPICAL",
+                            "configured_role": "TYP",
+                            "process_corner": "TT",
+                            "voltage_v": 1.2,
+                            "temperature_c": 25,
+                            "rc_corner": "TYPICAL",
+                            "label": "TYP - TT - 1.2 V - 25 C - TYPICAL"
+                        },
+                        "setup": {
+                            "wns": 5.823,
+                            "tns": 0,
+                            "nvp": 0,
+                            "frequency_mhz": 239
+                        },
+                        "hold": {
+                            "wns": 0.135,
+                            "tns": 0,
+                            "nvp": 0
+                        }
+                    },
+                    {
+                        "corner": "WCL_m40/Cworst",
+                        "path_group": "clock",
+                        "source_file": "feature/WCL_m40/Cworst/qor_summary.json",
+                        "corner_context": {
+                            "sta_corner": "WCL_m40/Cworst",
+                            "configured_role": "WCL",
+                            "process_corner": "SS",
+                            "voltage_v": 1.08,
+                            "temperature_c": -40,
+                            "rc_corner": "Cworst",
+                            "label": "WCL - SS - 1.08 V - -40 C - Cworst"
+                        },
+                        "setup": {
+                            "wns": 1.304,
+                            "tns": 0,
+                            "nvp": 0,
+                            "frequency_mhz": 115
+                        },
+                        "hold": {
+                            "wns": 0.248,
+                            "tns": 0,
+                            "nvp": 0
+                        }
+                    },
+                    {
+                        "corner": "WCL_m40/RCworst",
+                        "path_group": "clock",
+                        "source_file": "feature/WCL_m40/RCworst/qor_summary.json",
+                        "corner_context": {
+                            "sta_corner": "WCL_m40/RCworst",
+                            "configured_role": "WCL",
+                            "process_corner": "SS",
+                            "voltage_v": 1.08,
+                            "temperature_c": -40,
+                            "rc_corner": "RCworst",
+                            "label": "WCL - SS - 1.08 V - -40 C - RCworst"
+                        },
+                        "setup": {
+                            "wns": 2.261,
+                            "tns": 0,
+                            "nvp": 0,
+                            "frequency_mhz": 129
+                        },
+                        "hold": {
+                            "wns": 0.245,
+                            "tns": 0,
+                            "nvp": 0
+                        }
+                    }
+                ],
+                "path_groups": [
+                    {
+                        "path_group": "clock",
+                        "corner_count": 13,
+                        "setup": {
+                            "worst_wns": 0.778,
+                            "worst_wns_corner": "MAX_125/Cworst",
+                            "worst_tns": 0,
+                            "worst_tns_corner": "MAX_125/Cworst",
+                            "minimum_frequency_mhz": 108,
+                            "minimum_frequency_mhz_corner": "MAX_125/Cworst",
+                            "nvp_total": 0
+                        },
+                        "hold": {
+                            "worst_wns": 0.084,
+                            "worst_wns_corner": "MIN_m40/Cbest",
+                            "worst_tns": 0,
+                            "worst_tns_corner": "MAX_125/Cworst",
+                            "nvp_total": 0
+                        }
+                    }
+                ]
+            },
+            "feature_source": {
+                "kind": "feature",
+                "path": "feature/MAX_125/Cworst/qor_summary.json",
+                "selector": ""
+            }
+        }
+    ],
+    "sources": [
+        {
+            "kind": "feature",
+            "path": "feature/sta.db.json"
+        },
+        {
+            "kind": "feature",
+            "path": "feature/sta.step.json"
+        },
+        {
+            "kind": "feature",
+            "path": "feature/MAX_125/Cworst/qor_summary.json"
+        },
+        {
+            "kind": "feature",
+            "path": "feature/MIN_m40/RCworst/qor_summary.json"
+        }
+    ],
+    "integrity": {
+        "status": "pass",
+        "invalid_metric_source_ids": [],
+        "invalid_detail_ids": []
+    },
+    "context": {
+        "timing_constraints": {
+            "sdc_sha256": "5d84aa9bb79fd0458d282e337af15bae4e9f40edac449e4bb68e2b549fa7a11e",
+            "sdc_size_bytes": 257,
+            "source": {
+                "kind": "feature",
+                "path": "feature/sta.step.json",
+                "selector": "/constraints/sdc"
+            }
+        }
+    }
+}

@@ -1,0 +1,338 @@
+{
+    "schema_version": 3,
+    "analysis_revision": "quality-gates-v4",
+    "tool": "ecc",
+    "step": "drc",
+    "design": "rv32e_pipe",
+    "status": "success",
+    "metrics": [
+        {
+            "id": "core_area",
+            "display_name": "Core Area",
+            "value": 253612.8,
+            "unit": "um^2",
+            "category": "area_cost",
+            "direction": "lower_is_better",
+            "scope": "final_drc",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "drc_metrics",
+            "rating": {
+                "gate": false,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/drc.db.json",
+                "selector": "/Design Layout/core_area"
+            }
+        },
+        {
+            "id": "core_utilization",
+            "display_name": "Core Utilization",
+            "value": 0.47,
+            "unit": "ratio",
+            "category": "area_cost",
+            "direction": "target_range",
+            "scope": "final_drc",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "drc_metrics",
+            "rating": {
+                "gate": false,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/drc.db.json",
+                "selector": "/Design Layout/core_usage"
+            }
+        },
+        {
+            "id": "die_area",
+            "display_name": "Die Area",
+            "value": 257657.6,
+            "unit": "um^2",
+            "category": "area_cost",
+            "direction": "lower_is_better",
+            "scope": "final_drc",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "drc_metrics",
+            "rating": {
+                "gate": false,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/drc.db.json",
+                "selector": "/Design Layout/die_area"
+            }
+        },
+        {
+            "id": "die_height",
+            "display_name": "Die Height",
+            "value": 508,
+            "unit": "um",
+            "category": "area_cost",
+            "direction": "trend_only",
+            "scope": "final_drc",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "drc_metrics",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/drc.db.json",
+                "selector": "/Design Layout/die_bounding_height"
+            }
+        },
+        {
+            "id": "die_utilization",
+            "display_name": "Die Utilization",
+            "value": 0.46,
+            "unit": "ratio",
+            "category": "area_cost",
+            "direction": "target_range",
+            "scope": "final_drc",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "drc_metrics",
+            "rating": {
+                "gate": false,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/drc.db.json",
+                "selector": "/Design Layout/die_usage"
+            }
+        },
+        {
+            "id": "die_width",
+            "display_name": "Die Width",
+            "value": 507.2,
+            "unit": "um",
+            "category": "area_cost",
+            "direction": "trend_only",
+            "scope": "final_drc",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "drc_metrics",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/drc.db.json",
+                "selector": "/Design Layout/die_bounding_width"
+            }
+        },
+        {
+            "id": "drc_count",
+            "display_name": "DRC Count",
+            "value": 0,
+            "unit": "count",
+            "category": "clock_robustness_dfm",
+            "direction": "lower_is_better",
+            "scope": "final_drc",
+            "corner": null,
+            "project_role": "gate",
+            "step_role": "primary",
+            "analysis_group": "drc_metrics",
+            "rating": {
+                "gate": true,
+                "score": true,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/drc.step.json",
+                "selector": "/drc/number"
+            }
+        },
+        {
+            "id": "instance_count",
+            "display_name": "Instance Count",
+            "value": 117087,
+            "unit": "count",
+            "category": "area_cost",
+            "direction": "trend_only",
+            "scope": "final_drc",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "drc_metrics",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/drc.db.json",
+                "selector": "/Design Statis/num_instances"
+            }
+        },
+        {
+            "id": "io_pin_count",
+            "display_name": "IO Pin Count",
+            "value": 383,
+            "unit": "count",
+            "category": "routability_physical",
+            "direction": "trend_only",
+            "scope": "final_drc",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "drc_metrics",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/drc.db.json",
+                "selector": "/Design Statis/num_iopins"
+            }
+        },
+        {
+            "id": "net_count",
+            "display_name": "Net Count",
+            "value": 43801,
+            "unit": "count",
+            "category": "routability_physical",
+            "direction": "trend_only",
+            "scope": "final_drc",
+            "corner": null,
+            "project_role": "final",
+            "step_role": "primary",
+            "analysis_group": "drc_metrics",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/drc.db.json",
+                "selector": "/Design Statis/num_nets"
+            }
+        },
+        {
+            "id": "peak_memory_mb",
+            "display_name": "Peak Memory",
+            "value": 2768.344,
+            "unit": "MB",
+            "category": "runtime",
+            "direction": "lower_is_better",
+            "scope": "drc_execution",
+            "corner": null,
+            "project_role": "trend",
+            "step_role": "secondary",
+            "analysis_group": "runtime",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/drc.step.json",
+                "selector": "/run/peak_memory_mb"
+            }
+        },
+        {
+            "id": "runtime_seconds",
+            "display_name": "Step Runtime",
+            "value": 47.215,
+            "unit": "s",
+            "category": "runtime",
+            "direction": "lower_is_better",
+            "scope": "drc_execution",
+            "corner": null,
+            "project_role": "trend",
+            "step_role": "secondary",
+            "analysis_group": "runtime",
+            "rating": {
+                "gate": false,
+                "score": false,
+                "trend": true
+            },
+            "confidence": "high",
+            "source": {
+                "kind": "feature",
+                "path": "feature/drc.step.json",
+                "selector": "/run/runtime_seconds"
+            }
+        }
+    ],
+    "details": [
+        {
+            "id": "drc_rule_layer_summary",
+            "presentation": "rule_layer_table",
+            "summary": {
+                "top_violations": []
+            },
+            "feature_source": {
+                "kind": "feature",
+                "path": "feature/drc.step.json",
+                "selector": "/drc/distribution"
+            }
+        }
+    ],
+    "sources": [
+        {
+            "kind": "feature",
+            "path": "feature/drc.db.json"
+        },
+        {
+            "kind": "feature",
+            "path": "feature/drc.step.json"
+        }
+    ],
+    "integrity": {
+        "status": "pass",
+        "invalid_metric_source_ids": [],
+        "invalid_detail_ids": []
+    },
+    "context": {
+        "timing_constraints": {
+            "sdc_sha256": "5d84aa9bb79fd0458d282e337af15bae4e9f40edac449e4bb68e2b549fa7a11e",
+            "sdc_size_bytes": 257,
+            "source": {
+                "kind": "feature",
+                "path": "feature/drc.step.json",
+                "selector": "/constraints/sdc"
+            }
+        }
+    }
+}

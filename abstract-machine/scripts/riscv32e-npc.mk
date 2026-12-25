@@ -40,6 +40,7 @@ image: image-dep
 	@$(OBJCOPY) -S --set-section-flags .bss=alloc,contents -O binary $(IMAGE).elf $(IMAGE).bin
 
 run: insert-arg
+	$(if $(wildcard $(NEMU_DIFF_SO)),,@echo "WARNING: NEMU_DIFF_SO ($(NEMU_DIFF_SO)) not found; running Vrv32e_pipe without --diff" >&2)
 	@$(NPC_HOME)/build/rv32e_pipe/Vrv32e_pipe $(IMAGE).bin $(DIFF_FLAG) $(NPC_ARGS)
 
 .PHONY: insert-arg

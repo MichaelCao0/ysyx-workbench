@@ -1,0 +1,1 @@
+VERILATOR NETLIST PASS sentinel=0x600dcafe cycles=645 ar=31 aw=3 r_beats=124 w_beats=9 m2000=0xef223344 m2004=0x556677be m2008=0x99cafecc m200c=0xddeeff00 m2100=0xa5a55a5a

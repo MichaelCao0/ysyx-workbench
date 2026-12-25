@@ -1,6 +1,6 @@
 // 55nm ASIC Top Wrapper for Full RV32EM 5-Stage Pipelined Core
 // Instantiates rv32e_pipe_top with NUM_SETS=16 (256B ICache + 256B WB-DCache),
-// SYNC_READ=1 (synchronous cache arrays), CACHE_FLASH_EN=1, and exposes only
+// SYNC_READ=1 (synchronous cache arrays), CACHE_FLASH_EN=1, BP_ENTRIES=16, and exposes only
 // standard ysyxSoC AXI4 top-level pins (no dbg_*/perf_* taps).
 module rv32e_pipe_asic_top (
   input          clock,
@@ -82,7 +82,8 @@ module rv32e_pipe_asic_top (
     .RESET_PC       (32'h8000_0000),
     .NUM_SETS       (16),
     .SYNC_READ      (1),
-    .CACHE_FLASH_EN (1)
+    .CACHE_FLASH_EN (1),
+    .BP_ENTRIES     (16)
   ) u_pipe_top (
     .clock             (clock),
     .reset             (reset),

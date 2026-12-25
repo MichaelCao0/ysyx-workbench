@@ -74,6 +74,5 @@ void iset(bool enable) {
     asm volatile("csrsi mstatus, 0x8" ::: "memory");
   } else {
     asm volatile("csrci mstatus, 0x8" ::: "memory");
-    asm volatile("csrc mie, %0" :: "r"((uintptr_t)0x80u) : "memory");
   }
 }

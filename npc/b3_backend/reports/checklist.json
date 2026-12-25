@@ -1,0 +1,1171 @@
+{
+    "schema_version": 3,
+    "kind": "signoff_checklist",
+    "checker_revision": "signoff-v1",
+    "generated_at": "2026-12-25T06:16:01.986800Z",
+    "status": "blocked",
+    "summary": {
+        "passed": 31,
+        "blocked": 3,
+        "attention": 0,
+        "unavailable": 0
+    },
+    "checklist": [
+        {
+            "id": "artifact.synthesis.netlist",
+            "step": "Synthesis",
+            "category": "artifact",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Mapped synthesis netlist",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "output",
+                "path": "Synthesis_yosys/output/rv32e_pipe_Synthesis.v.gz"
+            },
+            "evidence": [
+                {
+                    "kind": "output",
+                    "path": "Synthesis_yosys/output/rv32e_pipe_Synthesis.v.gz"
+                }
+            ]
+        },
+        {
+            "id": "artifact.lec.result",
+            "step": "lec",
+            "category": "artifact",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "failed",
+            "blocked": true,
+            "title": "Yosys LEC result",
+            "summary": "Yosys LEC did not prove equivalence.",
+            "source": {
+                "kind": "output",
+                "path": "lec_yosys_lec/output/rv32e_pipe_lec_result.json"
+            },
+            "evidence": [
+                {
+                    "kind": "output",
+                    "path": "lec_yosys_lec/output/rv32e_pipe_lec_result.json"
+                }
+            ]
+        },
+        {
+            "id": "quality.rcx.corner_coverage",
+            "step": "RCX",
+            "category": "quality_gate",
+            "owner": "qor",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "RCX corner coverage",
+            "summary": "rcx_expected_corner_count=9 (required > 0); rcx_spef_file_count=9 (required == 9); rcx_missing_corner_count=0 (required == 0)",
+            "source": {
+                "kind": "qor_gate",
+                "path": "RCX_ecc/analysis/qor_summary.json",
+                "gate_id": "qor.rcx.corner_coverage"
+            },
+            "evidence": [
+                {
+                    "kind": "feature",
+                    "path": "RCX_ecc/feature/RCX.step.json",
+                    "selector": "/rcx/expected_corner_count"
+                },
+                {
+                    "kind": "feature",
+                    "path": "RCX_ecc/feature/RCX.step.json",
+                    "selector": "/rcx/spef_file_count"
+                },
+                {
+                    "kind": "feature",
+                    "path": "RCX_ecc/feature/RCX.step.json",
+                    "selector": "/rcx/signoff_metrics/coverage/missing_count"
+                }
+            ]
+        },
+        {
+            "id": "quality.rcx.spef_parse_health",
+            "step": "RCX",
+            "category": "quality_gate",
+            "owner": "qor",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "RCX SPEF integrity",
+            "summary": "rcx_spef_parse_failure_count=0 (required == 0)",
+            "source": {
+                "kind": "qor_gate",
+                "path": "RCX_ecc/analysis/qor_summary.json",
+                "gate_id": "qor.rcx.spef_parse_health"
+            },
+            "evidence": [
+                {
+                    "kind": "feature",
+                    "path": "RCX_ecc/feature/RCX.step.json",
+                    "selector": "/rcx/signoff_metrics/coverage/unparseable_count"
+                }
+            ]
+        },
+        {
+            "id": "artifact.rcx.spef_outputs",
+            "step": "RCX",
+            "category": "artifact",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "RCX SPEF outputs",
+            "summary": "9 current SPEF output files are present.",
+            "source": {
+                "kind": "output",
+                "path": "RCX_ecc/output"
+            },
+            "evidence": [
+                {
+                    "kind": "output",
+                    "path": "RCX_ecc/output/rv32e_pipe_asic_top_Cbest_125C.spef"
+                },
+                {
+                    "kind": "output",
+                    "path": "RCX_ecc/output/rv32e_pipe_asic_top_Cbest_m40C.spef"
+                },
+                {
+                    "kind": "output",
+                    "path": "RCX_ecc/output/rv32e_pipe_asic_top_Cworst_125C.spef"
+                },
+                {
+                    "kind": "output",
+                    "path": "RCX_ecc/output/rv32e_pipe_asic_top_Cworst_m40C.spef"
+                },
+                {
+                    "kind": "output",
+                    "path": "RCX_ecc/output/rv32e_pipe_asic_top_RCbest_125C.spef"
+                },
+                {
+                    "kind": "output",
+                    "path": "RCX_ecc/output/rv32e_pipe_asic_top_RCbest_m40C.spef"
+                },
+                {
+                    "kind": "output",
+                    "path": "RCX_ecc/output/rv32e_pipe_asic_top_RCworst_125C.spef"
+                },
+                {
+                    "kind": "output",
+                    "path": "RCX_ecc/output/rv32e_pipe_asic_top_RCworst_m40C.spef"
+                },
+                {
+                    "kind": "output",
+                    "path": "RCX_ecc/output/rv32e_pipe_asic_top_TYPICAL_25C.spef"
+                }
+            ]
+        },
+        {
+            "id": "quality.sta.setup_closed",
+            "step": "sta",
+            "category": "quality_gate",
+            "owner": "qor",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "STA setup closure",
+            "summary": "sta_setup_wns=0.778 (required >= 0); sta_setup_tns=0 (required >= 0); sta_setup_violation_count=0 (required == 0)",
+            "source": {
+                "kind": "qor_gate",
+                "path": "sta_ecc/analysis/qor_summary.json",
+                "gate_id": "qor.sta.setup_closed"
+            },
+            "evidence": [
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/MAX_125/Cworst/qor_summary.json",
+                    "selector": "/summary/setup/wns"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/MAX_125/Cworst/qor_summary.json",
+                    "selector": "/summary/setup/tns"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/sta.step.json",
+                    "selector": "/sta/signoff_metrics/setup/violation_count"
+                }
+            ]
+        },
+        {
+            "id": "quality.sta.hold_closed",
+            "step": "sta",
+            "category": "quality_gate",
+            "owner": "qor",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "STA hold closure",
+            "summary": "sta_hold_wns=0.084 (required >= 0); sta_hold_tns=0 (required >= 0); sta_hold_violation_count=0 (required == 0)",
+            "source": {
+                "kind": "qor_gate",
+                "path": "sta_ecc/analysis/qor_summary.json",
+                "gate_id": "qor.sta.hold_closed"
+            },
+            "evidence": [
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/MIN_m40/RCworst/qor_summary.json",
+                    "selector": "/summary/hold/wns"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/MAX_125/Cworst/qor_summary.json",
+                    "selector": "/summary/hold/tns"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/sta.step.json",
+                    "selector": "/sta/signoff_metrics/hold/violation_count"
+                }
+            ]
+        },
+        {
+            "id": "report.sta.timing_reports",
+            "step": "sta",
+            "category": "report",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "STA timing reports",
+            "summary": "65 required STA reports are present for 13 configured corners.",
+            "source": {
+                "kind": "report",
+                "path": "sta_ecc/report"
+            },
+            "evidence": [
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MAX_125/Cworst/qor_summary.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MAX_125/Cworst/timing_max_in2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MAX_125/Cworst/timing_max_in2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MAX_125/Cworst/timing_max_reg2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MAX_125/Cworst/timing_max_reg2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MAX_125/RCworst/qor_summary.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MAX_125/RCworst/timing_max_in2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MAX_125/RCworst/timing_max_in2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MAX_125/RCworst/timing_max_reg2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MAX_125/RCworst/timing_max_reg2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/WCL_m40/Cworst/qor_summary.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/WCL_m40/Cworst/timing_max_in2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/WCL_m40/Cworst/timing_max_in2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/WCL_m40/Cworst/timing_max_reg2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/WCL_m40/Cworst/timing_max_reg2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/WCL_m40/RCworst/qor_summary.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/WCL_m40/RCworst/timing_max_in2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/WCL_m40/RCworst/timing_max_in2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/WCL_m40/RCworst/timing_max_reg2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/WCL_m40/RCworst/timing_max_reg2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/TYP_25/TYPICAL/qor_summary.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/TYP_25/TYPICAL/timing_max_in2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/TYP_25/TYPICAL/timing_max_in2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/TYP_25/TYPICAL/timing_max_reg2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/TYP_25/TYPICAL/timing_max_reg2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MIN_m40/Cworst/qor_summary.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MIN_m40/Cworst/timing_max_in2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MIN_m40/Cworst/timing_max_in2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MIN_m40/Cworst/timing_max_reg2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MIN_m40/Cworst/timing_max_reg2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MIN_m40/RCworst/qor_summary.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MIN_m40/RCworst/timing_max_in2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MIN_m40/RCworst/timing_max_in2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MIN_m40/RCworst/timing_max_reg2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MIN_m40/RCworst/timing_max_reg2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MIN_m40/Cbest/qor_summary.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MIN_m40/Cbest/timing_max_in2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MIN_m40/Cbest/timing_max_in2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MIN_m40/Cbest/timing_max_reg2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MIN_m40/Cbest/timing_max_reg2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MIN_m40/RCbest/qor_summary.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MIN_m40/RCbest/timing_max_in2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MIN_m40/RCbest/timing_max_in2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MIN_m40/RCbest/timing_max_reg2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/MIN_m40/RCbest/timing_max_reg2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/ML_125/Cworst/qor_summary.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/ML_125/Cworst/timing_max_in2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/ML_125/Cworst/timing_max_in2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/ML_125/Cworst/timing_max_reg2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/ML_125/Cworst/timing_max_reg2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/ML_125/RCworst/qor_summary.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/ML_125/RCworst/timing_max_in2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/ML_125/RCworst/timing_max_in2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/ML_125/RCworst/timing_max_reg2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/ML_125/RCworst/timing_max_reg2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/ML_125/Cbest/qor_summary.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/ML_125/Cbest/timing_max_in2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/ML_125/Cbest/timing_max_in2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/ML_125/Cbest/timing_max_reg2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/ML_125/Cbest/timing_max_reg2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/ML_125/RCbest/qor_summary.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/ML_125/RCbest/timing_max_in2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/ML_125/RCbest/timing_max_in2reg.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/ML_125/RCbest/timing_max_reg2out.rpt"
+                },
+                {
+                    "kind": "report",
+                    "path": "sta_ecc/report/ML_125/RCbest/timing_max_reg2reg.rpt"
+                }
+            ]
+        },
+        {
+            "id": "artifact.sta.corner_summaries",
+            "step": "sta",
+            "category": "artifact",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "STA structured corner summaries",
+            "summary": "13 valid STA corner summaries are present.",
+            "source": {
+                "kind": "feature",
+                "path": "sta_ecc/feature"
+            },
+            "evidence": [
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/MAX_125/Cworst/qor_summary.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/MAX_125/RCworst/qor_summary.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/WCL_m40/Cworst/qor_summary.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/WCL_m40/RCworst/qor_summary.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/TYP_25/TYPICAL/qor_summary.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/MIN_m40/Cworst/qor_summary.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/MIN_m40/RCworst/qor_summary.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/MIN_m40/Cbest/qor_summary.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/MIN_m40/RCbest/qor_summary.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/ML_125/Cworst/qor_summary.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/ML_125/RCworst/qor_summary.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/ML_125/Cbest/qor_summary.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/ML_125/RCbest/qor_summary.json"
+                }
+            ]
+        },
+        {
+            "id": "artifact.sta.timing_paths",
+            "step": "sta",
+            "category": "artifact",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "STA structured timing paths",
+            "summary": "13 valid STA timing-path artifacts are present.",
+            "source": {
+                "kind": "feature",
+                "path": "sta_ecc/feature"
+            },
+            "evidence": [
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/MAX_125/Cworst/timing_paths.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/MAX_125/RCworst/timing_paths.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/WCL_m40/Cworst/timing_paths.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/WCL_m40/RCworst/timing_paths.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/TYP_25/TYPICAL/timing_paths.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/MIN_m40/Cworst/timing_paths.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/MIN_m40/RCworst/timing_paths.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/MIN_m40/Cbest/timing_paths.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/MIN_m40/RCbest/timing_paths.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/ML_125/Cworst/timing_paths.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/ML_125/RCworst/timing_paths.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/ML_125/Cbest/timing_paths.json"
+                },
+                {
+                    "kind": "feature",
+                    "path": "sta_ecc/feature/ML_125/RCbest/timing_paths.json"
+                }
+            ]
+        },
+        {
+            "id": "quality.lvs.clean",
+            "step": "lvs",
+            "category": "quality_gate",
+            "owner": "qor",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Final LVS clean",
+            "summary": "lvs_count=0 (required == 0)",
+            "source": {
+                "kind": "qor_gate",
+                "path": "lvs_ecc/analysis/qor_summary.json",
+                "gate_id": "qor.lvs.clean"
+            },
+            "evidence": [
+                {
+                    "kind": "feature",
+                    "path": "lvs_ecc/feature/lvs.step.json",
+                    "selector": "/violations"
+                }
+            ]
+        },
+        {
+            "id": "artifact.lvs.def",
+            "step": "lvs",
+            "category": "artifact",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "LVS DEF",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "output",
+                "path": "lvs_ecc/output/rv32e_pipe_lvs.def.gz"
+            },
+            "evidence": [
+                {
+                    "kind": "output",
+                    "path": "lvs_ecc/output/rv32e_pipe_lvs.def.gz"
+                }
+            ]
+        },
+        {
+            "id": "artifact.lvs.verilog",
+            "step": "lvs",
+            "category": "artifact",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "LVS Verilog",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "output",
+                "path": "lvs_ecc/output/rv32e_pipe_lvs.v.gz"
+            },
+            "evidence": [
+                {
+                    "kind": "output",
+                    "path": "lvs_ecc/output/rv32e_pipe_lvs.v.gz"
+                }
+            ]
+        },
+        {
+            "id": "artifact.lvs.gds",
+            "step": "lvs",
+            "category": "artifact",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "LVS GDS",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "output",
+                "path": "lvs_ecc/output/rv32e_pipe_lvs.gds"
+            },
+            "evidence": [
+                {
+                    "kind": "output",
+                    "path": "lvs_ecc/output/rv32e_pipe_lvs.gds"
+                }
+            ]
+        },
+        {
+            "id": "artifact.lvs.report",
+            "step": "lvs",
+            "category": "artifact",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "LVS report",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "output",
+                "path": "lvs_ecc/report/lvs.rpt"
+            },
+            "evidence": [
+                {
+                    "kind": "output",
+                    "path": "lvs_ecc/report/lvs.rpt"
+                }
+            ]
+        },
+        {
+            "id": "artifact.lvs.json",
+            "step": "lvs",
+            "category": "artifact",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "LVS JSON",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "output",
+                "path": "lvs_ecc/feature/lvs.step.json"
+            },
+            "evidence": [
+                {
+                    "kind": "output",
+                    "path": "lvs_ecc/feature/lvs.step.json"
+                }
+            ]
+        },
+        {
+            "id": "quality.drc.clean",
+            "step": "drc",
+            "category": "quality_gate",
+            "owner": "qor",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Final DRC clean",
+            "summary": "drc_count=0 (required == 0)",
+            "source": {
+                "kind": "qor_gate",
+                "path": "drc_ecc/analysis/qor_summary.json",
+                "gate_id": "qor.drc.clean"
+            },
+            "evidence": [
+                {
+                    "kind": "feature",
+                    "path": "drc_ecc/feature/drc.step.json",
+                    "selector": "/drc/number"
+                }
+            ]
+        },
+        {
+            "id": "artifact.harden.gds",
+            "step": "Harden",
+            "category": "artifact",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Harden GDS",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "output",
+                "path": "Harden_ecc/output/rv32e_pipe_Harden.gds"
+            },
+            "evidence": [
+                {
+                    "kind": "output",
+                    "path": "Harden_ecc/output/rv32e_pipe_Harden.gds"
+                }
+            ]
+        },
+        {
+            "id": "artifact.harden.lef",
+            "step": "Harden",
+            "category": "artifact",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Harden LEF",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "output",
+                "path": "Harden_ecc/output/rv32e_pipe_Harden.lef"
+            },
+            "evidence": [
+                {
+                    "kind": "output",
+                    "path": "Harden_ecc/output/rv32e_pipe_Harden.lef"
+                }
+            ]
+        },
+        {
+            "id": "artifact.harden.lib",
+            "step": "Harden",
+            "category": "artifact",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Harden LIB",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "output",
+                "path": "Harden_ecc/output/rv32e_pipe_Harden.lib"
+            },
+            "evidence": [
+                {
+                    "kind": "output",
+                    "path": "Harden_ecc/output/rv32e_pipe_Harden.lib"
+                }
+            ]
+        },
+        {
+            "id": "artifact.postroutelec.result",
+            "step": "postRouteLec",
+            "category": "artifact",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "failed",
+            "blocked": true,
+            "title": "Yosys LEC result",
+            "summary": "Required file is missing.",
+            "source": {
+                "kind": "output",
+                "path": "postRouteLec_yosys_lec/output/rv32e_pipe_postRouteLec_result.json"
+            },
+            "evidence": [
+                {
+                    "kind": "output",
+                    "path": "postRouteLec_yosys_lec/output/rv32e_pipe_postRouteLec_result.json"
+                }
+            ]
+        },
+        {
+            "id": "flow.route.completed",
+            "step": "route",
+            "category": "flow",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "route flow completed",
+            "summary": "Required flow stage completed successfully.",
+            "source": {
+                "kind": "flow",
+                "path": "home/flow.json",
+                "step": "route"
+            },
+            "evidence": [
+                {
+                    "kind": "flow",
+                    "path": "home/flow.json",
+                    "selector": "/steps/route"
+                }
+            ]
+        },
+        {
+            "id": "flow.drc.completed",
+            "step": "drc",
+            "category": "flow",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "drc flow completed",
+            "summary": "Required flow stage completed successfully.",
+            "source": {
+                "kind": "flow",
+                "path": "home/flow.json",
+                "step": "drc"
+            },
+            "evidence": [
+                {
+                    "kind": "flow",
+                    "path": "home/flow.json",
+                    "selector": "/steps/drc"
+                }
+            ]
+        },
+        {
+            "id": "flow.lvs.completed",
+            "step": "lvs",
+            "category": "flow",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "lvs flow completed",
+            "summary": "Required flow stage completed successfully.",
+            "source": {
+                "kind": "flow",
+                "path": "home/flow.json",
+                "step": "lvs"
+            },
+            "evidence": [
+                {
+                    "kind": "flow",
+                    "path": "home/flow.json",
+                    "selector": "/steps/lvs"
+                }
+            ]
+        },
+        {
+            "id": "flow.filler.completed",
+            "step": "filler",
+            "category": "flow",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "filler flow completed",
+            "summary": "Required flow stage completed successfully.",
+            "source": {
+                "kind": "flow",
+                "path": "home/flow.json",
+                "step": "filler"
+            },
+            "evidence": [
+                {
+                    "kind": "flow",
+                    "path": "home/flow.json",
+                    "selector": "/steps/filler"
+                }
+            ]
+        },
+        {
+            "id": "flow.postroutelec.completed",
+            "step": "postRouteLec",
+            "category": "flow",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "failed",
+            "blocked": true,
+            "title": "postRouteLec flow completed",
+            "summary": "Current flow state is Unstart.",
+            "source": {
+                "kind": "flow",
+                "path": "home/flow.json",
+                "step": "postRouteLec"
+            },
+            "evidence": [
+                {
+                    "kind": "flow",
+                    "path": "home/flow.json",
+                    "selector": "/steps/postRouteLec"
+                }
+            ]
+        },
+        {
+            "id": "flow.rcx.completed",
+            "step": "RCX",
+            "category": "flow",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "RCX flow completed",
+            "summary": "Required flow stage completed successfully.",
+            "source": {
+                "kind": "flow",
+                "path": "home/flow.json",
+                "step": "RCX"
+            },
+            "evidence": [
+                {
+                    "kind": "flow",
+                    "path": "home/flow.json",
+                    "selector": "/steps/RCX"
+                }
+            ]
+        },
+        {
+            "id": "flow.sta.completed",
+            "step": "sta",
+            "category": "flow",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "sta flow completed",
+            "summary": "Required flow stage completed successfully.",
+            "source": {
+                "kind": "flow",
+                "path": "home/flow.json",
+                "step": "sta"
+            },
+            "evidence": [
+                {
+                    "kind": "flow",
+                    "path": "home/flow.json",
+                    "selector": "/steps/sta"
+                }
+            ]
+        },
+        {
+            "id": "flow.harden.completed",
+            "step": "Harden",
+            "category": "flow",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Harden flow completed",
+            "summary": "Required flow stage completed successfully.",
+            "source": {
+                "kind": "flow",
+                "path": "home/flow.json",
+                "step": "Harden"
+            },
+            "evidence": [
+                {
+                    "kind": "flow",
+                    "path": "home/flow.json",
+                    "selector": "/steps/Harden"
+                }
+            ]
+        },
+        {
+            "id": "provenance.initial.rtl",
+            "step": "workspace",
+            "category": "provenance",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Initial RTL",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "provenance",
+                "path": "origin/rv32e_muldiv.v"
+            },
+            "evidence": [
+                {
+                    "kind": "provenance",
+                    "path": "origin/rv32e_muldiv.v"
+                }
+            ]
+        },
+        {
+            "id": "provenance.initial.sdc",
+            "step": "workspace",
+            "category": "provenance",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Initial SDC",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "provenance",
+                "path": "origin/rv32e_pipe.sdc"
+            },
+            "evidence": [
+                {
+                    "kind": "provenance",
+                    "path": "origin/rv32e_pipe.sdc"
+                }
+            ]
+        },
+        {
+            "id": "configuration.db",
+            "step": "workspace",
+            "category": "configuration",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Configuration db",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "configuration",
+                "path": "config/db_ecc.json"
+            },
+            "evidence": [
+                {
+                    "kind": "configuration",
+                    "path": "config/db_ecc.json"
+                }
+            ]
+        },
+        {
+            "id": "configuration.rcx",
+            "step": "workspace",
+            "category": "configuration",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Configuration RCX",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "configuration",
+                "path": "config/rcx_ecc.json"
+            },
+            "evidence": [
+                {
+                    "kind": "configuration",
+                    "path": "config/rcx_ecc.json"
+                }
+            ]
+        },
+        {
+            "id": "configuration.sta",
+            "step": "workspace",
+            "category": "configuration",
+            "owner": "checklist",
+            "policy": "block",
+            "state": "pass",
+            "blocked": false,
+            "title": "Configuration sta",
+            "summary": "Current output is present and non-empty.",
+            "source": {
+                "kind": "configuration",
+                "path": "config/sta_ecc.json"
+            },
+            "evidence": [
+                {
+                    "kind": "configuration",
+                    "path": "config/sta_ecc.json"
+                }
+            ]
+        }
+    ]
+}

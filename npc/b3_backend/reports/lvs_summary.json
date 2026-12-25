@@ -1,0 +1,54 @@
+{
+    "schema_version": 4,
+    "analysis_revision": "quality-gates-v4",
+    "tool": "ecc",
+    "step": "lvs",
+    "design": "rv32e_pipe",
+    "analysis_status": "valid",
+    "quality_status": "pass",
+    "metric_count": 12,
+    "dimensions": {
+        "area_cost": {
+            "metric_count": 7
+        },
+        "routability_physical": {
+            "metric_count": 2
+        },
+        "clock_robustness_dfm": {
+            "metric_count": 1
+        },
+        "runtime": {
+            "metric_count": 2
+        }
+    },
+    "gates": [
+        {
+            "id": "qor.lvs.clean",
+            "title": "Final LVS clean",
+            "state": "pass",
+            "blocking": true,
+            "metrics": [
+                {
+                    "id": "lvs_count",
+                    "actual": 0,
+                    "operator": "==",
+                    "expected": 0,
+                    "source": {
+                        "kind": "feature",
+                        "path": "feature/lvs.step.json",
+                        "selector": "/violations"
+                    }
+                }
+            ],
+            "evidence": [
+                {
+                    "kind": "feature",
+                    "path": "feature/lvs.step.json",
+                    "selector": "/violations"
+                }
+            ]
+        }
+    ],
+    "missing_metrics": [],
+    "metrics_file": "qor_metrics.json"
+}

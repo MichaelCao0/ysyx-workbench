@@ -5,7 +5,8 @@ module rv32e_pipe_top #(
   parameter [31:0]  RESET_PC       = 32'h80000000,
   parameter integer NUM_SETS       = 128,
   parameter integer SYNC_READ      = 0,
-  parameter integer CACHE_FLASH_EN = 0
+  parameter integer CACHE_FLASH_EN = 0,
+  parameter integer BP_ENTRIES     = 128
 ) (
   input          clock,
   input          reset,
@@ -387,9 +388,9 @@ module rv32e_pipe_top #(
       if (c_w_fire) begin
         case (clint_waddr_r)
           14'h0000, 14'h2FFE:
-            clint_mtime_r[31:0]    <= (clint_mtime_inc[31:0]    & ~clint_wmask32) | (m_wdata & clint_wmask32);
+            clint_mtime_r          <= {clint_mtime_r[63:32], (clint_mtime_r[31:0] & ~clint_wmask32) | (m_wdata & clint_wmask32)};
           14'h0001, 14'h2FFF:
-            clint_mtime_r[63:32]   <= (clint_mtime_inc[63:32]   & ~clint_wmask32) | (m_wdata & clint_wmask32);
+            clint_mtime_r          <= {(clint_mtime_r[63:32] & ~clint_wmask32) | (m_wdata & clint_wmask32), clint_mtime_r[31:0]};
           14'h1000:
             clint_mtimecmp_r[31:0] <= (clint_mtimecmp_r[31:0]   & ~clint_wmask32) | (m_wdata & clint_wmask32);
           14'h1001:
@@ -445,7 +446,7 @@ module rv32e_pipe_top #(
   // =========================================================================
   // Submodule Instantiations
   // =========================================================================
-  rv32e_pipe_core #(.RESET_PC(RESET_PC)) u_core (
+  rv32e_pipe_core #(.RESET_PC(RESET_PC), .BP_ENTRIES(BP_ENTRIES)) u_core (
     .clock             (clock),
     .reset             (reset),
     .io_interrupt      (core_interrupt),

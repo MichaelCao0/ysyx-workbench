@@ -1,0 +1,39 @@
+[status]
+  workspace id: b3_signoff
+  status: failed
+  workspace: /tmp/ecc_b3_pipe/b3_signoff
+  inspect: ecc status --workspace b3_signoff
+  log: ecc log --workspace b3_signoff
+
+  steps:
+    synthesis (yosys) success 0:3:13
+      log: ecc log synthesis --workspace b3_signoff
+    lec (yosys_lec) incomplete 0:5:19
+      log: ecc log lec --workspace b3_signoff
+    floorplan (ecc) success 0:0:8
+      log: ecc log floorplan --workspace b3_signoff
+    placement (dreamplace) success 0:3:2
+      log: ecc log placement --workspace b3_signoff
+    cts (ecc) success 0:1:20
+      log: ecc log cts --workspace b3_signoff
+    legalization (dreamplace) success 0:0:28
+      log: ecc log legalization --workspace b3_signoff
+    timing_optimization (sizer) success 0:2:58
+      log: ecc log timing_optimization --workspace b3_signoff
+    routing (ecc) success 0:5:47
+      log: ecc log routing --workspace b3_signoff
+    filler (ecc) success 0:6:36
+      log: ecc log filler --workspace b3_signoff
+    rcx (ecc) success 0:10:18
+      log: ecc log rcx --workspace b3_signoff
+    sta (ecc) success 2:3:48
+      log: ecc log sta --workspace b3_signoff
+    lvs (ecc) success 0:1:11
+      log: ecc log lvs --workspace b3_signoff
+    postroutelec (yosys_lec) unstart
+      log: ecc log postroutelec --workspace b3_signoff
+    drc (ecc) success 0:0:47
+      log: ecc log drc --workspace b3_signoff
+    harden (ecc) success 0:4:15
+      log: ecc log harden --workspace b3_signoff
+
