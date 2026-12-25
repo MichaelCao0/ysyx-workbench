@@ -5,7 +5,8 @@
 // - Hardware 2-byte-aligned RVC/RV32 fetch including 4B & 4KB cross-page straddling
 // - Hardware unaligned load/store (lb/lh/lw/lbu/lhu/sb/sh/sw) with atomic cross-page fault check
 // - Full M/S/U privilege modes, CSR map, medeleg/mideleg, direct & vectored traps, PMP CSRs
-// - 64-entry BTB + 2-bit BHT + 8-entry RAS branch predictor
+// - IF predecode + Tournament Gshare/Bimodal BHT + 256-entry ASID/Priv BTB + 16-entry Spec/Checkpointed RAS
+// - 16-bit RVC fetch buffer + dual-word ICache hit support + WB->MEM store-data forwarding
 // - Single ordered post-WB architectural commit & interrupt tap for live DiffTest
 module rv32imac_core (
   input         clock,
@@ -19,6 +20,10 @@ module rv32imac_core (
   output        csr_mstatus_sum_o,
   output        csr_mstatus_mxr_o,
   output        tlb_flush_o,
+  output        tlb_flush_by_va_o,
+  output [19:0] tlb_flush_vpn_o,
+  output        tlb_flush_by_asid_o,
+  output [8:0]  tlb_flush_asid_o,
 
   output        itlb_req_o,
   output [31:0] itlb_va_o,
@@ -46,6 +51,8 @@ module rv32imac_core (
   output        ic_cancel_o,
   input         ic_valid_i,
   input  [31:0] ic_rdata_i,
+  input         ic_next_valid_i,
+  input  [31:0] ic_rdata_hi_i,
   input         ic_err_i,
 
   // DCache / MMIO interface
@@ -258,6 +265,9 @@ module rv32imac_core (
   reg [31:0] if_id_trap_tval_r;
   reg        if_id_pred_taken_r;
   reg [31:0] if_id_pred_target_r;
+  reg [10:0] if_id_ghr_r;
+  reg        if_id_bimod_pred_r;
+  reg        if_id_gshare_pred_r;
 
   // ID/EX
   reg        id_ex_valid_r;
@@ -269,6 +279,9 @@ module rv32imac_core (
   reg [31:0] id_ex_trap_tval_r;
   reg        id_ex_pred_taken_r;
   reg [31:0] id_ex_pred_target_r;
+  reg [10:0] id_ex_ghr_r;
+  reg        id_ex_bimod_pred_r;
+  reg        id_ex_gshare_pred_r;
   reg [4:0]  id_ex_rs1_r;
   reg [4:0]  id_ex_rs2_r;
   reg [4:0]  id_ex_rd_r;
@@ -288,6 +301,7 @@ module rv32imac_core (
   reg        id_ex_is_muldiv_r;
   reg [2:0]  id_ex_funct3_r;
   reg [3:0]  id_ex_sys_op_r;
+  reg        id_ex_sys_stall_r;
   reg [11:0] id_ex_csr_addr_r;
   reg        id_ex_csr_use_imm_r;
   reg        id_ex_is_call_r;
@@ -305,6 +319,7 @@ module rv32imac_core (
   reg [4:0]  ex_mem_rd_r;
   reg        ex_mem_rd_we_r;
   reg [31:0] ex_mem_alu_res_r;
+  reg [4:0]  ex_mem_rs2_r;
   reg [31:0] ex_mem_rs2_val_r;
   reg        ex_mem_is_load_r;
   reg        ex_mem_is_store_r;
@@ -312,10 +327,15 @@ module rv32imac_core (
   reg [4:0]  ex_mem_amo_op_r;
   reg [2:0]  ex_mem_funct3_r;
   reg [3:0]  ex_mem_sys_op_r;
+  reg        ex_mem_sys_stall_r;
   reg [11:0] ex_mem_csr_addr_r;
   reg [4:0]  ex_mem_csr_rs1_r;
   reg        ex_mem_csr_use_imm_r;
   reg [31:0] ex_mem_csr_wval_r;
+  reg        ex_mem_is_branch_r;
+  reg        ex_mem_br_taken_r;
+  reg        ex_mem_is_call_r;
+  reg        ex_mem_is_ret_r;
 
   // MEM/WB
   reg        mem_wb_valid_r;
@@ -344,28 +364,49 @@ module rv32imac_core (
   wire        stall_mem;
   wire        stall_ex;
   wire        stall_id;
-  wire        id_is_sys_or_trap;
+  wire        id_is_sys_stall;
 
-  // Serializing/trapping instruction in flight pauses speculative IF fetches
+  // Serializing/trapping instruction in flight pauses speculative IF fetches (pure CSR reads do not)
   wire pipe_sys_inflight =
-    (if_id_valid_r && id_is_sys_or_trap) ||
-    (id_ex_valid_r && ((id_ex_sys_op_r != SYS_NONE) || id_ex_trap_r)) ||
-    (ex_mem_valid_r && ((ex_mem_sys_op_r != SYS_NONE) || ex_mem_trap_r));
+    (if_id_valid_r && id_is_sys_stall) ||
+    (id_ex_valid_r && id_ex_sys_stall_r) ||
+    (ex_mem_valid_r && ex_mem_sys_stall_r);
 
   // =========================================================================
-  // Branch Predictor: 64-entry Direct-Mapped BTB + 2-bit BHT + 8-entry RAS
+  // Branch Predictor:
+  // - IF Combinational Predecoder (0-miss JAL/C.J/C.JAL/Bxx/C.BEQZ/C.BNEZ/RET targets)
+  // - 256-entry ASID/Priv/SatpMode-tagged Indirect BTB (2-byte indexed pc[8:1])
+  // - Tournament Direction Predictor: 1024 Bimodal + 2048 Gshare + 1024 Chooser
+  //   with speculative + EX/MEM checkpointed 11-bit GHR
+  // - 16-entry Speculative + EX/MEM Checkpointed RAS
   // =========================================================================
-  reg [63:0] btb_valid_r;
-  reg [24:0] btb_tag_r    [0:63];
-  reg [31:0] btb_target_r [0:63];
-  reg [1:0]  btb_type_r   [0:63]; // 00=branch, 01=jal/call, 10=ret, 11=jalr
-  reg [1:0]  bht_cnt_r    [0:63];
+  reg [255:0] btb_valid_r;
+  reg [34:0]  btb_tag_r    [0:255]; // {satp_mode, priv[1:0], ctx[8:0], pc[31:9]}
+  reg [31:0]  btb_target_r [0:255];
 
-  reg [31:0] ras_stack_r  [0:7];
-  reg [2:0]  ras_sp_r;
+  reg [1:0]   bht_bimod_r  [0:1023];
+  reg [1:0]   bht_gshare_r [0:2047];
+  reg [1:0]   bht_choice_r [0:1023];
+  reg [10:0]  spec_ghr_r;
+  reg [10:0]  ex_ghr_r;
+  reg [10:0]  arch_ghr_r;
+
+  reg [31:0]  spec_ras_stack_r [0:15];
+  reg [3:0]   spec_ras_sp_r;
+  reg [4:0]   spec_ras_cnt_r;
+  reg [31:0]  ex_ras_stack_r   [0:15];
+  reg [3:0]   ex_ras_sp_r;
+  reg [4:0]   ex_ras_cnt_r;
+  reg [31:0]  arch_ras_stack_r [0:15];
+  reg [3:0]   arch_ras_sp_r;
+  reg [4:0]   arch_ras_cnt_r;
+
+  // Context tag for BTB: kernel (S/M) stays warm across user process switches;
+  // user (U) isolates processes via ASID ^ root_ppn[8:0] ^ root_ppn[17:9] even when ASID==0
+  wire [8:0] btb_ctx = (priv_r == PRIV_U) ? (csr_satp_r[30:22] ^ csr_satp_r[8:0] ^ csr_satp_r[17:9]) : 9'd0;
 
   // =========================================================================
-  // STAGE 1: IF (2-byte aligned RVC/RV32 fetch + cross-page straddling + skid)
+  // STAGE 1: IF (2-byte aligned RVC/RV32 fetch + 16-bit fetch buffer + dual-word + skid)
   // =========================================================================
   localparam [0:0] IF_LO = 1'b0;
   localparam [0:0] IF_HI = 1'b1;
@@ -374,6 +415,11 @@ module rv32imac_core (
   reg        if_state_r;
   reg [15:0] if_lo16_r;
   reg [31:0] if_lo_pc_r;
+
+  // 16-bit upper-halfword fetch buffer (eliminates RVC/RV32 straddling bubbles)
+  reg        if_buf_valid_r;
+  reg [31:0] if_buf_pc_r;
+  reg [15:0] if_buf_hi16_r;
 
   // 1-entry skid buffer to decouple IF completion from stall_id
   reg        if_skid_valid_r;
@@ -386,34 +432,44 @@ module rv32imac_core (
   reg [31:0] if_skid_tval_r;
   reg        if_skid_pred_taken_r;
   reg [31:0] if_skid_pred_target_r;
+  reg [10:0] if_skid_ghr_r;
+  reg        if_skid_bimod_pred_r;
+  reg        if_skid_gshare_pred_r;
 
   wire        if_flush_any   = flush_mem || flush_ex;
   wire [31:0] if_flush_pc    = flush_mem ? mem_redirect_pc : ex_redirect_pc;
   wire        if_can_fetch   = !if_skid_valid_r && !pipe_sys_inflight && !if_flush_any;
 
-  wire [31:0] if_fetch_va    = (if_state_r == IF_HI) ? (if_lo_pc_r + 32'd2) : pc_r;
+  wire        if_buf_hit     = (if_state_r == IF_LO) && if_buf_valid_r && (if_buf_pc_r == pc_r);
+  wire        if_buf_is_rvc  = if_buf_hit && (if_buf_hi16_r[1:0] != 2'b11);
+  wire        if_buf_is_32   = if_buf_hit && (if_buf_hi16_r[1:0] == 2'b11);
+
+  wire [31:0] if_fetch_va    = (if_state_r == IF_HI) ? (if_lo_pc_r + 32'd2) :
+                               if_buf_is_32          ? (pc_r + 32'd2) :
+                                                       pc_r;
   wire [31:0] if_inst_pc     = (if_state_r == IF_HI) ? if_lo_pc_r : pc_r;
   wire        if_misaligned  = (if_state_r == IF_LO) && pc_r[0];
 
-  assign itlb_req_o       = if_can_fetch && !if_misaligned;
+  assign itlb_req_o       = if_can_fetch && !if_misaligned && !if_buf_is_rvc;
   assign itlb_va_o        = if_fetch_va;
   assign itlb_cancel_o    = if_flush_any;
 
-  assign ic_req_o         = if_can_fetch && !if_misaligned && itlb_ready_i && !itlb_fault_i;
+  assign ic_req_o         = if_can_fetch && !if_misaligned && !if_buf_is_rvc && itlb_ready_i && !itlb_fault_i;
   assign ic_paddr_w_o     = itlb_pa_w_i;
   assign ic_cancel_o      = if_flush_any;
 
   wire        if_lo_sel_hi   = pc_r[1];
   wire [15:0] if_lo16_comb   = if_lo_sel_hi ? ic_rdata_i[31:16] : ic_rdata_i[15:0];
   wire        if_lo_is_32    = (if_lo16_comb[1:0] == 2'b11);
-  wire        if_need_hi     = (if_state_r == IF_LO) && if_lo_sel_hi && if_lo_is_32;
+  wire        if_dual_32     = (if_state_r == IF_LO) && !if_buf_hit && if_lo_sel_hi && if_lo_is_32 && ic_next_valid_i;
+  wire        if_need_hi     = (if_state_r == IF_LO) && !if_buf_hit && if_lo_sel_hi && if_lo_is_32 && !ic_next_valid_i;
 
-  wire if_got_itlb_fault     = if_can_fetch && !if_misaligned && itlb_ready_i && itlb_fault_i;
+  wire if_got_itlb_fault     = if_can_fetch && !if_misaligned && !if_buf_is_rvc && itlb_ready_i && itlb_fault_i;
   wire if_got_ic_resp        = ic_req_o && ic_valid_i;
   wire if_got_ic_err         = if_got_ic_resp && ic_err_i;
   wire if_got_ic_ok          = if_got_ic_resp && !ic_err_i;
 
-  wire if_inst_done          = if_can_fetch && (if_misaligned || if_got_itlb_fault ||
+  wire if_inst_done          = if_can_fetch && (if_misaligned || if_buf_is_rvc || if_got_itlb_fault ||
                                                 if_got_ic_err || (if_got_ic_ok && !if_need_hi));
   wire if_adv_to_hi          = if_got_ic_ok && if_need_hi;
 
@@ -427,19 +483,27 @@ module rv32imac_core (
   reg        if_done_trap;
   reg [3:0]  if_done_cause;
   reg [31:0] if_done_tval;
+  reg        if_done_has_hi16;
+  reg [15:0] if_done_next_hi16;
 
   always @(*) begin
-    if_done_raw   = 32'd0;
-    if_done_rvc   = 1'b0;
-    if_done_snpc  = if_inst_pc + 32'd4;
-    if_done_trap  = 1'b0;
-    if_done_cause = 4'd0;
-    if_done_tval  = 32'd0;
+    if_done_raw       = 32'd0;
+    if_done_rvc       = 1'b0;
+    if_done_snpc      = if_inst_pc + 32'd4;
+    if_done_trap      = 1'b0;
+    if_done_cause     = 4'd0;
+    if_done_tval      = 32'd0;
+    if_done_has_hi16  = 1'b0;
+    if_done_next_hi16 = 16'd0;
 
     if (if_misaligned) begin
       if_done_trap  = 1'b1;
       if_done_cause = EXC_INST_MISALIGNED;
       if_done_tval  = pc_r;
+    end else if (if_buf_is_rvc) begin
+      if_done_raw   = {16'd0, if_buf_hi16_r};
+      if_done_rvc   = 1'b1;
+      if_done_snpc  = pc_r + 32'd2;
     end else if (if_got_itlb_fault) begin
       if_done_trap  = 1'b1;
       if_done_cause = itlb_fault_cause_i;
@@ -449,13 +513,31 @@ module rv32imac_core (
       if_done_cause = EXC_INST_ACCESS;
       if_done_tval  = if_fetch_va;
     end else if (if_state_r == IF_HI) begin
-      if_done_raw   = {ic_rdata_i[15:0], if_lo16_r};
-      if_done_rvc   = 1'b0;
-      if_done_snpc  = if_lo_pc_r + 32'd4;
+      if_done_raw       = {ic_rdata_i[15:0], if_lo16_r};
+      if_done_rvc       = 1'b0;
+      if_done_snpc      = if_lo_pc_r + 32'd4;
+      if_done_has_hi16  = 1'b1;
+      if_done_next_hi16 = ic_rdata_i[31:16];
+    end else if (if_buf_is_32) begin
+      if_done_raw       = {ic_rdata_i[15:0], if_buf_hi16_r};
+      if_done_rvc       = 1'b0;
+      if_done_snpc      = pc_r + 32'd4;
+      if_done_has_hi16  = 1'b1;
+      if_done_next_hi16 = ic_rdata_i[31:16];
+    end else if (if_dual_32) begin
+      if_done_raw       = {ic_rdata_hi_i[15:0], ic_rdata_i[31:16]};
+      if_done_rvc       = 1'b0;
+      if_done_snpc      = pc_r + 32'd4;
+      if_done_has_hi16  = 1'b1;
+      if_done_next_hi16 = ic_rdata_hi_i[31:16];
     end else if (!if_lo_is_32) begin
-      if_done_raw   = {16'd0, if_lo16_comb};
-      if_done_rvc   = 1'b1;
-      if_done_snpc  = pc_r + 32'd2;
+      if_done_raw       = {16'd0, if_lo16_comb};
+      if_done_rvc       = 1'b1;
+      if_done_snpc      = pc_r + 32'd2;
+      if (!if_lo_sel_hi) begin
+        if_done_has_hi16  = 1'b1;
+        if_done_next_hi16 = ic_rdata_i[31:16];
+      end
     end else begin
       if_done_raw   = ic_rdata_i;
       if_done_rvc   = 1'b0;
@@ -463,15 +545,115 @@ module rv32imac_core (
     end
   end
 
+  // IF Combinational Control-Flow Predecoder (handles RV32I + RV32C exact targets)
+  wire [15:0] pre_c = if_done_raw[15:0];
+  wire [31:0] pre_w = if_done_raw;
+  wire [31:0] pre_c_j_imm = {{20{pre_c[12]}}, pre_c[12], pre_c[8], pre_c[10:9], pre_c[6],
+                             pre_c[7], pre_c[2], pre_c[11], pre_c[5:3], 1'b0};
+  wire [31:0] pre_c_b_imm = {{23{pre_c[12]}}, pre_c[12], pre_c[6:5], pre_c[2],
+                             pre_c[11:10], pre_c[4:3], 1'b0};
+  wire [31:0] pre_w_j_imm = {{11{pre_w[31]}}, pre_w[31], pre_w[19:12], pre_w[20], pre_w[30:21], 1'b0};
+  wire [31:0] pre_w_b_imm = {{19{pre_w[31]}}, pre_w[31], pre_w[7], pre_w[30:25], pre_w[11:8], 1'b0};
+
+  reg        pre_is_jal;
+  reg        pre_is_br;
+  reg        pre_is_jalr;
+  reg        pre_is_call;
+  reg        pre_is_ret;
+  reg [31:0] pre_imm;
+
+  wire       pre_w_rd_link  = (pre_w[11:7]  == 5'd1) || (pre_w[11:7]  == 5'd5);
+  wire       pre_w_rs1_link = (pre_w[19:15] == 5'd1) || (pre_w[19:15] == 5'd5);
+
+  always @(*) begin
+    pre_is_jal  = 1'b0;
+    pre_is_br   = 1'b0;
+    pre_is_jalr = 1'b0;
+    pre_is_call = 1'b0;
+    pre_is_ret  = 1'b0;
+    pre_imm     = 32'd0;
+
+    if (!if_done_trap) begin
+      if (if_done_rvc) begin
+        if (pre_c[1:0] == 2'b01) begin
+          case (pre_c[15:13])
+            3'b001: begin // c.jal
+              pre_is_jal  = 1'b1;
+              pre_is_call = 1'b1;
+              pre_imm     = pre_c_j_imm;
+            end
+            3'b101: begin // c.j
+              pre_is_jal  = 1'b1;
+              pre_imm     = pre_c_j_imm;
+            end
+            3'b110, 3'b111: begin // c.beqz, c.bnez
+              pre_is_br   = 1'b1;
+              pre_imm     = pre_c_b_imm;
+            end
+            default: ;
+          endcase
+        end else if ((pre_c[1:0] == 2'b10) && (pre_c[15:13] == 3'b100) &&
+                     (pre_c[6:2] == 5'd0) && (pre_c[11:7] != 5'd0)) begin
+          pre_is_jalr = 1'b1;
+          if (!pre_c[12]) begin
+            // c.jr rs1 (rd=x0)
+            pre_is_ret  = (pre_c[11:7] == 5'd1) || (pre_c[11:7] == 5'd5);
+          end else begin
+            // c.jalr rs1 (rd=x1)
+            pre_is_call = 1'b1;
+            pre_is_ret  = (pre_c[11:7] == 5'd5);
+          end
+        end
+      end else begin
+        case (pre_w[6:0])
+          7'b1101111: begin // jal
+            pre_is_jal  = 1'b1;
+            pre_is_call = pre_w_rd_link;
+            pre_imm     = pre_w_j_imm;
+          end
+          7'b1100011: begin // branch
+            if ((pre_w[14:12] != 3'b010) && (pre_w[14:12] != 3'b011)) begin
+              pre_is_br = 1'b1;
+              pre_imm   = pre_w_b_imm;
+            end
+          end
+          7'b1100111: begin // jal
+            if (pre_w[14:12] == 3'b000) begin
+              pre_is_jalr = 1'b1;
+              pre_is_call = pre_w_rd_link;
+              pre_is_ret  = pre_w_rs1_link && (!pre_w_rd_link || (pre_w[11:7] != pre_w[19:15]));
+            end
+          end
+          default: ;
+        endcase
+      end
+    end
+  end
+
   // Branch predictor lookup on completed IF instruction
-  wire [5:0]  bp_idx        = if_inst_pc[6:1];
-  wire [24:0] bp_tag        = if_inst_pc[31:7];
-  wire        bp_hit        = btb_valid_r[bp_idx] && (btb_tag_r[bp_idx] == bp_tag);
-  wire [1:0]  bp_type       = btb_type_r[bp_idx];
-  wire        bp_take_br    = bht_cnt_r[bp_idx][1];
-  wire [2:0]  ras_top_idx   = ras_sp_r - 3'd1;
-  wire        if_pred_taken = !if_done_trap && bp_hit && ((bp_type != 2'b00) || bp_take_br);
-  wire [31:0] if_pred_targ  = (bp_type == 2'b10) ? ras_stack_r[ras_top_idx] : btb_target_r[bp_idx];
+  wire [7:0]  bp_idx        = if_inst_pc[8:1];
+  wire [34:0] bp_tag        = {csr_satp_r[31], priv_r, btb_ctx, if_inst_pc[31:9]};
+  wire        bp_btb_hit    = btb_valid_r[bp_idx] && (btb_tag_r[bp_idx] == bp_tag);
+  wire [9:0]  if_bimod_idx  = if_inst_pc[10:1];
+  wire [10:0] if_gshare_idx = if_inst_pc[11:1] ^ spec_ghr_r;
+  wire        if_bimod_pred = bht_bimod_r[if_bimod_idx][1];
+  wire        if_gshare_pred= bht_gshare_r[if_gshare_idx][1];
+  wire        if_use_gshare = bht_choice_r[if_bimod_idx][1];
+  wire        if_br_pred    = if_use_gshare ? if_gshare_pred : if_bimod_pred;
+  wire [3:0]  spec_ras_top  = spec_ras_sp_r - 4'd1;
+  wire        spec_ras_valid= (spec_ras_cnt_r != 5'd0);
+  wire        pre_ret_pred  = pre_is_ret && spec_ras_valid;
+  wire [31:0] pre_direct_t  = if_inst_pc + pre_imm;
+
+  wire        if_pred_taken = !if_done_trap && (
+                                pre_is_jal ||
+                                (pre_is_br && if_br_pred) ||
+                                pre_ret_pred ||
+                                (pre_is_jalr && !pre_is_ret && bp_btb_hit)
+                              );
+  wire [31:0] if_pred_targ  = pre_ret_pred ? spec_ras_stack_r[spec_ras_top] :
+                              pre_is_jalr  ? btb_target_r[bp_idx] :
+                                             pre_direct_t;
   wire [31:0] if_next_pc    = if_pred_taken ? if_pred_targ : if_done_snpc;
 
   // =========================================================================
@@ -723,7 +905,11 @@ module rv32imac_core (
               else if (id_inst == 32'h3020_0073) dec_sys_op = SYS_MRET;
               else if (id_inst == 32'h1020_0073) dec_sys_op = SYS_SRET;
               else if (id_inst == 32'h1050_0073) dec_sys_op = SYS_WFI;
-              else if ((id_funct7 == 7'b0001001) && (id_rd == 5'd0)) dec_sys_op = SYS_SFENCE;
+              else if ((id_funct7 == 7'b0001001) && (id_rd == 5'd0)) begin
+                dec_sys_op   = SYS_SFENCE;
+                dec_uses_rs1 = (id_rs1 != 5'd0);
+                dec_uses_rs2 = (id_rs2 != 5'd0);
+              end
               else dec_illegal = 1'b1;
             end
             default: dec_illegal = 1'b1;
@@ -739,7 +925,8 @@ module rv32imac_core (
   wire [3:0]  id_trap_cause = if_id_trap_r ? if_id_trap_cause_r : EXC_ILLEGAL_INST;
   wire [31:0] id_trap_tval  = if_id_trap_r ? if_id_trap_tval_r  : if_id_raw_inst_r;
 
-  assign id_is_sys_or_trap  = id_trap || (dec_sys_op != SYS_NONE);
+  wire id_is_pure_csr_read  = (dec_sys_op == SYS_CSR) && (id_funct3[1:0] != 2'b01) && (id_rs1 == 5'd0);
+  assign id_is_sys_stall    = id_trap || ((dec_sys_op != SYS_NONE) && !id_is_pure_csr_read);
 
   // Register file read with WB -> ID bypass
   wire wb_write_en = mem_wb_valid_r && !mem_wb_trapped_r && mem_wb_rd_we_r && (mem_wb_rd_r != 5'd0);
@@ -748,19 +935,19 @@ module rv32imac_core (
   wire [31:0] id_rs2_val = (id_rs2 == 5'd0) ? 32'd0 :
                            (wb_write_en && (mem_wb_rd_r == id_rs2)) ? mem_wb_wdata_r : gpr_r[id_rs2];
 
-  // Load-use / AMO-use / CSR-use 1-cycle stall detection
+  // Load-use / AMO-use / CSR-use 1-cycle stall detection (Store rs2 forwarded WB->MEM, no stall!)
   wire id_ex_produces_in_mem = id_ex_valid_r && !id_ex_trap_r &&
                                (id_ex_is_load_r || id_ex_is_amo_r || (id_ex_sys_op_r == SYS_CSR)) &&
                                (id_ex_rd_r != 5'd0);
   wire id_load_use_hazard    = if_id_valid_r && !id_trap && id_ex_produces_in_mem &&
                                ((dec_uses_rs1 && (id_ex_rd_r == id_rs1)) ||
-                                (dec_uses_rs2 && (id_ex_rd_r == id_rs2)));
+                                (dec_uses_rs2 && !dec_is_store && (id_ex_rd_r == id_rs2)));
 
-  // Call/Return classification for RAS
+  // Call/Return classification for RAS (exact RISC-V Spec Table 2.1 parity with IF predecode)
   wire id_rd_is_link  = (id_rd == 5'd1) || (id_rd == 5'd5);
   wire id_rs1_is_link = (id_rs1 == 5'd1) || (id_rs1 == 5'd5);
   wire id_is_call     = (dec_is_jal || dec_is_jalr) && id_rd_is_link;
-  wire id_is_ret      = dec_is_jalr && !id_rd_is_link && id_rs1_is_link && (id_rs1 != id_rd);
+  wire id_is_ret      = dec_is_jalr && id_rs1_is_link && (!id_rd_is_link || (id_rd != id_rs1));
 
   // =========================================================================
   // STAGE 3: EX (Forwarding + ALU + RV32M MulDiv + Branch Resolution)
@@ -1027,7 +1214,7 @@ module rv32imac_core (
   wire [31:0] mem_va         = ex_mem_alu_res_r;
   wire [31:0] mem_va1        = {mem_va[31:2] + 30'd1, 2'b00};
   wire [1:0]  mem_size       = ex_mem_funct3_r[1:0]; // 0=B, 1=H, 2=W
-  // Narrow-unaligned halfword at va[1:0]==2'b01 spans lanes [2:1], requiring a 4B AXI container
+  // Narrow-unaligned halfword at va[1:0]==2'b01 spans lanes [2:1], requiring a 4B AXI containe
   wire [1:0]  mem_dc_size    = ((mem_size == 2'd1) && (mem_va[1:0] == 2'b01)) ? 2'd2 : mem_size;
   wire        mem_cross_word = ((mem_size == 2'd1) && (mem_va[1:0] == 2'b11)) ||
                                ((mem_size == 2'd2) && (mem_va[1:0] != 2'b00));
@@ -1035,26 +1222,30 @@ module rv32imac_core (
   wire        mem_is_sc      = ex_mem_is_amo_r && (ex_mem_amo_op_r == 5'b00011);
   wire        mem_is_rmw_amo = ex_mem_is_amo_r && !mem_is_lr && !mem_is_sc;
 
+  // WB -> MEM store-data / sfence rs2 forwarding
+  wire [31:0] mem_rs2_fwd = ((ex_mem_rs2_r != 5'd0) && wb_write_en && (mem_wb_rd_r == ex_mem_rs2_r))
+                            ? mem_wb_wdata_r : ex_mem_rs2_val_r;
+
   // Aligned store lane formatting
   reg [31:0] st_aligned_wdata;
   reg [3:0]  st_aligned_wstrb;
   always @(*) begin
-    st_aligned_wdata = ex_mem_rs2_val_r;
+    st_aligned_wdata = mem_rs2_fwd;
     st_aligned_wstrb = 4'b1111;
     case (mem_size)
       2'd0: begin // sb
-        st_aligned_wdata = {4{ex_mem_rs2_val_r[7:0]}};
+        st_aligned_wdata = {4{mem_rs2_fwd[7:0]}};
         st_aligned_wstrb = 4'b0001 << mem_va[1:0];
       end
       2'd1: begin // sh (aligned within word: off 0,1,2)
         case (mem_va[1:0])
-          2'b00: begin st_aligned_wdata = {16'd0, ex_mem_rs2_val_r[15:0]};        st_aligned_wstrb = 4'b0011; end
-          2'b01: begin st_aligned_wdata = {8'd0,  ex_mem_rs2_val_r[15:0], 8'd0};  st_aligned_wstrb = 4'b0110; end
-          default: begin st_aligned_wdata = {ex_mem_rs2_val_r[15:0], 16'd0};      st_aligned_wstrb = 4'b1100; end
+          2'b00: begin st_aligned_wdata = {16'd0, mem_rs2_fwd[15:0]};        st_aligned_wstrb = 4'b0011; end
+          2'b01: begin st_aligned_wdata = {8'd0,  mem_rs2_fwd[15:0], 8'd0};  st_aligned_wstrb = 4'b0110; end
+          default: begin st_aligned_wdata = {mem_rs2_fwd[15:0], 16'd0};      st_aligned_wstrb = 4'b1100; end
         endcase
       end
       default: begin // sw (aligned)
-        st_aligned_wdata = ex_mem_rs2_val_r;
+        st_aligned_wdata = mem_rs2_fwd;
         st_aligned_wstrb = 4'b1111;
       end
     endcase
@@ -1068,24 +1259,24 @@ module rv32imac_core (
     st_unal_wdata1 = 32'd0; st_unal_wstrb1 = 4'b0000;
     if (mem_size == 2'd1) begin
       // sh at va[1:0] == 3
-      st_unal_wdata0 = {ex_mem_rs2_val_r[7:0], 24'd0};
+      st_unal_wdata0 = {mem_rs2_fwd[7:0], 24'd0};
       st_unal_wstrb0 = 4'b1000;
-      st_unal_wdata1 = {24'd0, ex_mem_rs2_val_r[15:8]};
+      st_unal_wdata1 = {24'd0, mem_rs2_fwd[15:8]};
       st_unal_wstrb1 = 4'b0001;
     end else begin
       // sw at va[1:0] == 1, 2, 3
       case (mem_va[1:0])
         2'b01: begin
-          st_unal_wdata0 = {ex_mem_rs2_val_r[23:0], 8'd0};  st_unal_wstrb0 = 4'b1110;
-          st_unal_wdata1 = {24'd0, ex_mem_rs2_val_r[31:24]}; st_unal_wstrb1 = 4'b0001;
+          st_unal_wdata0 = {mem_rs2_fwd[23:0], 8'd0};  st_unal_wstrb0 = 4'b1110;
+          st_unal_wdata1 = {24'd0, mem_rs2_fwd[31:24]}; st_unal_wstrb1 = 4'b0001;
         end
         2'b10: begin
-          st_unal_wdata0 = {ex_mem_rs2_val_r[15:0], 16'd0}; st_unal_wstrb0 = 4'b1100;
-          st_unal_wdata1 = {16'd0, ex_mem_rs2_val_r[31:16]}; st_unal_wstrb1 = 4'b0011;
+          st_unal_wdata0 = {mem_rs2_fwd[15:0], 16'd0}; st_unal_wstrb0 = 4'b1100;
+          st_unal_wdata1 = {16'd0, mem_rs2_fwd[31:16]}; st_unal_wstrb1 = 4'b0011;
         end
         default: begin // 2'b11
-          st_unal_wdata0 = {ex_mem_rs2_val_r[7:0], 24'd0};  st_unal_wstrb0 = 4'b1000;
-          st_unal_wdata1 = {8'd0, ex_mem_rs2_val_r[31:8]}; st_unal_wstrb1 = 4'b0111;
+          st_unal_wdata0 = {mem_rs2_fwd[7:0], 24'd0};  st_unal_wstrb0 = 4'b1000;
+          st_unal_wdata1 = {8'd0, mem_rs2_fwd[31:8]}; st_unal_wstrb1 = 4'b0111;
         end
       endcase
     end
@@ -1121,20 +1312,20 @@ module rv32imac_core (
   reg [31:0] amo_new_val;
   always @(*) begin
     case (ex_mem_amo_op_r)
-      5'b00001: amo_new_val = ex_mem_rs2_val_r;                                                            // amoswap
-      5'b00000: amo_new_val = mem_tmp_data_r + ex_mem_rs2_val_r;                                           // amoadd
-      5'b00100: amo_new_val = mem_tmp_data_r ^ ex_mem_rs2_val_r;                                           // amoxor
-      5'b01100: amo_new_val = mem_tmp_data_r & ex_mem_rs2_val_r;                                           // amoand
-      5'b01000: amo_new_val = mem_tmp_data_r | ex_mem_rs2_val_r;                                           // amoor
-      5'b10000: amo_new_val = ($signed(mem_tmp_data_r) < $signed(ex_mem_rs2_val_r)) ? mem_tmp_data_r : ex_mem_rs2_val_r; // amomin
-      5'b10100: amo_new_val = ($signed(mem_tmp_data_r) > $signed(ex_mem_rs2_val_r)) ? mem_tmp_data_r : ex_mem_rs2_val_r; // amomax
-      5'b11000: amo_new_val = (mem_tmp_data_r < ex_mem_rs2_val_r) ? mem_tmp_data_r : ex_mem_rs2_val_r;     // amominu
-      5'b11100: amo_new_val = (mem_tmp_data_r > ex_mem_rs2_val_r) ? mem_tmp_data_r : ex_mem_rs2_val_r;     // amomaxu
+      5'b00001: amo_new_val = mem_rs2_fwd;                                                            // amoswap
+      5'b00000: amo_new_val = mem_tmp_data_r + mem_rs2_fwd;                                           // amoadd
+      5'b00100: amo_new_val = mem_tmp_data_r ^ mem_rs2_fwd;                                           // amoxo
+      5'b01100: amo_new_val = mem_tmp_data_r & mem_rs2_fwd;                                           // amoand
+      5'b01000: amo_new_val = mem_tmp_data_r | mem_rs2_fwd;                                           // amoo
+      5'b10000: amo_new_val = ($signed(mem_tmp_data_r) < $signed(mem_rs2_fwd)) ? mem_tmp_data_r : mem_rs2_fwd; // amomin
+      5'b10100: amo_new_val = ($signed(mem_tmp_data_r) > $signed(mem_rs2_fwd)) ? mem_tmp_data_r : mem_rs2_fwd; // amomax
+      5'b11000: amo_new_val = (mem_tmp_data_r < mem_rs2_fwd) ? mem_tmp_data_r : mem_rs2_fwd;          // amominu
+      5'b11100: amo_new_val = (mem_tmp_data_r > mem_rs2_fwd) ? mem_tmp_data_r : mem_rs2_fwd;          // amomaxu
       default:  amo_new_val = mem_tmp_data_r;
     endcase
   end
 
-  // Main MEM stage combinational controller
+  // Main MEM stage combinational controlle
   wire mem_intr_take = ex_mem_valid_r && (mem_state_r == MEM_IDLE) && !mem_started_r && intr_any_pending;
 
   reg        mem_stall_c;
@@ -1151,6 +1342,10 @@ module rv32imac_core (
   reg        mem_do_sret_c;
   reg        mem_do_csr_wr_c;
   reg        mem_tlb_flush_c;
+  reg        mem_tlb_flush_by_va_c;
+  reg [19:0] mem_tlb_flush_vpn_c;
+  reg        mem_tlb_flush_by_asid_c;
+  reg [8:0]  mem_tlb_flush_asid_c;
   reg        mem_dtlb_req_c;
   reg        mem_dtlb_store_c;
   reg [31:0] mem_dtlb_va_c;
@@ -1190,9 +1385,13 @@ module rv32imac_core (
     mem_sync_rd_c       = 1'b0;
     mem_do_mret_c       = 1'b0;
     mem_do_sret_c       = 1'b0;
-    mem_do_csr_wr_c     = 1'b0;
-    mem_tlb_flush_c     = 1'b0;
-    mem_dtlb_req_c      = 1'b0;
+    mem_do_csr_wr_c         = 1'b0;
+    mem_tlb_flush_c         = 1'b0;
+    mem_tlb_flush_by_va_c   = 1'b0;
+    mem_tlb_flush_vpn_c     = 20'd0;
+    mem_tlb_flush_by_asid_c = 1'b0;
+    mem_tlb_flush_asid_c    = 9'd0;
+    mem_dtlb_req_c          = 1'b0;
     mem_dtlb_store_c    = 1'b0;
     mem_dtlb_va_c       = mem_va;
     mem_dtlb_ack_c      = 1'b0;
@@ -1314,10 +1513,14 @@ module rv32imac_core (
                   mem_retire_c     = 1'b1;
                   mem_lr_clr_c     = 1'b1;
                 end else begin
-                  mem_tlb_flush_c  = 1'b1;
-                  mem_flush_c      = 1'b1;
-                  mem_redir_pc_c   = ex_mem_snpc_r;
-                  mem_retire_c     = 1'b1;
+                  mem_tlb_flush_c         = 1'b1;
+                  mem_tlb_flush_by_va_c   = (ex_mem_csr_rs1_r != 5'd0);
+                  mem_tlb_flush_vpn_c     = ex_mem_csr_wval_r[31:12];
+                  mem_tlb_flush_by_asid_c = (ex_mem_rs2_r != 5'd0);
+                  mem_tlb_flush_asid_c    = mem_rs2_fwd[8:0];
+                  mem_flush_c             = 1'b1;
+                  mem_redir_pc_c          = ex_mem_snpc_r;
+                  mem_retire_c            = 1'b1;
                 end
               end
               SYS_FENCEI: begin
@@ -1341,12 +1544,9 @@ module rv32imac_core (
                   if (csr_do_wr) begin
                     mem_flush_c    = 1'b1;
                     mem_redir_pc_c = ex_mem_snpc_r;
-                    if ((csr_c == 12'h180) && (csr_new_val != csr_satp_r)) begin
-                      // Flush TLB if mode changed or ASID==0 (matches bare-metal & Linux ASID switch)
-                      if ((csr_new_val[31] != csr_satp_r[31]) || (csr_new_val[30:22] == 9'd0) ||
-                          (csr_new_val[30:22] == csr_satp_r[30:22])) begin
-                        mem_tlb_flush_c = 1'b1;
-                      end
+                    if ((csr_c == 12'h180) && (csr_new_val[31] != csr_satp_r[31])) begin
+                      // Flush TLB on Sv32 enable/disable; non-global entries are tagged by (asid, root_ppn)
+                      mem_tlb_flush_c = 1'b1;
                     end
                   end
                   if (csr_is_volatile) begin
@@ -1434,7 +1634,7 @@ module rv32imac_core (
                 mem_skip_diff_c     = is_mmio_hi(dtlb_pa_i[31:27]);
                 mem_store_tap_v_c   = 1'b1;
                 mem_store_tap_pa_c  = dtlb_pa_i;
-                mem_store_tap_wd_c  = ex_mem_rs2_val_r;
+                mem_store_tap_wd_c  = mem_rs2_fwd;
                 mem_perf_dtlb_hit_c = dtlb_hit_i;
                 mem_retire_c        = 1'b1;
               end
@@ -1559,7 +1759,7 @@ module rv32imac_core (
                   dc_req_o   = 1'b1;
                   dc_we_o    = 1'b1;
                   dc_paddr_o = dtlb_pa_i;
-                  dc_wdata_o = ex_mem_rs2_val_r;
+                  dc_wdata_o = mem_rs2_fwd;
                   dc_wstrb_o = 4'b1111;
                   dc_size_o  = 2'd2;
                   if (!dc_valid_i) begin
@@ -1578,7 +1778,7 @@ module rv32imac_core (
                     mem_skip_diff_c     = is_mmio_hi(dtlb_pa_i[31:27]);
                     mem_store_tap_v_c   = 1'b1;
                     mem_store_tap_pa_c  = dtlb_pa_i;
-                    mem_store_tap_wd_c  = ex_mem_rs2_val_r;
+                    mem_store_tap_wd_c  = mem_rs2_fwd;
                     mem_perf_dtlb_hit_c = dtlb_hit_i;
                     mem_retire_c        = 1'b1;
                   end
@@ -1793,23 +1993,55 @@ module rv32imac_core (
     end
   end
 
-  assign stall_mem       = mem_stall_c;
-  assign flush_mem       = mem_flush_c;
-  assign mem_redirect_pc = mem_redir_pc_c;
-  assign tlb_flush_o     = mem_tlb_flush_c;
-  assign dtlb_req_o      = mem_dtlb_req_c;
-  assign dtlb_is_store_o = mem_dtlb_store_c;
-  assign dtlb_va_o       = mem_dtlb_va_c;
-  assign dtlb_fault_ack_o= mem_dtlb_ack_c;
-  assign fencei_req_o    = mem_fencei_req_c;
-  assign perf_dtlb_hit_o = mem_perf_dtlb_hit_c;
-  assign perf_irq_o      = mem_intr_take;
+  assign stall_mem           = mem_stall_c;
+  assign flush_mem           = mem_flush_c;
+  assign mem_redirect_pc     = mem_redir_pc_c;
+  assign tlb_flush_o         = mem_tlb_flush_c;
+  assign tlb_flush_by_va_o   = mem_tlb_flush_by_va_c;
+  assign tlb_flush_vpn_o     = mem_tlb_flush_vpn_c;
+  assign tlb_flush_by_asid_o = mem_tlb_flush_by_asid_c;
+  assign tlb_flush_asid_o    = mem_tlb_flush_asid_c;
+  assign dtlb_req_o          = mem_dtlb_req_c;
+  assign dtlb_is_store_o     = mem_dtlb_store_c;
+  assign dtlb_va_o           = mem_dtlb_va_c;
+  assign dtlb_fault_ack_o    = mem_dtlb_ack_c;
+  assign fencei_req_o        = mem_fencei_req_c;
+  assign perf_dtlb_hit_o     = mem_perf_dtlb_hit_c;
+  assign perf_irq_o          = mem_intr_take;
 
   // =========================================================================
   // Sequential State Updates
   // =========================================================================
-  wire [5:0]  ex_bp_idx = id_ex_pc_r[6:1];
-  wire [24:0] ex_bp_tag = id_ex_pc_r[31:7];
+  wire [7:0]  ex_bp_idx     = id_ex_pc_r[8:1];
+  wire [34:0] ex_bp_tag     = {csr_satp_r[31], priv_r, btb_ctx, id_ex_pc_r[31:9]};
+  wire [9:0]  ex_bimod_idx  = id_ex_pc_r[10:1];
+  wire [10:0] ex_gshare_idx = id_ex_pc_r[11:1] ^ id_ex_ghr_r;
+
+  wire        mem_arch_br   = mem_retire_c && !mem_trap_fire_c && ex_mem_is_branch_r;
+  wire [10:0] next_arch_ghr = mem_arch_br ? {arch_ghr_r[9:0], ex_mem_br_taken_r} : arch_ghr_r;
+  wire        ex_upd_br     = ex_resolve_fire && id_ex_is_branch_r;
+  wire [10:0] next_ex_ghr   = ex_upd_br ? {ex_ghr_r[9:0], ex_actual_taken} : ex_ghr_r;
+
+  wire        mem_arch_call = mem_retire_c && !mem_trap_fire_c && ex_mem_is_call_r;
+  wire        mem_arch_ret  = mem_retire_c && !mem_trap_fire_c && ex_mem_is_ret_r;
+  wire [3:0]  next_arch_sp  = (mem_arch_call && mem_arch_ret)            ? arch_ras_sp_r :
+                              mem_arch_call                              ? (arch_ras_sp_r + 4'd1) :
+                              (mem_arch_ret && (arch_ras_cnt_r != 5'd0)) ? (arch_ras_sp_r - 4'd1) :
+                                                                           arch_ras_sp_r;
+  wire [4:0]  next_arch_cnt = (mem_arch_call && mem_arch_ret)            ? ((arch_ras_cnt_r == 5'd0)  ? 5'd1  : arch_ras_cnt_r) :
+                              mem_arch_call                              ? ((arch_ras_cnt_r == 5'd16) ? 5'd16 : (arch_ras_cnt_r + 5'd1)) :
+                              mem_arch_ret                               ? ((arch_ras_cnt_r == 5'd0)  ? 5'd0  : (arch_ras_cnt_r - 5'd1)) :
+                                                                           arch_ras_cnt_r;
+  wire        ex_upd_call   = ex_resolve_fire && id_ex_is_call_r;
+  wire        ex_upd_ret    = ex_resolve_fire && id_ex_is_ret_r;
+  wire [3:0]  next_ex_sp    = (ex_upd_call && ex_upd_ret)                ? ex_ras_sp_r :
+                              ex_upd_call                                ? (ex_ras_sp_r + 4'd1) :
+                              (ex_upd_ret && (ex_ras_cnt_r != 5'd0))     ? (ex_ras_sp_r - 4'd1) :
+                                                                           ex_ras_sp_r;
+  wire [4:0]  next_ex_cnt   = (ex_upd_call && ex_upd_ret)                ? ((ex_ras_cnt_r == 5'd0)  ? 5'd1  : ex_ras_cnt_r) :
+                              ex_upd_call                                ? ((ex_ras_cnt_r == 5'd16) ? 5'd16 : (ex_ras_cnt_r + 5'd1)) :
+                              ex_upd_ret                                 ? ((ex_ras_cnt_r == 5'd0)  ? 5'd0  : (ex_ras_cnt_r - 5'd1)) :
+                                                                           ex_ras_cnt_r;
 
   integer i;
   always @(posedge clock) begin
@@ -1846,21 +2078,41 @@ module rv32imac_core (
       csr_minstret_r      <= 64'd0;
 
       // Branch predictor reset
-      btb_valid_r <= 64'd0;
-      ras_sp_r    <= 3'd0;
-      for (i = 0; i < 64; i = i + 1) begin
-        btb_tag_r[i]    <= 25'd0;
+      btb_valid_r <= 256'd0;
+      spec_ghr_r  <= 11'd0;
+      ex_ghr_r    <= 11'd0;
+      arch_ghr_r  <= 11'd0;
+      spec_ras_sp_r  <= 4'd0;
+      spec_ras_cnt_r <= 5'd0;
+      ex_ras_sp_r    <= 4'd0;
+      ex_ras_cnt_r   <= 5'd0;
+      arch_ras_sp_r  <= 4'd0;
+      arch_ras_cnt_r <= 5'd0;
+      for (i = 0; i < 256; i = i + 1) begin
+        btb_tag_r[i]    <= 35'd0;
         btb_target_r[i] <= 32'd0;
-        btb_type_r[i]   <= 2'd0;
-        bht_cnt_r[i]    <= 2'b01;
       end
-      for (i = 0; i < 8; i = i + 1) ras_stack_r[i] <= 32'd0;
+      for (i = 0; i < 1024; i = i + 1) begin
+        bht_bimod_r[i]  <= 2'b01;
+        bht_choice_r[i] <= 2'b01;
+      end
+      for (i = 0; i < 2048; i = i + 1) begin
+        bht_gshare_r[i] <= 2'b01;
+      end
+      for (i = 0; i < 16; i = i + 1) begin
+        spec_ras_stack_r[i] <= 32'd0;
+        ex_ras_stack_r[i]   <= 32'd0;
+        arch_ras_stack_r[i] <= 32'd0;
+      end
 
       // IF
       pc_r                  <= RESET_PC;
       if_state_r            <= IF_LO;
       if_lo16_r             <= 16'd0;
       if_lo_pc_r            <= 32'd0;
+      if_buf_valid_r        <= 1'b0;
+      if_buf_pc_r           <= 32'd0;
+      if_buf_hi16_r         <= 16'd0;
       if_skid_valid_r       <= 1'b0;
       if_skid_pc_r          <= 32'd0;
       if_skid_snpc_r        <= 32'd0;
@@ -1871,6 +2123,9 @@ module rv32imac_core (
       if_skid_tval_r        <= 32'd0;
       if_skid_pred_taken_r  <= 1'b0;
       if_skid_pred_target_r <= 32'd0;
+      if_skid_ghr_r         <= 11'd0;
+      if_skid_bimod_pred_r  <= 1'b0;
+      if_skid_gshare_pred_r <= 1'b0;
 
       // IF/ID
       if_id_valid_r       <= 1'b0;
@@ -1883,6 +2138,9 @@ module rv32imac_core (
       if_id_trap_tval_r   <= 32'd0;
       if_id_pred_taken_r  <= 1'b0;
       if_id_pred_target_r <= 32'd0;
+      if_id_ghr_r         <= 11'd0;
+      if_id_bimod_pred_r  <= 1'b0;
+      if_id_gshare_pred_r <= 1'b0;
 
       // ID/EX
       id_ex_valid_r       <= 1'b0;
@@ -1894,6 +2152,9 @@ module rv32imac_core (
       id_ex_trap_tval_r   <= 32'd0;
       id_ex_pred_taken_r  <= 1'b0;
       id_ex_pred_target_r <= 32'd0;
+      id_ex_ghr_r         <= 11'd0;
+      id_ex_bimod_pred_r  <= 1'b0;
+      id_ex_gshare_pred_r <= 1'b0;
       id_ex_rs1_r         <= 5'd0;
       id_ex_rs2_r         <= 5'd0;
       id_ex_rd_r          <= 5'd0;
@@ -1913,6 +2174,7 @@ module rv32imac_core (
       id_ex_is_muldiv_r   <= 1'b0;
       id_ex_funct3_r      <= 3'd0;
       id_ex_sys_op_r      <= SYS_NONE;
+      id_ex_sys_stall_r   <= 1'b0;
       id_ex_csr_addr_r    <= 12'd0;
       id_ex_csr_use_imm_r <= 1'b0;
       id_ex_is_call_r     <= 1'b0;
@@ -1932,6 +2194,7 @@ module rv32imac_core (
       ex_mem_rd_r          <= 5'd0;
       ex_mem_rd_we_r       <= 1'b0;
       ex_mem_alu_res_r     <= 32'd0;
+      ex_mem_rs2_r         <= 5'd0;
       ex_mem_rs2_val_r     <= 32'd0;
       ex_mem_is_load_r     <= 1'b0;
       ex_mem_is_store_r    <= 1'b0;
@@ -1939,10 +2202,15 @@ module rv32imac_core (
       ex_mem_amo_op_r      <= 5'd0;
       ex_mem_funct3_r      <= 3'd0;
       ex_mem_sys_op_r      <= SYS_NONE;
+      ex_mem_sys_stall_r   <= 1'b0;
       ex_mem_csr_addr_r    <= 12'd0;
       ex_mem_csr_rs1_r     <= 5'd0;
       ex_mem_csr_use_imm_r <= 1'b0;
       ex_mem_csr_wval_r    <= 32'd0;
+      ex_mem_is_branch_r   <= 1'b0;
+      ex_mem_br_taken_r    <= 1'b0;
+      ex_mem_is_call_r     <= 1'b0;
+      ex_mem_is_ret_r      <= 1'b0;
 
       mem_state_r          <= MEM_IDLE;
       mem_started_r        <= 1'b0;
@@ -2142,7 +2410,7 @@ module rv32imac_core (
         endcase
       end
 
-      // Populate MEM/WB register
+      // Populate MEM/WB registe
       if (mem_intr_take) begin
         mem_wb_valid_r        <= 1'b0;
         mem_wb_intr_valid_r   <= 1'b1;
@@ -2207,41 +2475,104 @@ module rv32imac_core (
         end
       end
 
-      // BTB / BHT / RAS update on EX control-flow resolution
-      if ((mem_state_r == MEM_FENCEI && fencei_done_i) ||
-          mem_tlb_flush_c ||
-          (mem_do_csr_wr_c && (csr_c == 12'h180))) begin
-        btb_valid_r <= 64'd0;
-      end else if (ex_resolve_fire && !ex_is_cf &&
-                   (id_ex_pred_taken_r || (btb_valid_r[ex_bp_idx] && (btb_tag_r[ex_bp_idx] == ex_bp_tag)))) begin
-        // Evict stale/aliased BTB entry on non-CF false hit
-        btb_valid_r[ex_bp_idx] <= 1'b0;
-      end else if (ex_resolve_fire && ex_is_cf) begin
+      // BTB / Tournament BHT / Checkpointed GHR & RAS Updates
+      // Indirect BTB only flushed on fence.i (ASID/Priv/SatpMode tags keep entries warm across switches!)
+      if (mem_state_r == MEM_FENCEI && fencei_done_i) begin
+        btb_valid_r <= 256'd0;
+      end else if (ex_resolve_fire && id_ex_is_jalr_r && !id_ex_is_ret_r) begin
+        btb_valid_r[ex_bp_idx]  <= 1'b1;
+        btb_tag_r[ex_bp_idx]    <= ex_bp_tag;
+        btb_target_r[ex_bp_idx] <= ex_actual_targ;
+      end
+
+      // Tournament BHT training ONLY on conditional branches (never on JAL/JALR)
+      if (ex_resolve_fire && id_ex_is_branch_r) begin
         if (ex_actual_taken) begin
-          btb_valid_r[ex_bp_idx]  <= 1'b1;
-          btb_tag_r[ex_bp_idx]    <= ex_bp_tag;
-          btb_target_r[ex_bp_idx] <= ex_actual_targ;
-          btb_type_r[ex_bp_idx]   <= id_ex_is_branch_r ? 2'b00 :
-                                     id_ex_is_ret_r    ? 2'b10 :
-                                     id_ex_is_jal_r    ? 2'b01 : 2'b11;
+          if (bht_bimod_r[ex_bimod_idx]   != 2'b11) bht_bimod_r[ex_bimod_idx]   <= bht_bimod_r[ex_bimod_idx]   + 2'd1;
+          if (bht_gshare_r[ex_gshare_idx] != 2'b11) bht_gshare_r[ex_gshare_idx] <= bht_gshare_r[ex_gshare_idx] + 2'd1;
+        end else begin
+          if (bht_bimod_r[ex_bimod_idx]   != 2'b00) bht_bimod_r[ex_bimod_idx]   <= bht_bimod_r[ex_bimod_idx]   - 2'd1;
+          if (bht_gshare_r[ex_gshare_idx] != 2'b00) bht_gshare_r[ex_gshare_idx] <= bht_gshare_r[ex_gshare_idx] - 2'd1;
         end
-        if (id_ex_is_branch_r) begin
-          if (btb_valid_r[ex_bp_idx] && (btb_tag_r[ex_bp_idx] == ex_bp_tag)) begin
-            if (ex_actual_taken) begin
-              if (bht_cnt_r[ex_bp_idx] != 2'b11) bht_cnt_r[ex_bp_idx] <= bht_cnt_r[ex_bp_idx] + 2'd1;
-            end else begin
-              if (bht_cnt_r[ex_bp_idx] != 2'b00) bht_cnt_r[ex_bp_idx] <= bht_cnt_r[ex_bp_idx] - 2'd1;
-            end
-          end else if (ex_actual_taken) begin
-            bht_cnt_r[ex_bp_idx] <= 2'b10;
+        if (id_ex_gshare_pred_r != id_ex_bimod_pred_r) begin
+          if (id_ex_gshare_pred_r == ex_actual_taken) begin
+            if (bht_choice_r[ex_bimod_idx] != 2'b11) bht_choice_r[ex_bimod_idx] <= bht_choice_r[ex_bimod_idx] + 2'd1;
+          end else begin
+            if (bht_choice_r[ex_bimod_idx] != 2'b00) bht_choice_r[ex_bimod_idx] <= bht_choice_r[ex_bimod_idx] - 2'd1;
           end
         end
-        // RAS push/pop
-        if (id_ex_is_call_r) begin
-          ras_stack_r[ras_sp_r] <= id_ex_snpc_r;
-          ras_sp_r              <= ras_sp_r + 3'd1;
-        end else if (id_ex_is_ret_r) begin
-          ras_sp_r <= ras_sp_r - 3'd1;
+      end
+
+      // Architectural, EX, and Speculative GHR with exact flush rollback
+      arch_ghr_r <= next_arch_ghr;
+      if (flush_mem) begin
+        ex_ghr_r   <= next_arch_ghr;
+        spec_ghr_r <= next_arch_ghr;
+      end else begin
+        ex_ghr_r <= next_ex_ghr;
+        if (flush_ex) begin
+          spec_ghr_r <= next_ex_ghr;
+        end else if (if_inst_done && !if_done_trap && pre_is_br) begin
+          spec_ghr_r <= {spec_ghr_r[9:0], if_pred_taken};
+        end
+      end
+
+      // Architectural, EX, and Speculative 16-entry RAS with exact flush rollback
+      arch_ras_sp_r  <= next_arch_sp;
+      arch_ras_cnt_r <= next_arch_cnt;
+      if (mem_arch_call) begin
+        if (mem_arch_ret) arch_ras_stack_r[arch_ras_sp_r - 4'd1] <= ex_mem_snpc_r;
+        else              arch_ras_stack_r[arch_ras_sp_r]        <= ex_mem_snpc_r;
+      end
+
+      if (flush_mem) begin
+        ex_ras_sp_r    <= next_arch_sp;
+        ex_ras_cnt_r   <= next_arch_cnt;
+        spec_ras_sp_r  <= next_arch_sp;
+        spec_ras_cnt_r <= next_arch_cnt;
+        for (i = 0; i < 16; i = i + 1) begin
+          ex_ras_stack_r[i]   <= arch_ras_stack_r[i];
+          spec_ras_stack_r[i] <= arch_ras_stack_r[i];
+        end
+        if (mem_arch_call) begin
+          if (mem_arch_ret) begin
+            ex_ras_stack_r[arch_ras_sp_r - 4'd1]   <= ex_mem_snpc_r;
+            spec_ras_stack_r[arch_ras_sp_r - 4'd1] <= ex_mem_snpc_r;
+          end else begin
+            ex_ras_stack_r[arch_ras_sp_r]          <= ex_mem_snpc_r;
+            spec_ras_stack_r[arch_ras_sp_r]        <= ex_mem_snpc_r;
+          end
+        end
+      end else begin
+        ex_ras_sp_r  <= next_ex_sp;
+        ex_ras_cnt_r <= next_ex_cnt;
+        if (ex_upd_call) begin
+          if (ex_upd_ret) ex_ras_stack_r[ex_ras_sp_r - 4'd1] <= id_ex_snpc_r;
+          else            ex_ras_stack_r[ex_ras_sp_r]        <= id_ex_snpc_r;
+        end
+
+        if (flush_ex) begin
+          spec_ras_sp_r  <= next_ex_sp;
+          spec_ras_cnt_r <= next_ex_cnt;
+          for (i = 0; i < 16; i = i + 1) begin
+            spec_ras_stack_r[i] <= ex_ras_stack_r[i];
+          end
+          if (ex_upd_call) begin
+            if (ex_upd_ret) spec_ras_stack_r[ex_ras_sp_r - 4'd1] <= id_ex_snpc_r;
+            else            spec_ras_stack_r[ex_ras_sp_r]        <= id_ex_snpc_r;
+          end
+        end else if (if_inst_done && !if_done_trap) begin
+          if (pre_is_call && pre_is_ret) begin
+            spec_ras_stack_r[spec_ras_sp_r - 4'd1] <= if_done_snpc;
+            if (spec_ras_cnt_r == 5'd0) spec_ras_cnt_r <= 5'd1;
+          end else if (pre_is_call) begin
+            spec_ras_stack_r[spec_ras_sp_r] <= if_done_snpc;
+            spec_ras_sp_r                   <= spec_ras_sp_r + 4'd1;
+            if (spec_ras_cnt_r != 5'd16) spec_ras_cnt_r <= spec_ras_cnt_r + 5'd1;
+          end else if (pre_is_ret && (spec_ras_cnt_r != 5'd0)) begin
+            spec_ras_sp_r  <= spec_ras_sp_r - 4'd1;
+            spec_ras_cnt_r <= spec_ras_cnt_r - 5'd1;
+          end
         end
       end
 
@@ -2263,6 +2594,7 @@ module rv32imac_core (
           ex_mem_rd_r          <= id_ex_rd_r;
           ex_mem_rd_we_r       <= id_ex_rd_we_r;
           ex_mem_alu_res_r     <= ex_final_res;
+          ex_mem_rs2_r         <= id_ex_rs2_r;
           ex_mem_rs2_val_r     <= ex_rs2_fwd;
           ex_mem_is_load_r     <= id_ex_is_load_r;
           ex_mem_is_store_r    <= id_ex_is_store_r;
@@ -2270,11 +2602,20 @@ module rv32imac_core (
           ex_mem_amo_op_r      <= id_ex_amo_op_r;
           ex_mem_funct3_r      <= id_ex_funct3_r;
           ex_mem_sys_op_r      <= id_ex_sys_op_r;
+          ex_mem_sys_stall_r   <= id_ex_sys_stall_r;
           ex_mem_csr_addr_r    <= id_ex_csr_addr_r;
           ex_mem_csr_rs1_r     <= id_ex_rs1_r;
           ex_mem_csr_use_imm_r <= id_ex_csr_use_imm_r;
           ex_mem_csr_wval_r    <= ex_rs1_fwd;
+          ex_mem_is_branch_r   <= id_ex_is_branch_r;
+          ex_mem_br_taken_r    <= ex_actual_taken;
+          ex_mem_is_call_r     <= id_ex_is_call_r;
+          ex_mem_is_ret_r      <= id_ex_is_ret_r;
         end
+      end else if (ex_mem_valid_r) begin
+        // Capture WB-forwarded store data if EX/MEM stalls while WB retires
+        if (wb_write_en && (mem_wb_rd_r == ex_mem_rs2_r) && (ex_mem_rs2_r != 5'd0))
+          ex_mem_rs2_val_r <= mem_wb_wdata_r;
       end
 
       // ---------------------------------------------------------------------
@@ -2295,6 +2636,9 @@ module rv32imac_core (
           id_ex_trap_tval_r   <= id_trap_tval;
           id_ex_pred_taken_r  <= if_id_pred_taken_r;
           id_ex_pred_target_r <= if_id_pred_target_r;
+          id_ex_ghr_r         <= if_id_ghr_r;
+          id_ex_bimod_pred_r  <= if_id_bimod_pred_r;
+          id_ex_gshare_pred_r <= if_id_gshare_pred_r;
           id_ex_rs1_r         <= id_rs1;
           id_ex_rs2_r         <= id_rs2;
           id_ex_rd_r          <= id_rd;
@@ -2314,6 +2658,7 @@ module rv32imac_core (
           id_ex_is_muldiv_r   <= dec_is_muldiv && !id_trap;
           id_ex_funct3_r      <= id_funct3;
           id_ex_sys_op_r      <= id_trap ? SYS_NONE : dec_sys_op;
+          id_ex_sys_stall_r   <= id_is_sys_stall;
           id_ex_csr_addr_r    <= id_csr;
           id_ex_csr_use_imm_r <= dec_csr_use_imm;
           id_ex_is_call_r     <= id_is_call && !id_trap;
@@ -2326,11 +2671,12 @@ module rv32imac_core (
       end
 
       // ---------------------------------------------------------------------
-      // IF -> IF/ID + Skid Buffer
+      // IF -> IF/ID + 16-bit Fetch Buffer + Skid Buffe
       // ---------------------------------------------------------------------
       if (if_flush_any) begin
         pc_r            <= if_flush_pc;
         if_state_r      <= IF_LO;
+        if_buf_valid_r  <= 1'b0;
         if_skid_valid_r <= 1'b0;
         if_id_valid_r   <= 1'b0;
       end else begin
@@ -2346,6 +2692,9 @@ module rv32imac_core (
             if_id_trap_tval_r   <= if_skid_tval_r;
             if_id_pred_taken_r  <= if_skid_pred_taken_r;
             if_id_pred_target_r <= if_skid_pred_target_r;
+            if_id_ghr_r         <= if_skid_ghr_r;
+            if_id_bimod_pred_r  <= if_skid_bimod_pred_r;
+            if_id_gshare_pred_r <= if_skid_gshare_pred_r;
             if_skid_valid_r     <= 1'b0;
           end else if (if_inst_done) begin
             if_id_valid_r       <= 1'b1;
@@ -2358,18 +2707,29 @@ module rv32imac_core (
             if_id_trap_tval_r   <= if_done_tval;
             if_id_pred_taken_r  <= if_pred_taken;
             if_id_pred_target_r <= if_pred_targ;
+            if_id_ghr_r         <= spec_ghr_r;
+            if_id_bimod_pred_r  <= if_bimod_pred;
+            if_id_gshare_pred_r <= if_gshare_pred;
             pc_r                <= if_next_pc;
             if_state_r          <= IF_LO;
+            if (if_done_has_hi16 && !if_done_trap && !if_pred_taken) begin
+              if_buf_valid_r <= 1'b1;
+              if_buf_pc_r    <= if_done_snpc;
+              if_buf_hi16_r  <= if_done_next_hi16;
+            end else begin
+              if_buf_valid_r <= 1'b0;
+            end
           end else begin
             if_id_valid_r <= 1'b0;
             if (if_adv_to_hi) begin
-              if_lo16_r  <= if_lo16_comb;
-              if_lo_pc_r <= pc_r;
-              if_state_r <= IF_HI;
+              if_lo16_r      <= if_lo16_comb;
+              if_lo_pc_r     <= pc_r;
+              if_state_r     <= IF_HI;
+              if_buf_valid_r <= 1'b0;
             end
           end
         end else begin
-          // stall_id == 1: capture any completing fetch into skid buffer
+          // stall_id == 1: capture any completing fetch into skid buffe
           if (!if_skid_valid_r) begin
             if (if_inst_done) begin
               if_skid_valid_r       <= 1'b1;
@@ -2382,12 +2742,23 @@ module rv32imac_core (
               if_skid_tval_r        <= if_done_tval;
               if_skid_pred_taken_r  <= if_pred_taken;
               if_skid_pred_target_r <= if_pred_targ;
+              if_skid_ghr_r         <= spec_ghr_r;
+              if_skid_bimod_pred_r  <= if_bimod_pred;
+              if_skid_gshare_pred_r <= if_gshare_pred;
               pc_r                  <= if_next_pc;
               if_state_r            <= IF_LO;
+              if (if_done_has_hi16 && !if_done_trap && !if_pred_taken) begin
+                if_buf_valid_r <= 1'b1;
+                if_buf_pc_r    <= if_done_snpc;
+                if_buf_hi16_r  <= if_done_next_hi16;
+              end else begin
+                if_buf_valid_r <= 1'b0;
+              end
             end else if (if_adv_to_hi) begin
-              if_lo16_r  <= if_lo16_comb;
-              if_lo_pc_r <= pc_r;
-              if_state_r <= IF_HI;
+              if_lo16_r      <= if_lo16_comb;
+              if_lo_pc_r     <= pc_r;
+              if_state_r     <= IF_HI;
+              if_buf_valid_r <= 1'b0;
             end
           end
         end

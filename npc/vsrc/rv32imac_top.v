@@ -1,11 +1,13 @@
-// Top-level synthesizable RV32IMAC + Sv32 Linux SoC Processor
+// Top-level synthesizable RV32IMAC + Sv32 Linux SoC Processo
 // Integrates:
-// - rv32imac_core       (5-stage pipelined RV32IMAC + M/S/U + BTB/BHT/RAS + rv32e_muldiv)
-// - rv32imac_mmu        (16-entry I-TLB + 16-entry D-TLB + 2-level Sv32 PTW)
+// - rv32imac_core       (5-stage RV32IMAC + M/S/U + IF predecode + Tournament Gshare/Bimodal +
+//                        256-entry ASID/Priv BTB + 16-entry Spec/Checkpointed RAS + RVC fetch buffer)
+// - rv32imac_mmu        (32-entry I-TLB + 32-entry D-TLB + NRU + selective sfence.vma + Sv32 PTW)
 // - rv32imac_plic_clint (on-chip CLINT @ 0x0200_0000 + 32-source PLIC @ 0x0C00_0000)
-// - 4 KiB 2-way ICache  (128 sets x 2 ways x 16B line, 1-cycle hit)
-// - 4 KiB 2-way WB-DCache (128 sets x 2 ways x 16B line, 1-cycle hit, PTW-coherent, fence.i flush)
-// - Standard AXI4 Master interface for external DRAM + NS16550A UART + SiFive Test Finisher
+// - 16 KiB 2-way ICache (256 sets x 2 ways x 32B line, 1-cycle dual-word hit + 1-line next-line prefetch)
+// - 16 KiB 2-way WB-DCache (256 sets x 2 ways x 32B line, 1-cycle hit, 1-line non-blocking WB buffer,
+//                           PTW-coherent incl. WB-buffer read forwarding, fence.i flush)
+// - Full-duplex AXI4 Master with independent zero-wait Read (AR/R) and Write (AW/W/B) arbiters
 module rv32imac_top #(
   parameter integer CLINT_DIV = 8
 ) (
@@ -102,7 +104,7 @@ module rv32imac_top #(
   assign io_master_awid = 4'd0;
 
   // =========================================================================
-  // Address Map Helpers
+  // Address Map & Line Word Helpers
   // =========================================================================
   // RAM:      0x8000_0000 .. 0x87FF_FFFF (128 MiB, cacheable)
   // CLINT:    0x0200_0000 .. 0x0200_FFFF (64 KiB, on-chip)
@@ -138,6 +140,56 @@ module rv32imac_top #(
     end
   endfunction
 
+  function [31:0] get_line_word;
+    input [255:0] line;
+    input [2:0]   woff;
+    begin
+      case (woff)
+        3'd0: get_line_word = line[31:0];
+        3'd1: get_line_word = line[63:32];
+        3'd2: get_line_word = line[95:64];
+        3'd3: get_line_word = line[127:96];
+        3'd4: get_line_word = line[159:128];
+        3'd5: get_line_word = line[191:160];
+        3'd6: get_line_word = line[223:192];
+        default: get_line_word = line[255:224];
+      endcase
+    end
+  endfunction
+
+  function [255:0] set_line_word;
+    input [255:0] line;
+    input [2:0]   woff;
+    input [31:0]  wdata;
+    begin
+      set_line_word = line;
+      case (woff)
+        3'd0: set_line_word[31:0]    = wdata;
+        3'd1: set_line_word[63:32]   = wdata;
+        3'd2: set_line_word[95:64]   = wdata;
+        3'd3: set_line_word[127:96]  = wdata;
+        3'd4: set_line_word[159:128] = wdata;
+        3'd5: set_line_word[191:160] = wdata;
+        3'd6: set_line_word[223:192] = wdata;
+        default: set_line_word[255:224] = wdata;
+      endcase
+    end
+  endfunction
+
+  function [31:0] merge_bytes;
+    input [31:0] old_w;
+    input [31:0] new_w;
+    input [3:0]  strb;
+    begin
+      merge_bytes = {
+        strb[3] ? new_w[31:24] : old_w[31:24],
+        strb[2] ? new_w[23:16] : old_w[23:16],
+        strb[1] ? new_w[15:8]  : old_w[15:8],
+        strb[0] ? new_w[7:0]   : old_w[7:0]
+      };
+    end
+  endfunction
+
   // =========================================================================
   // Core <-> MMU <-> CLINT/PLIC Interconnect Wires
   // =========================================================================
@@ -148,6 +200,10 @@ module rv32imac_top #(
   wire        csr_mstatus_sum;
   wire        csr_mstatus_mxr;
   wire        tlb_flush;
+  wire        tlb_flush_by_va;
+  wire [19:0] tlb_flush_vpn;
+  wire        tlb_flush_by_asid;
+  wire [8:0]  tlb_flush_asid;
 
   wire        itlb_req;
   wire [31:0] itlb_va;
@@ -180,6 +236,8 @@ module rv32imac_top #(
   wire        ic_cancel;
   reg         ic_valid;
   reg  [31:0] ic_rdata;
+  reg         ic_next_valid;
+  reg  [31:0] ic_rdata_hi;
   reg         ic_err;
 
   wire        core_dc_req;
@@ -207,7 +265,7 @@ module rv32imac_top #(
   wire        p_br_total, p_br_mispred, p_irq;
 
   // =========================================================================
-  // Instantiate Core, MMU, and On-Chip CLINT/PLIC
+  // Instantiate Core, 32-Entry MMU, and On-Chip CLINT/PLIC
   // =========================================================================
   rv32imac_core u_core (
     .clock                    (clock),
@@ -219,6 +277,10 @@ module rv32imac_top #(
     .csr_mstatus_sum_o        (csr_mstatus_sum),
     .csr_mstatus_mxr_o        (csr_mstatus_mxr),
     .tlb_flush_o              (tlb_flush),
+    .tlb_flush_by_va_o        (tlb_flush_by_va),
+    .tlb_flush_vpn_o          (tlb_flush_vpn),
+    .tlb_flush_by_asid_o      (tlb_flush_by_asid),
+    .tlb_flush_asid_o         (tlb_flush_asid),
     .itlb_req_o               (itlb_req),
     .itlb_va_o                (itlb_va),
     .itlb_cancel_o            (itlb_cancel),
@@ -242,6 +304,8 @@ module rv32imac_top #(
     .ic_cancel_o              (ic_cancel),
     .ic_valid_i               (ic_valid),
     .ic_rdata_i               (ic_rdata),
+    .ic_next_valid_i          (ic_next_valid),
+    .ic_rdata_hi_i            (ic_rdata_hi),
     .ic_err_i                 (ic_err),
     .dc_req_o                 (core_dc_req),
     .dc_we_o                  (core_dc_we),
@@ -285,41 +349,45 @@ module rv32imac_top #(
     .perf_irq_o               (p_irq)
   );
 
-  rv32imac_mmu #(.TLB_ENTRIES(16)) u_mmu (
-    .clock            (clock),
-    .reset            (reset),
-    .csr_satp         (csr_satp),
-    .csr_priv         (csr_priv),
-    .csr_mstatus_mprv (csr_mstatus_mprv),
-    .csr_mstatus_mpp  (csr_mstatus_mpp),
-    .csr_mstatus_sum  (csr_mstatus_sum),
-    .csr_mstatus_mxr  (csr_mstatus_mxr),
-    .tlb_flush        (tlb_flush),
-    .itlb_req         (itlb_req),
-    .itlb_va          (itlb_va),
-    .itlb_cancel      (itlb_cancel),
-    .itlb_fault_ack   (itlb_fault_ack),
-    .itlb_ready       (itlb_ready),
-    .itlb_pa_w        (itlb_pa_w),
-    .itlb_fault       (itlb_fault),
-    .itlb_fault_cause (itlb_fault_cause),
-    .itlb_hit_o       (itlb_hit),
-    .dtlb_req         (dtlb_req),
-    .dtlb_is_store    (dtlb_is_store),
-    .dtlb_va          (dtlb_va),
-    .dtlb_fault_ack   (dtlb_fault_ack),
-    .dtlb_ready       (dtlb_ready),
-    .dtlb_pa          (dtlb_pa),
-    .dtlb_fault       (dtlb_fault),
-    .dtlb_fault_cause (dtlb_fault_cause),
-    .dtlb_hit_o       (dtlb_hit),
-    .ptw_mem_req      (ptw_mem_req),
-    .ptw_mem_addr     (ptw_mem_addr),
-    .ptw_mem_valid    (ptw_mem_valid),
-    .ptw_mem_rdata    (ptw_mem_rdata),
-    .ptw_mem_err      (ptw_mem_err),
-    .perf_itlb_miss   (p_itlb_miss),
-    .perf_dtlb_miss   (p_dtlb_miss)
+  rv32imac_mmu #(.TLB_ENTRIES(32)) u_mmu (
+    .clock             (clock),
+    .reset             (reset),
+    .csr_satp          (csr_satp),
+    .csr_priv          (csr_priv),
+    .csr_mstatus_mprv  (csr_mstatus_mprv),
+    .csr_mstatus_mpp   (csr_mstatus_mpp),
+    .csr_mstatus_sum   (csr_mstatus_sum),
+    .csr_mstatus_mxr   (csr_mstatus_mxr),
+    .tlb_flush         (tlb_flush),
+    .tlb_flush_by_va   (tlb_flush_by_va),
+    .tlb_flush_vpn     (tlb_flush_vpn),
+    .tlb_flush_by_asid (tlb_flush_by_asid),
+    .tlb_flush_asid    (tlb_flush_asid),
+    .itlb_req          (itlb_req),
+    .itlb_va           (itlb_va),
+    .itlb_cancel       (itlb_cancel),
+    .itlb_fault_ack    (itlb_fault_ack),
+    .itlb_ready        (itlb_ready),
+    .itlb_pa_w         (itlb_pa_w),
+    .itlb_fault        (itlb_fault),
+    .itlb_fault_cause  (itlb_fault_cause),
+    .itlb_hit_o        (itlb_hit),
+    .dtlb_req          (dtlb_req),
+    .dtlb_is_store     (dtlb_is_store),
+    .dtlb_va           (dtlb_va),
+    .dtlb_fault_ack    (dtlb_fault_ack),
+    .dtlb_ready        (dtlb_ready),
+    .dtlb_pa           (dtlb_pa),
+    .dtlb_fault        (dtlb_fault),
+    .dtlb_fault_cause  (dtlb_fault_cause),
+    .dtlb_hit_o        (dtlb_hit),
+    .ptw_mem_req       (ptw_mem_req),
+    .ptw_mem_addr      (ptw_mem_addr),
+    .ptw_mem_valid     (ptw_mem_valid),
+    .ptw_mem_rdata     (ptw_mem_rdata),
+    .ptw_mem_err       (ptw_mem_err),
+    .perf_itlb_miss    (p_itlb_miss),
+    .perf_dtlb_miss    (p_dtlb_miss)
   );
 
   // On-chip CLINT & PLIC
@@ -348,67 +416,72 @@ module rv32imac_top #(
   );
 
   // =========================================================================
-  // 4 KiB 2-Way Set-Associative ICache (128 sets x 2 ways x 4 words = 4096 B)
+  // 16 KiB 2-Way Set-Associative ICache (256 sets x 2 ways x 32 B/line)
+  // + 1-Line Next-Line Prefetch Stream Buffe
   // =========================================================================
-  reg [31:0]  ic_data0 [0:511];
-  reg [31:0]  ic_data1 [0:511];
-  reg [20:0]  ic_tag0  [0:127];
-  reg [20:0]  ic_tag1  [0:127];
-  reg [127:0] ic_val0_r;
-  reg [127:0] ic_val1_r;
-  reg [127:0] ic_lru_r;
+  reg [255:0] ic_data0 [0:255];
+  reg [255:0] ic_data1 [0:255];
+  reg [18:0]  ic_tag0  [0:255];
+  reg [18:0]  ic_tag1  [0:255];
+  reg [255:0] ic_val0_r;
+  reg [255:0] ic_val1_r;
+  reg [255:0] ic_lru_r;
 
-  localparam [2:0] IC_IDLE    = 3'd0;
-  localparam [2:0] IC_AR      = 3'd1;
-  localparam [2:0] IC_R       = 3'd2;
+  localparam [1:0] IC_IDLE = 2'd0;
+  localparam [1:0] IC_AR   = 2'd1;
+  localparam [1:0] IC_R    = 2'd2;
 
-  reg [2:0]  ic_state_r;
-  reg [31:0] ic_req_pa_r;
-  reg        ic_req_cached_r;
-  reg        ic_vic_way_r;
-  reg [1:0]  ic_beat_r;
-  reg [31:0] ic_saved_word_r;
-  reg        ic_err_acc_r;
-  reg        ic_aborted_r;
+  reg [1:0]   ic_state_r;
+  reg [31:0]  ic_req_pa_r;
+  reg         ic_req_cached_r;
+  reg         ic_vic_way_r;
+  reg [2:0]   ic_beat_r;
+  reg [255:0] ic_fill_line_r;
+  reg [7:0]   ic_fill_mask_r;
+  reg         ic_first_resp_r;
+  reg         ic_err_acc_r;
+  reg         ic_aborted_r;
 
-  wire [6:0]  ic_set      = ic_paddr_w[10:4];
-  wire [20:0] ic_tag      = ic_paddr_w[31:11];
-  wire [1:0]  ic_woff     = ic_paddr_w[3:2];
-  wire        ic_is_ram   = is_ram_hi(ic_paddr_w[31:27]);
-  wire        ic_hit0     = ic_val0_r[ic_set] && (ic_tag0[ic_set] == ic_tag);
-  wire        ic_hit1     = ic_val1_r[ic_set] && (ic_tag1[ic_set] == ic_tag);
-  wire        ic_fast_hit = (ic_state_r == IC_IDLE) && ic_req && !ic_cancel && !fencei_req &&
-                            ic_is_ram && (ic_hit0 || ic_hit1);
+  // 1-Line ICache Prefetch Stream Buffe
+  localparam [1:0] PF_IDLE = 2'd0;
+  localparam [1:0] PF_AR   = 2'd1;
+  localparam [1:0] PF_R    = 2'd2;
+
+  reg [1:0]   pf_state_r;
+  reg         pf_valid_r;
+  reg [26:0]  pf_line_r;
+  reg [26:0]  pf_req_line_r;
+  reg [2:0]   pf_beat_r;
+  reg         pf_err_r;
+  reg [255:0] pf_data_r;
 
   // =========================================================================
-  // 4 KiB 2-Way Set-Associative WB-DCache (128 sets x 2 ways x 4 words = 4096 B)
+  // 16 KiB 2-Way Set-Associative WB-DCache (256 sets x 2 ways x 32 B/line)
+  // + 1-Line Non-Blocking Write Buffer (PTW-Coherent!)
   // =========================================================================
-  reg [31:0]  dc_data0 [0:511];
-  reg [31:0]  dc_data1 [0:511];
-  reg [20:0]  dc_tag0  [0:127];
-  reg [20:0]  dc_tag1  [0:127];
-  reg [127:0] dc_val0_r;
-  reg [127:0] dc_val1_r;
-  reg [127:0] dc_dirty0_r;
-  reg [127:0] dc_dirty1_r;
-  reg [127:0] dc_lru_r;
+  reg [255:0] dc_data0 [0:255];
+  reg [255:0] dc_data1 [0:255];
+  reg [18:0]  dc_tag0  [0:255];
+  reg [18:0]  dc_tag1  [0:255];
+  reg [255:0] dc_val0_r;
+  reg [255:0] dc_val1_r;
+  reg [255:0] dc_dirty0_r;
+  reg [255:0] dc_dirty1_r;
+  reg [255:0] dc_lru_r;
 
   localparam [3:0] DC_IDLE       = 4'd0;
-  localparam [3:0] DC_WB_AW      = 4'd1;
-  localparam [3:0] DC_WB_W       = 4'd2;
-  localparam [3:0] DC_WB_B       = 4'd3;
-  localparam [3:0] DC_REFILL_AR  = 4'd4;
-  localparam [3:0] DC_REFILL_R   = 4'd5;
-  localparam [3:0] DC_UNC_AR     = 4'd6;
-  localparam [3:0] DC_UNC_R      = 4'd7;
-  localparam [3:0] DC_UNC_AW     = 4'd8;
-  localparam [3:0] DC_UNC_W      = 4'd9;
-  localparam [3:0] DC_UNC_B      = 4'd10;
-  localparam [3:0] DC_FLUSH_SCAN = 4'd11;
-  localparam [3:0] DC_FLUSH_AW   = 4'd12;
-  localparam [3:0] DC_FLUSH_W    = 4'd13;
-  localparam [3:0] DC_FLUSH_B    = 4'd14;
-  localparam [3:0] DC_FLUSH_DONE = 4'd15;
+  localparam [3:0] DC_REFILL_AR  = 4'd1;
+  localparam [3:0] DC_REFILL_R   = 4'd2;
+  localparam [3:0] DC_UNC_AR     = 4'd3;
+  localparam [3:0] DC_UNC_R      = 4'd4;
+  localparam [3:0] DC_UNC_AW     = 4'd5;
+  localparam [3:0] DC_UNC_W      = 4'd6;
+  localparam [3:0] DC_UNC_B      = 4'd7;
+  localparam [3:0] DC_FLUSH_SCAN = 4'd8;
+  localparam [3:0] DC_FLUSH_AW   = 4'd9;
+  localparam [3:0] DC_FLUSH_W    = 4'd10;
+  localparam [3:0] DC_FLUSH_B    = 4'd11;
+  localparam [3:0] DC_FLUSH_DONE = 4'd12;
 
   reg [3:0]  dc_state_r;
   reg        dc_is_ptw_r;
@@ -418,13 +491,81 @@ module rv32imac_top #(
   reg [3:0]  dc_wstrb_r;
   reg [1:0]  dc_size_r;
   reg        dc_vic_way_r;
-  reg [20:0] dc_wb_tag_r;
-  reg [1:0]  dc_beat_r;
-  reg [31:0] dc_saved_word_r;
+  reg [2:0]  dc_beat_r;
+  reg        dc_resp_sent_r;
   reg        dc_err_acc_r;
-  reg [7:0]  dc_flush_idx_r; // [7]=way, [6:0]=set
+  reg [8:0]  dc_flush_idx_r; // [8]=way, [7:0]=set
 
-  // Arbitrate between PTW (priority) and Core MEM in DC_IDLE
+  // 1-Line Non-Blocking Write Buffer FSM
+  localparam [1:0] WB_IDLE = 2'd0;
+  localparam [1:0] WB_AW   = 2'd1;
+  localparam [1:0] WB_W    = 2'd2;
+  localparam [1:0] WB_B    = 2'd3;
+
+  reg [1:0]   wb_state_r;
+  reg [26:0]  wb_line_r;
+  reg [255:0] wb_data_r;
+  reg [2:0]   wb_beat_r;
+  wire        wb_busy = (wb_state_r != WB_IDLE);
+
+  // =========================================================================
+  // Independent Zero-Wait AXI4 Read (AR/R) & Write (AW/W/B) Arbiters
+  // =========================================================================
+  localparam [1:0] AR_NONE = 2'd0;
+  localparam [1:0] AR_DC   = 2'd1;
+  localparam [1:0] AR_IC   = 2'd2;
+  localparam [1:0] AR_PF   = 2'd3;
+
+  localparam [1:0] AW_NONE  = 2'd0;
+  localparam [1:0] AW_WB    = 2'd1;
+  localparam [1:0] AW_UNC   = 2'd2;
+  localparam [1:0] AW_FLUSH = 2'd3;
+
+  reg [1:0] ar_owner_r;
+  reg [1:0] aw_owner_r;
+
+  wire dc_ar_grant    = (ar_owner_r == AR_DC);
+  wire ic_ar_grant    = (ar_owner_r == AR_IC);
+  wire pf_ar_grant    = (ar_owner_r == AR_PF);
+
+  wire wb_aw_grant    = (aw_owner_r == AW_WB);
+  wire unc_aw_grant   = (aw_owner_r == AW_UNC);
+  wire flush_aw_grant = (aw_owner_r == AW_FLUSH);
+
+  // =========================================================================
+  // ICache & Prefetch Lookup (supports Hit-Under-Miss & Streaming Early Restart)
+  // =========================================================================
+  wire [7:0]   ic_set      = ic_paddr_w[12:5];
+  wire [18:0]  ic_tag      = ic_paddr_w[31:13];
+  wire [26:0]  ic_line     = ic_paddr_w[31:5];
+  wire [2:0]   ic_woff     = ic_paddr_w[4:2];
+  wire [2:0]   ic_woff_p1  = ic_woff + 3'd1;
+  wire         ic_is_ram   = is_ram_hi(ic_paddr_w[31:27]);
+  wire         ic_hit0     = ic_val0_r[ic_set] && (ic_tag0[ic_set] == ic_tag);
+  wire         ic_hit1     = ic_val1_r[ic_set] && (ic_tag1[ic_set] == ic_tag);
+  wire         ic_way_hit  = ic_req && !ic_cancel && !fencei_req &&
+                             ic_is_ram && (ic_hit0 || ic_hit1);
+  wire         ic_pf_hit   = ic_req && !ic_cancel && !fencei_req &&
+                             ic_is_ram && !(ic_hit0 || ic_hit1) &&
+                             pf_valid_r && (pf_line_r == ic_line);
+  wire         ic_fast_hit = ic_way_hit || ic_pf_hit;
+  wire         ic_fill_line_match = (ic_state_r == IC_R) && ic_req_cached_r && ic_req && !ic_cancel &&
+                                    !fencei_req && ic_is_ram && (ic_line == ic_req_pa_r[31:5]);
+  wire         ic_fill_buf_hit    = ic_fill_line_match && !ic_err_acc_r && ic_fill_mask_r[ic_woff];
+  wire         ic_fill_stream_hit = ic_fill_line_match && !ic_fill_mask_r[ic_woff] &&
+                                    ic_ar_grant && io_master_rvalid && (ic_beat_r == ic_woff);
+  wire         ic_unc_resp_hit    = (ic_state_r == IC_R) && !ic_req_cached_r &&
+                                    ic_ar_grant && io_master_rvalid && !ic_aborted_r && !ic_cancel && ic_req;
+  wire         ic_pf_inflight_match = (pf_state_r != PF_IDLE) && ic_is_ram && (pf_req_line_r == ic_line);
+  wire         ic_pf_prom_vic       = !ic_val0_r[ic_set] ? 1'b0 :
+                                      (!ic_val1_r[ic_set] ? 1'b1 : ic_lru_r[ic_set]);
+
+  wire [255:0] ic_hit_line = ic_hit0 ? ic_data0[ic_set] :
+                             ic_hit1 ? ic_data1[ic_set] : pf_data_r;
+
+  // =========================================================================
+  // DCache + PTW + WB-Buffer Coherent Lookup
+  // =========================================================================
   wire        d_sel_ptw   = (dc_state_r == DC_IDLE) && !fencei_req && ptw_mem_req;
   wire        d_sel_core  = (dc_state_r == DC_IDLE) && !fencei_req && !ptw_mem_req && core_dc_req;
   wire        d_req_any   = d_sel_ptw || d_sel_core;
@@ -434,16 +575,35 @@ module rv32imac_top #(
   wire [3:0]  d_wstrb_cur = core_dc_wstrb;
   wire [1:0]  d_size_cur  = d_sel_ptw ? 2'd2 : core_dc_size;
 
-  wire [6:0]  dc_set      = d_pa_cur[10:4];
-  wire [20:0] dc_tag      = d_pa_cur[31:11];
-  wire [1:0]  dc_woff     = d_pa_cur[3:2];
-  wire        dc_is_ram   = is_ram_hi(d_pa_cur[31:27]);
-  wire        dc_is_clint = is_clint_hi(d_pa_cur[31:16]);
-  wire        dc_is_plic  = is_plic_hi(d_pa_cur[31:22]);
-  wire        dc_hit0     = dc_val0_r[dc_set] && (dc_tag0[dc_set] == dc_tag);
-  wire        dc_hit1     = dc_val1_r[dc_set] && (dc_tag1[dc_set] == dc_tag);
-  wire        dc_fast_hit = d_req_any && dc_is_ram && (dc_hit0 || dc_hit1);
-  wire        dc_onchip   = d_req_any && (dc_is_clint || dc_is_plic);
+  wire [7:0]   dc_set      = d_pa_cur[12:5];
+  wire [18:0]  dc_tag      = d_pa_cur[31:13];
+  wire [26:0]  dc_line     = d_pa_cur[31:5];
+  wire [2:0]   dc_woff     = d_pa_cur[4:2];
+  wire         dc_is_ram   = is_ram_hi(d_pa_cur[31:27]);
+  wire         dc_is_clint = is_clint_hi(d_pa_cur[31:16]);
+  wire         dc_is_plic  = is_plic_hi(d_pa_cur[31:22]);
+  wire         dc_hit0     = dc_val0_r[dc_set] && (dc_tag0[dc_set] == dc_tag);
+  wire         dc_hit1     = dc_val1_r[dc_set] && (dc_tag1[dc_set] == dc_tag);
+  wire         dc_wb_match = wb_busy && dc_is_ram && (dc_line == wb_line_r);
+  wire         dc_wb_rd_hit= d_req_any && !d_we_cur && dc_wb_match;
+  wire         dc_fast_hit = d_req_any && dc_is_ram && (dc_hit0 || dc_hit1);
+  wire         dc_onchip   = d_req_any && (dc_is_clint || dc_is_plic);
+
+  wire         dc_miss_vic   = !dc_val0_r[dc_set] ? 1'b0 :
+                               (!dc_val1_r[dc_set] ? 1'b1 : dc_lru_r[dc_set]);
+  wire         dc_vic_dirty  = dc_miss_vic ? (dc_val1_r[dc_set] && dc_dirty1_r[dc_set])
+                                           : (dc_val0_r[dc_set] && dc_dirty0_r[dc_set]);
+  wire [18:0]  dc_vic_tag    = dc_miss_vic ? dc_tag1[dc_set] : dc_tag0[dc_set];
+
+  // Stall DC miss launch if it needs WB buffer while WB is busy, writes a line currently in WB,
+  // or performs an uncached write while WB is busy
+  wire dc_miss_stall_wb = (dc_is_ram && ((d_we_cur && dc_wb_match) || (dc_vic_dirty && wb_busy))) ||
+                          (!dc_is_ram && d_we_cur && wb_busy);
+  wire dc_miss_launch   = d_req_any && !dc_onchip && !dc_fast_hit && !dc_wb_rd_hit && !dc_miss_stall_wb;
+  wire dc_enter_refill  = dc_miss_launch && dc_is_ram;
+  wire dc_enter_wb      = dc_enter_refill && dc_vic_dirty;
+  wire dc_enter_unc_ar  = dc_miss_launch && !dc_is_ram && !d_we_cur;
+  wire dc_enter_unc_aw  = dc_miss_launch && !dc_is_ram &&  d_we_cur;
 
   assign onchip_clint_req = d_req_any && dc_is_clint;
   assign onchip_plic_req  = d_req_any && dc_is_plic;
@@ -451,55 +611,101 @@ module rv32imac_top #(
   assign onchip_addr_w    = d_pa_cur[21:2];
   assign onchip_wdata     = d_wdata_cur;
 
-  // Byte-masked word merge helper
-  function [31:0] merge_bytes;
-    input [31:0] old_w;
-    input [31:0] new_w;
-    input [3:0]  strb;
-    begin
-      merge_bytes = {
-        strb[3] ? new_w[31:24] : old_w[31:24],
-        strb[2] ? new_w[23:16] : old_w[23:16],
-        strb[1] ? new_w[15:8]  : old_w[15:8],
-        strb[0] ? new_w[7:0]   : old_w[7:0]
-      };
-    end
-  endfunction
-
   // =========================================================================
-  // Shared AXI4 Master Arbiter (DCache priority over ICache; single-owner)
+  // Completion & Handshake Wires
   // =========================================================================
-  localparam [1:0] AXI_NONE = 2'd0;
-  localparam [1:0] AXI_DC   = 2'd1;
-  localparam [1:0] AXI_IC   = 2'd2;
+  wire [7:0]  dc_r_set    = dc_pa_r[12:5];
+  wire [2:0]  dc_r_woff   = dc_pa_r[4:2];
+  wire [7:0]  ic_r_set    = ic_req_pa_r[12:5];
 
-  reg [1:0] axi_owner_r;
+  wire ic_r_last_fire = ic_ar_grant && (ic_state_r == IC_R) && io_master_rvalid &&
+                        (ic_req_cached_r ? (io_master_rlast || (ic_beat_r == 3'd7)) : 1'b1);
+  wire ic_r_err_final = ic_err_acc_r || (io_master_rresp != 2'b00);
 
-  wire dc_wants_axi = (dc_state_r == DC_WB_AW) || (dc_state_r == DC_WB_W) || (dc_state_r == DC_WB_B) ||
-                      (dc_state_r == DC_REFILL_AR) || (dc_state_r == DC_REFILL_R) ||
-                      (dc_state_r == DC_UNC_AR) || (dc_state_r == DC_UNC_R) ||
-                      (dc_state_r == DC_UNC_AW) || (dc_state_r == DC_UNC_W) || (dc_state_r == DC_UNC_B) ||
-                      (dc_state_r == DC_FLUSH_AW) || (dc_state_r == DC_FLUSH_W) || (dc_state_r == DC_FLUSH_B);
-  wire ic_wants_axi = (ic_state_r == IC_AR) || (ic_state_r == IC_R);
+  wire pf_r_last_fire = pf_ar_grant && (pf_state_r == PF_R) && io_master_rvalid &&
+                        (io_master_rlast || (pf_beat_r == 3'd7));
 
-  wire dc_axi_grant = (axi_owner_r == AXI_DC);
-  wire ic_axi_grant = (axi_owner_r == AXI_IC);
+  wire dc_refill_last = dc_ar_grant && (dc_state_r == DC_REFILL_R) && io_master_rvalid &&
+                        (io_master_rlast || (dc_beat_r == 3'd7));
+  // Critical-word early restart for loads & PTW only; write-allocate store misses
+  // wait for dc_refill_last so a trailing-beat bus error never silently drops a committed store.
+  wire dc_refill_crit_fire = dc_ar_grant && (dc_state_r == DC_REFILL_R) && io_master_rvalid &&
+                             !dc_we_r && !dc_resp_sent_r && (dc_beat_r == dc_r_woff);
+  wire dc_refill_st_done   = dc_refill_last && dc_we_r;
+  wire dc_unc_r_fire  = dc_ar_grant && (dc_state_r == DC_UNC_R) && io_master_rvalid;
+  wire dc_unc_b_fire  = unc_aw_grant && (dc_state_r == DC_UNC_B) && io_master_bvalid;
+  wire wb_b_fire      = wb_aw_grant && (wb_state_r == WB_B) && io_master_bvalid;
+  wire flush_b_fire   = flush_aw_grant && (dc_state_r == DC_FLUSH_B) && io_master_bvalid;
 
-  assign io_master_rready = (dc_axi_grant && ((dc_state_r == DC_REFILL_R) || (dc_state_r == DC_UNC_R))) ||
-                            (ic_axi_grant && (ic_state_r == IC_R));
-  assign io_master_bready = dc_axi_grant &&
-                            ((dc_state_r == DC_WB_B) || (dc_state_r == DC_UNC_B) || (dc_state_r == DC_FLUSH_B));
+  // ICache miss hazard (including same-cycle DCache dirty eviction) & next-line prefetch candidate
+  wire         ic_wb_hazard   = (wb_busy && ic_is_ram && (wb_line_r == ic_line)) ||
+                                (dc_enter_wb && ic_is_ram && ({dc_vic_tag, dc_set} == ic_line));
+  wire         ic_miss_launch = (ic_state_r == IC_IDLE) && ic_req && !ic_cancel && !fencei_req &&
+                                !ic_fast_hit && !ic_pf_inflight_match && !ic_wb_hazard;
 
-  wire [6:0]  dc_r_set    = dc_pa_r[10:4];
-  wire [1:0]  dc_r_woff   = dc_pa_r[3:2];
-  wire [6:0]  fl_set      = dc_flush_idx_r[6:0];
-  wire        fl_way      = dc_flush_idx_r[7];
-  wire [20:0] fl_tag      = fl_way ? dc_tag1[fl_set] : dc_tag0[fl_set];
-  wire [31:0] fl_wdata        = fl_way ? dc_data1[{fl_set, dc_beat_r}] : dc_data0[{fl_set, dc_beat_r}];
-  wire [31:0] wb_wdata        = dc_vic_way_r ? dc_data1[{dc_r_set, dc_beat_r}] : dc_data0[{dc_r_set, dc_beat_r}];
+  wire         pf_trig_ic_hit = ic_way_hit || (ic_pf_hit && (ic_state_r == IC_IDLE));
+  wire         pf_trig_ic_fin = ic_r_last_fire && ic_req_cached_r && !ic_r_err_final;
+  wire [26:0]  pf_base_line   = pf_trig_ic_hit ? ic_line : ic_req_pa_r[31:5];
+  wire [26:0]  pf_cand_line   = pf_base_line + 27'd1;
+  wire [7:0]   pf_cand_set    = pf_cand_line[7:0];
+  wire [18:0]  pf_cand_tag    = pf_cand_line[26:8];
+  wire         pf_cand_in_ic  = (ic_val0_r[pf_cand_set] && (ic_tag0[pf_cand_set] == pf_cand_tag)) ||
+                                (ic_val1_r[pf_cand_set] && (ic_tag1[pf_cand_set] == pf_cand_tag)) ||
+                                (ic_r_last_fire && ic_req_cached_r && !ic_r_err_final &&
+                                 (pf_cand_line == ic_req_pa_r[31:5]));
+  wire         pf_cand_in_pf  = pf_valid_r && (pf_line_r == pf_cand_line) && !ic_pf_hit;
+  wire         pf_cand_in_wb  = wb_busy && (wb_line_r == pf_cand_line);
+  wire         pf_cand_ok     = (pf_trig_ic_hit || pf_trig_ic_fin) && (pf_base_line[6:0] != 7'h7F) &&
+                                !pf_cand_in_ic && !pf_cand_in_pf && !pf_cand_in_wb &&
+                                (pf_state_r == PF_IDLE) && !fencei_req;
+
+  wire [7:0]  fl_set      = dc_flush_idx_r[7:0];
+  wire        fl_way      = dc_flush_idx_r[8];
+  wire [18:0] fl_tag      = fl_way ? dc_tag1[fl_set] : dc_tag0[fl_set];
+  wire        fl_is_dirty = fl_way ? (dc_val1_r[fl_set] && dc_dirty1_r[fl_set])
+                                   : (dc_val0_r[fl_set] && dc_dirty0_r[fl_set]);
+  wire [31:0] fl_wdata    = get_line_word(fl_way ? dc_data1[fl_set] : dc_data0[fl_set], dc_beat_r);
+  wire [31:0] wb_wdata    = get_line_word(wb_data_r, wb_beat_r);
   wire [2:0]  dc_unc_axi_size = ((dc_size_r == 2'd1) && (dc_pa_r[1:0] == 2'b01)) ? 3'd2 : {1'b0, dc_size_r};
 
-  // Drive AXI4 Master Request Channels
+  // Next-cycle Read Arbiter Demand & Prefetch Launch Gating
+  wire ar_free_next = (ar_owner_r == AR_NONE) ||
+                      (dc_ar_grant && (dc_refill_last || dc_unc_r_fire)) ||
+                      ic_r_last_fire ||
+                      pf_r_last_fire;
+
+  wire dc_ar_next = (dc_state_r == DC_REFILL_AR) || (dc_state_r == DC_UNC_AR) ||
+                    ((dc_state_r == DC_REFILL_R) && !dc_refill_last) ||
+                    ((dc_state_r == DC_UNC_R)    && !dc_unc_r_fire) ||
+                    dc_enter_refill || dc_enter_unc_ar;
+  wire ic_ar_next = (ic_state_r == IC_AR) ||
+                    ((ic_state_r == IC_R) && !ic_r_last_fire) ||
+                    ic_miss_launch;
+  wire pf_launch  = pf_cand_ok && ar_free_next && !dc_ar_next && !ic_ar_next;
+  wire pf_ar_next = (pf_state_r == PF_AR) ||
+                    ((pf_state_r == PF_R) && !pf_r_last_fire) ||
+                    pf_launch;
+
+  // Next-cycle Write Arbiter Demand
+  wire aw_free_next   = (aw_owner_r == AW_NONE) || wb_b_fire || dc_unc_b_fire || flush_b_fire;
+  wire dc_enter_flush = (dc_state_r == DC_FLUSH_SCAN) && fl_is_dirty;
+  wire wb_aw_next     = (wb_state_r == WB_AW) || (wb_state_r == WB_W) ||
+                        ((wb_state_r == WB_B) && !wb_b_fire) || dc_enter_wb;
+  wire unc_aw_next    = (dc_state_r == DC_UNC_AW) || (dc_state_r == DC_UNC_W) ||
+                        ((dc_state_r == DC_UNC_B) && !dc_unc_b_fire) || dc_enter_unc_aw;
+  wire flush_aw_next  = (dc_state_r == DC_FLUSH_AW) || (dc_state_r == DC_FLUSH_W) ||
+                        ((dc_state_r == DC_FLUSH_B) && !flush_b_fire) || dc_enter_flush;
+
+  // =========================================================================
+  // Drive AXI4 Master Request & Ready Channels
+  // =========================================================================
+  assign io_master_rready = (dc_ar_grant && ((dc_state_r == DC_REFILL_R) || (dc_state_r == DC_UNC_R))) ||
+                            (ic_ar_grant && (ic_state_r == IC_R)) ||
+                            (pf_ar_grant && (pf_state_r == PF_R));
+  assign io_master_bready = (wb_aw_grant    && (wb_state_r == WB_B)) ||
+                            (unc_aw_grant   && (dc_state_r == DC_UNC_B)) ||
+                            (flush_aw_grant && (dc_state_r == DC_FLUSH_B));
+
   always @(*) begin
     io_master_arvalid = 1'b0;
     io_master_araddr  = 32'd0;
@@ -518,70 +724,78 @@ module rv32imac_top #(
     io_master_wstrb   = 4'b0000;
     io_master_wlast   = 1'b0;
 
-    if (dc_axi_grant) begin
-      case (dc_state_r)
-        DC_WB_AW: begin
-          io_master_awvalid = 1'b1;
-          io_master_awaddr  = {dc_wb_tag_r, dc_r_set, 4'b0000};
-          io_master_awlen   = 8'd3;
-          io_master_awsize  = 3'd2;
-          io_master_awburst = 2'b01;
-        end
-        DC_WB_W: begin
-          io_master_wvalid = 1'b1;
-          io_master_wdata  = wb_wdata;
-          io_master_wstrb  = 4'b1111;
-          io_master_wlast  = (dc_beat_r == 2'd3);
-        end
-        DC_REFILL_AR: begin
-          io_master_arvalid = 1'b1;
-          io_master_araddr  = {dc_pa_r[31:4], 4'b0000};
-          io_master_arlen   = 8'd3;
-          io_master_arsize  = 3'd2;
-          io_master_arburst = 2'b01;
-        end
-        DC_UNC_AR: begin
-          io_master_arvalid = 1'b1;
-          io_master_araddr  = dc_pa_r;
-          io_master_arlen   = 8'd0;
-          io_master_arsize  = dc_unc_axi_size;
-          io_master_arburst = 2'b01;
-        end
-        DC_UNC_AW: begin
-          io_master_awvalid = 1'b1;
-          io_master_awaddr  = dc_pa_r;
-          io_master_awlen   = 8'd0;
-          io_master_awsize  = dc_unc_axi_size;
-          io_master_awburst = 2'b01;
-        end
-        DC_UNC_W: begin
-          io_master_wvalid = 1'b1;
-          io_master_wdata  = dc_wdata_r;
-          io_master_wstrb  = dc_wstrb_r;
-          io_master_wlast  = 1'b1;
-        end
-        DC_FLUSH_AW: begin
-          io_master_awvalid = 1'b1;
-          io_master_awaddr  = {fl_tag, fl_set, 4'b0000};
-          io_master_awlen   = 8'd3;
-          io_master_awsize  = 3'd2;
-          io_master_awburst = 2'b01;
-        end
-        DC_FLUSH_W: begin
-          io_master_wvalid = 1'b1;
-          io_master_wdata  = fl_wdata;
-          io_master_wstrb  = 4'b1111;
-          io_master_wlast  = (dc_beat_r == 2'd3);
-        end
-        default: ;
-      endcase
-    end else if (ic_axi_grant) begin
-      if (ic_state_r == IC_AR) begin
+    // Independent Read Channel (AR)
+    if (dc_ar_grant) begin
+      if (dc_state_r == DC_REFILL_AR) begin
         io_master_arvalid = 1'b1;
-        io_master_araddr  = ic_req_cached_r ? {ic_req_pa_r[31:4], 4'b0000} : ic_req_pa_r;
-        io_master_arlen   = ic_req_cached_r ? 8'd3 : 8'd0;
+        io_master_araddr  = {dc_pa_r[31:5], 5'b00000};
+        io_master_arlen   = 8'd7;
         io_master_arsize  = 3'd2;
         io_master_arburst = 2'b01;
+      end else if (dc_state_r == DC_UNC_AR) begin
+        io_master_arvalid = 1'b1;
+        io_master_araddr  = dc_pa_r;
+        io_master_arlen   = 8'd0;
+        io_master_arsize  = dc_unc_axi_size;
+        io_master_arburst = 2'b01;
+      end
+    end else if (ic_ar_grant) begin
+      if (ic_state_r == IC_AR) begin
+        io_master_arvalid = 1'b1;
+        io_master_araddr  = ic_req_cached_r ? {ic_req_pa_r[31:5], 5'b00000} : ic_req_pa_r;
+        io_master_arlen   = ic_req_cached_r ? 8'd7 : 8'd0;
+        io_master_arsize  = 3'd2;
+        io_master_arburst = 2'b01;
+      end
+    end else if (pf_ar_grant) begin
+      if (pf_state_r == PF_AR) begin
+        io_master_arvalid = 1'b1;
+        io_master_araddr  = {pf_req_line_r, 5'b00000};
+        io_master_arlen   = 8'd7;
+        io_master_arsize  = 3'd2;
+        io_master_arburst = 2'b01;
+      end
+    end
+
+    // Independent Write Channel (AW + W)
+    if (wb_aw_grant) begin
+      if (wb_state_r == WB_AW) begin
+        io_master_awvalid = 1'b1;
+        io_master_awaddr  = {wb_line_r, 5'b00000};
+        io_master_awlen   = 8'd7;
+        io_master_awsize  = 3'd2;
+        io_master_awburst = 2'b01;
+      end else if (wb_state_r == WB_W) begin
+        io_master_wvalid  = 1'b1;
+        io_master_wdata   = wb_wdata;
+        io_master_wstrb   = 4'b1111;
+        io_master_wlast   = (wb_beat_r == 3'd7);
+      end
+    end else if (unc_aw_grant) begin
+      if (dc_state_r == DC_UNC_AW) begin
+        io_master_awvalid = 1'b1;
+        io_master_awaddr  = dc_pa_r;
+        io_master_awlen   = 8'd0;
+        io_master_awsize  = dc_unc_axi_size;
+        io_master_awburst = 2'b01;
+      end else if (dc_state_r == DC_UNC_W) begin
+        io_master_wvalid  = 1'b1;
+        io_master_wdata   = dc_wdata_r;
+        io_master_wstrb   = dc_wstrb_r;
+        io_master_wlast   = 1'b1;
+      end
+    end else if (flush_aw_grant) begin
+      if (dc_state_r == DC_FLUSH_AW) begin
+        io_master_awvalid = 1'b1;
+        io_master_awaddr  = {fl_tag, fl_set, 5'b00000};
+        io_master_awlen   = 8'd7;
+        io_master_awsize  = 3'd2;
+        io_master_awburst = 2'b01;
+      end else if (dc_state_r == DC_FLUSH_W) begin
+        io_master_wvalid  = 1'b1;
+        io_master_wdata   = fl_wdata;
+        io_master_wstrb   = 4'b1111;
+        io_master_wlast   = (dc_beat_r == 3'd7);
       end
     end
   end
@@ -589,34 +803,47 @@ module rv32imac_top #(
   // =========================================================================
   // Combinational Responses to ICache, DCache, PTW, and fence.i
   // =========================================================================
-  wire ic_r_last_fire = ic_axi_grant && (ic_state_r == IC_R) && io_master_rvalid &&
-                        (ic_req_cached_r ? (io_master_rlast || (ic_beat_r == 2'd3)) : 1'b1);
-  wire ic_r_err_final = ic_err_acc_r || (io_master_rresp != 2'b00);
-
   always @(*) begin
-    ic_valid = 1'b0;
-    ic_rdata = 32'd0;
-    ic_err   = 1'b0;
+    ic_valid      = 1'b0;
+    ic_rdata      = 32'd0;
+    ic_next_valid = 1'b0;
+    ic_rdata_hi   = 32'd0;
+    ic_err        = 1'b0;
     if (ic_fast_hit) begin
-      ic_valid = 1'b1;
-      ic_rdata = ic_hit0 ? ic_data0[{ic_set, ic_woff}] : ic_data1[{ic_set, ic_woff}];
-      ic_err   = 1'b0;
-    end else if (ic_r_last_fire && !ic_aborted_r && !ic_cancel && ic_req) begin
-      ic_valid = 1'b1;
-      ic_rdata = (!ic_req_cached_r || (ic_beat_r == ic_req_pa_r[3:2])) ? io_master_rdata : ic_saved_word_r;
-      ic_err   = ic_r_err_final;
+      ic_valid      = 1'b1;
+      ic_rdata      = get_line_word(ic_hit_line, ic_woff);
+      ic_next_valid = (ic_woff != 3'd7);
+      ic_rdata_hi   = get_line_word(ic_hit_line, ic_woff_p1);
+      ic_err        = 1'b0;
+    end else if (ic_fill_buf_hit) begin
+      ic_valid      = 1'b1;
+      ic_rdata      = get_line_word(ic_fill_line_r, ic_woff);
+      ic_next_valid = (ic_woff != 3'd7) &&
+                      (ic_fill_mask_r[ic_woff_p1] ||
+                       (ic_ar_grant && io_master_rvalid && (io_master_rresp == 2'b00) && (ic_beat_r == ic_woff_p1)));
+      ic_rdata_hi   = ic_fill_mask_r[ic_woff_p1] ? get_line_word(ic_fill_line_r, ic_woff_p1) : io_master_rdata;
+      ic_err        = 1'b0;
+    end else if (ic_fill_stream_hit) begin
+      ic_valid      = 1'b1;
+      ic_rdata      = io_master_rdata;
+      ic_next_valid = 1'b0;
+      ic_rdata_hi   = 32'd0;
+      ic_err        = (io_master_rresp != 2'b00);
+    end else if (ic_unc_resp_hit) begin
+      ic_valid      = 1'b1;
+      ic_rdata      = io_master_rdata;
+      ic_next_valid = 1'b0;
+      ic_rdata_hi   = 32'd0;
+      ic_err        = (io_master_rresp != 2'b00);
     end
   end
-
-  wire dc_refill_last = dc_axi_grant && (dc_state_r == DC_REFILL_R) && io_master_rvalid &&
-                        (io_master_rlast || (dc_beat_r == 2'd3));
-  wire dc_unc_r_fire  = dc_axi_grant && (dc_state_r == DC_UNC_R) && io_master_rvalid;
-  wire dc_unc_b_fire  = dc_axi_grant && (dc_state_r == DC_UNC_B) && io_master_bvalid;
 
   reg        d_resp_valid;
   reg [31:0] d_resp_rdata;
   reg        d_resp_err;
   reg        d_resp_is_ptw;
+
+  wire [31:0] dc_hit_word = get_line_word(dc_hit0 ? dc_data0[dc_set] : dc_data1[dc_set], dc_woff);
 
   always @(*) begin
     d_resp_valid  = 1'b0;
@@ -629,14 +856,24 @@ module rv32imac_top #(
       d_resp_rdata  = onchip_rdata;
       d_resp_err    = 1'b0;
       d_resp_is_ptw = d_sel_ptw;
-    end else if (dc_fast_hit) begin
+    end else if (dc_wb_rd_hit) begin
       d_resp_valid  = 1'b1;
-      d_resp_rdata  = dc_hit0 ? dc_data0[{dc_set, dc_woff}] : dc_data1[{dc_set, dc_woff}];
+      d_resp_rdata  = get_line_word(wb_data_r, dc_woff);
       d_resp_err    = 1'b0;
       d_resp_is_ptw = d_sel_ptw;
-    end else if (dc_refill_last) begin
+    end else if (dc_fast_hit) begin
       d_resp_valid  = 1'b1;
-      d_resp_rdata  = (dc_beat_r == dc_r_woff) ? io_master_rdata : dc_saved_word_r;
+      d_resp_rdata  = dc_hit_word;
+      d_resp_err    = 1'b0;
+      d_resp_is_ptw = d_sel_ptw;
+    end else if (dc_refill_crit_fire) begin
+      d_resp_valid  = 1'b1;
+      d_resp_rdata  = io_master_rdata;
+      d_resp_err    = (io_master_rresp != 2'b00);
+      d_resp_is_ptw = dc_is_ptw_r;
+    end else if (dc_refill_st_done) begin
+      d_resp_valid  = 1'b1;
+      d_resp_rdata  = 32'd0;
       d_resp_err    = dc_err_acc_r || (io_master_rresp != 2'b00);
       d_resp_is_ptw = dc_is_ptw_r;
     end else if (dc_unc_r_fire) begin
@@ -663,37 +900,42 @@ module rv32imac_top #(
   assign fencei_done   = (dc_state_r == DC_FLUSH_DONE);
 
   // =========================================================================
-  // Sequential Cache, Arbiter, and Performance Counter Updates
+  // Sequential Cache, Prefetch, Write Buffer, Arbiter & Perf Updates
   // =========================================================================
-  wire [6:0] ic_r_set    = ic_req_pa_r[10:4];
-  wire       fl_is_dirty = fl_way ? (dc_val1_r[fl_set] && dc_dirty1_r[fl_set])
-                                  : (dc_val0_r[fl_set] && dc_dirty0_r[fl_set]);
-
-  wire       dc_miss_vic = !dc_val0_r[dc_set] ? 1'b0 :
-                           (!dc_val1_r[dc_set] ? 1'b1 : dc_lru_r[dc_set]);
-  wire       dc_vic_dirty = dc_miss_vic ? (dc_val1_r[dc_set] && dc_dirty1_r[dc_set])
-                                        : (dc_val0_r[dc_set] && dc_dirty0_r[dc_set]);
+  wire [31:0] dc_refill_wval = (dc_we_r && (dc_beat_r == dc_r_woff))
+                               ? merge_bytes(io_master_rdata, dc_wdata_r, dc_wstrb_r)
+                               : io_master_rdata;
 
   integer ci;
   always @(posedge clock) begin
     if (reset) begin
-      ic_val0_r       <= 128'd0;
-      ic_val1_r       <= 128'd0;
-      ic_lru_r        <= 128'd0;
+      ic_val0_r       <= 256'd0;
+      ic_val1_r       <= 256'd0;
+      ic_lru_r        <= 256'd0;
       ic_state_r      <= IC_IDLE;
       ic_req_pa_r     <= 32'd0;
       ic_req_cached_r <= 1'b0;
       ic_vic_way_r    <= 1'b0;
-      ic_beat_r       <= 2'd0;
-      ic_saved_word_r <= 32'd0;
+      ic_beat_r       <= 3'd0;
+      ic_fill_line_r  <= 256'd0;
+      ic_fill_mask_r  <= 8'd0;
+      ic_first_resp_r <= 1'b0;
       ic_err_acc_r    <= 1'b0;
       ic_aborted_r    <= 1'b0;
 
-      dc_val0_r       <= 128'd0;
-      dc_val1_r       <= 128'd0;
-      dc_dirty0_r     <= 128'd0;
-      dc_dirty1_r     <= 128'd0;
-      dc_lru_r        <= 128'd0;
+      pf_state_r      <= PF_IDLE;
+      pf_valid_r      <= 1'b0;
+      pf_line_r       <= 27'd0;
+      pf_req_line_r   <= 27'd0;
+      pf_beat_r       <= 3'd0;
+      pf_err_r        <= 1'b0;
+      pf_data_r       <= 256'd0;
+
+      dc_val0_r       <= 256'd0;
+      dc_val1_r       <= 256'd0;
+      dc_dirty0_r     <= 256'd0;
+      dc_dirty1_r     <= 256'd0;
+      dc_lru_r        <= 256'd0;
       dc_state_r      <= DC_IDLE;
       dc_is_ptw_r     <= 1'b0;
       dc_we_r         <= 1'b0;
@@ -702,13 +944,18 @@ module rv32imac_top #(
       dc_wstrb_r      <= 4'd0;
       dc_size_r       <= 2'd2;
       dc_vic_way_r    <= 1'b0;
-      dc_wb_tag_r     <= 21'd0;
-      dc_beat_r       <= 2'd0;
-      dc_saved_word_r <= 32'd0;
+      dc_beat_r       <= 3'd0;
+      dc_resp_sent_r  <= 1'b0;
       dc_err_acc_r    <= 1'b0;
-      dc_flush_idx_r  <= 8'd0;
+      dc_flush_idx_r  <= 9'd0;
 
-      axi_owner_r     <= AXI_NONE;
+      wb_state_r      <= WB_IDLE;
+      wb_line_r       <= 27'd0;
+      wb_data_r       <= 256'd0;
+      wb_beat_r       <= 3'd0;
+
+      ar_owner_r      <= AR_NONE;
+      aw_owner_r      <= AW_NONE;
 
       perf_cycles        <= 64'd0;
       perf_insts         <= 64'd0;
@@ -724,11 +971,11 @@ module rv32imac_top #(
       perf_br_mispred    <= 64'd0;
       perf_irq_count     <= 64'd0;
 
-      for (ci = 0; ci < 128; ci = ci + 1) begin
-        ic_tag0[ci] <= 21'd0;
-        ic_tag1[ci] <= 21'd0;
-        dc_tag0[ci] <= 21'd0;
-        dc_tag1[ci] <= 21'd0;
+      for (ci = 0; ci < 256; ci = ci + 1) begin
+        ic_tag0[ci] <= 19'd0;
+        ic_tag1[ci] <= 19'd0;
+        dc_tag0[ci] <= 19'd0;
+        dc_tag1[ci] <= 19'd0;
       end
     end else begin
       // ---------------------------------------------------------------------
@@ -745,40 +992,149 @@ module rv32imac_top #(
       if (p_irq)            perf_irq_count   <= perf_irq_count + 64'd1;
 
       // ---------------------------------------------------------------------
-      // AXI4 Arbiter Ownership
+      // Independent Zero-Wait AXI4 Read & Write Arbiter Ownership
       // ---------------------------------------------------------------------
-      case (axi_owner_r)
-        AXI_NONE: begin
-          if (dc_wants_axi)      axi_owner_r <= AXI_DC;
-          else if (ic_wants_axi) axi_owner_r <= AXI_IC;
-        end
-        AXI_DC: begin
-          if (!dc_wants_axi) begin
-            axi_owner_r <= ic_wants_axi ? AXI_IC : AXI_NONE;
+      if (ar_free_next) begin
+        if (dc_ar_next)      ar_owner_r <= AR_DC;
+        else if (ic_ar_next) ar_owner_r <= AR_IC;
+        else if (pf_ar_next) ar_owner_r <= AR_PF;
+        else                 ar_owner_r <= AR_NONE;
+      end
+
+      if (aw_free_next) begin
+        if (wb_aw_next)         aw_owner_r <= AW_WB;
+        else if (unc_aw_next)   aw_owner_r <= AW_UNC;
+        else if (flush_aw_next) aw_owner_r <= AW_FLUSH;
+        else                    aw_owner_r <= AW_NONE;
+      end
+
+      // ---------------------------------------------------------------------
+      // 1-Line Non-Blocking DCache Write Buffer FSM
+      // ---------------------------------------------------------------------
+      case (wb_state_r)
+        WB_IDLE: begin
+          if (dc_enter_wb) begin
+            wb_line_r  <= {dc_vic_tag, dc_set};
+            wb_data_r  <= dc_miss_vic ? dc_data1[dc_set] : dc_data0[dc_set];
+            wb_beat_r  <= 3'd0;
+            wb_state_r <= WB_AW;
           end
         end
-        AXI_IC: begin
-          if (!ic_wants_axi) begin
-            axi_owner_r <= dc_wants_axi ? AXI_DC : AXI_NONE;
+
+        WB_AW: begin
+          if (wb_aw_grant && io_master_awready) begin
+            wb_beat_r  <= 3'd0;
+            wb_state_r <= WB_W;
           end
         end
-        default: axi_owner_r <= AXI_NONE;
+
+        WB_W: begin
+          if (wb_aw_grant && io_master_wready) begin
+            if (wb_beat_r == 3'd7) begin
+              wb_state_r <= WB_B;
+            end else begin
+              wb_beat_r <= wb_beat_r + 3'd1;
+            end
+          end
+        end
+
+        WB_B: begin
+          if (wb_b_fire) begin
+            wb_state_r <= WB_IDLE;
+          end
+        end
+
+        default: wb_state_r <= WB_IDLE;
       endcase
 
       // ---------------------------------------------------------------------
-      // ICache FSM
+      // 1-Line Next-Line ICache Prefetch Buffer FSM
       // ---------------------------------------------------------------------
+      case (pf_state_r)
+        PF_IDLE: begin
+          if (pf_launch) begin
+            pf_valid_r    <= 1'b0;
+            pf_req_line_r <= pf_cand_line;
+            pf_beat_r     <= 3'd0;
+            pf_err_r      <= 1'b0;
+            pf_state_r    <= PF_AR;
+          end else if (ic_pf_hit && (ic_state_r == IC_IDLE)) begin
+            // Line promoted into ICache below; clear stream buffer so next line can prefetch
+            pf_valid_r <= 1'b0;
+          end
+        end
+
+        PF_AR: begin
+          if (pf_ar_grant && io_master_arready) begin
+            pf_beat_r  <= 3'd0;
+            pf_state_r <= PF_R;
+          end
+        end
+
+        PF_R: begin
+          if (pf_ar_grant && io_master_rvalid) begin
+            if (io_master_rresp != 2'b00) pf_err_r <= 1'b1;
+            pf_data_r <= set_line_word(pf_data_r, pf_beat_r, io_master_rdata);
+            if (pf_r_last_fire) begin
+              if (!(pf_err_r || (io_master_rresp != 2'b00)) && !fencei_req) begin
+                pf_valid_r <= 1'b1;
+                pf_line_r  <= pf_req_line_r;
+              end else begin
+                pf_valid_r <= 1'b0;
+              end
+              pf_state_r <= PF_IDLE;
+            end else begin
+              pf_beat_r <= pf_beat_r + 3'd1;
+            end
+          end
+        end
+
+        default: pf_state_r <= PF_IDLE;
+      endcase
+
+      // ---------------------------------------------------------------------
+      // ICache Demand FSM (with Hit-Under-Miss & Streaming Early Restart)
+      // ---------------------------------------------------------------------
+      // Hit counters & LRU update work even while an older IC refill drains in background
+      if (ic_way_hit) begin
+        if (!(ic_r_last_fire && ic_req_cached_r && (ic_set == ic_r_set))) begin
+          ic_lru_r[ic_set] <= ic_hit0 ? 1'b1 : 1'b0;
+        end
+        perf_icache_hits <= perf_icache_hits + 64'd1;
+      end else if (ic_pf_hit) begin
+        perf_icache_hits <= perf_icache_hits + 64'd1;
+        if (ic_state_r == IC_IDLE) begin
+          // Promote prefetched line into ICache victim way on 1-cycle hit
+          if (ic_pf_prom_vic == 1'b0) begin
+            ic_data0[ic_set]  <= pf_data_r;
+            ic_tag0[ic_set]   <= ic_tag;
+            ic_val0_r[ic_set] <= 1'b1;
+            ic_lru_r[ic_set]  <= 1'b1;
+          end else begin
+            ic_data1[ic_set]  <= pf_data_r;
+            ic_tag1[ic_set]   <= ic_tag;
+            ic_val1_r[ic_set] <= 1'b1;
+            ic_lru_r[ic_set]  <= 1'b0;
+          end
+        end
+      end else if (ic_fill_buf_hit || ic_fill_stream_hit) begin
+        if (ic_first_resp_r) begin
+          perf_icache_hits <= perf_icache_hits + 64'd1;
+        end else begin
+          ic_first_resp_r <= 1'b1;
+        end
+      end
+
       case (ic_state_r)
         IC_IDLE: begin
-          if (ic_fast_hit) begin
-            ic_lru_r[ic_set] <= ic_hit0 ? 1'b1 : 1'b0;
-            perf_icache_hits <= perf_icache_hits + 64'd1;
-          end else if (ic_req && !ic_cancel && !fencei_req) begin
+          if (ic_miss_launch) begin
             ic_req_pa_r     <= {ic_paddr_w, 2'b00};
             ic_req_cached_r <= ic_is_ram;
-            ic_vic_way_r    <= !ic_val0_r[ic_set] ? 1'b0 :
-                               (!ic_val1_r[ic_set] ? 1'b1 : ic_lru_r[ic_set]);
-            ic_beat_r       <= 2'd0;
+            ic_vic_way_r    <= ic_pf_prom_vic;
+            ic_beat_r       <= 3'd0;
+            ic_fill_line_r  <= 256'd0;
+            ic_fill_mask_r  <= 8'd0;
+            ic_first_resp_r <= 1'b0;
             ic_err_acc_r    <= 1'b0;
             ic_aborted_r    <= 1'b0;
             ic_state_r      <= IC_AR;
@@ -788,36 +1144,36 @@ module rv32imac_top #(
 
         IC_AR: begin
           if (ic_cancel) ic_aborted_r <= 1'b1;
-          if (ic_axi_grant && io_master_arready) begin
-            // Invalidate victim way before refill overwrites its data array
+          if (ic_ar_grant && io_master_arready) begin
             if (ic_req_cached_r) begin
               if (ic_vic_way_r == 1'b0) ic_val0_r[ic_r_set] <= 1'b0;
               else                      ic_val1_r[ic_r_set] <= 1'b0;
             end
-            ic_state_r <= IC_R;
+            ic_beat_r      <= 3'd0;
+            ic_fill_mask_r <= 8'd0;
+            ic_state_r     <= IC_R;
           end
         end
 
         IC_R: begin
           if (ic_cancel) ic_aborted_r <= 1'b1;
-          if (ic_axi_grant && io_master_rvalid) begin
+          if (ic_ar_grant && io_master_rvalid) begin
             if (io_master_rresp != 2'b00) ic_err_acc_r <= 1'b1;
             if (ic_req_cached_r) begin
-              if (ic_vic_way_r == 1'b0) ic_data0[{ic_r_set, ic_beat_r}] <= io_master_rdata;
-              else                      ic_data1[{ic_r_set, ic_beat_r}] <= io_master_rdata;
-              if (ic_beat_r == ic_req_pa_r[3:2]) begin
-                ic_saved_word_r <= io_master_rdata;
-              end
+              ic_fill_line_r            <= set_line_word(ic_fill_line_r, ic_beat_r, io_master_rdata);
+              ic_fill_mask_r[ic_beat_r] <= 1'b1;
             end
             if (ic_r_last_fire) begin
               if (ic_req_cached_r) begin
                 if (!ic_r_err_final) begin
                   if (ic_vic_way_r == 1'b0) begin
-                    ic_tag0[ic_r_set]   <= ic_req_pa_r[31:11];
+                    ic_data0[ic_r_set]  <= set_line_word(ic_fill_line_r, ic_beat_r, io_master_rdata);
+                    ic_tag0[ic_r_set]   <= ic_req_pa_r[31:13];
                     ic_val0_r[ic_r_set] <= 1'b1;
                     ic_lru_r[ic_r_set]  <= 1'b1;
                   end else begin
-                    ic_tag1[ic_r_set]   <= ic_req_pa_r[31:11];
+                    ic_data1[ic_r_set]  <= set_line_word(ic_fill_line_r, ic_beat_r, io_master_rdata);
+                    ic_tag1[ic_r_set]   <= ic_req_pa_r[31:13];
                     ic_val1_r[ic_r_set] <= 1'b1;
                     ic_lru_r[ic_r_set]  <= 1'b0;
                   end
@@ -826,9 +1182,10 @@ module rv32imac_top #(
                   else                      ic_val1_r[ic_r_set] <= 1'b0;
                 end
               end
-              ic_state_r <= IC_IDLE;
+              ic_fill_mask_r <= 8'd0;
+              ic_state_r     <= IC_IDLE;
             end else begin
-              ic_beat_r <= ic_beat_r + 2'd1;
+              ic_beat_r <= ic_beat_r + 3'd1;
             end
           end
         end
@@ -842,118 +1199,87 @@ module rv32imac_top #(
       case (dc_state_r)
         DC_IDLE: begin
           if (fencei_req) begin
-            // Wait until any in-flight ICache refill settles before flushing
-            if (ic_state_r == IC_IDLE) begin
-              dc_flush_idx_r <= 8'd0;
+            // Wait until WB buffer, in-flight ICache demand, and ICache prefetch settle
+            if (!wb_busy && (ic_state_r == IC_IDLE) && (pf_state_r == PF_IDLE)) begin
+              pf_valid_r     <= 1'b0;
+              dc_flush_idx_r <= 9'd0;
               dc_state_r     <= DC_FLUSH_SCAN;
             end
+          end else if (dc_wb_rd_hit) begin
+            perf_dcache_hits <= perf_dcache_hits + 64'd1;
           end else if (dc_fast_hit) begin
             perf_dcache_hits <= perf_dcache_hits + 64'd1;
             dc_lru_r[dc_set] <= dc_hit0 ? 1'b1 : 1'b0;
             if (d_we_cur) begin
               if (dc_hit0) begin
-                dc_data0[{dc_set, dc_woff}] <= merge_bytes(dc_data0[{dc_set, dc_woff}], d_wdata_cur, d_wstrb_cur);
-                dc_dirty0_r[dc_set]         <= 1'b1;
+                dc_data0[dc_set]    <= set_line_word(dc_data0[dc_set], dc_woff,
+                                         merge_bytes(dc_hit_word, d_wdata_cur, d_wstrb_cur));
+                dc_dirty0_r[dc_set] <= 1'b1;
               end else begin
-                dc_data1[{dc_set, dc_woff}] <= merge_bytes(dc_data1[{dc_set, dc_woff}], d_wdata_cur, d_wstrb_cur);
-                dc_dirty1_r[dc_set]         <= 1'b1;
+                dc_data1[dc_set]    <= set_line_word(dc_data1[dc_set], dc_woff,
+                                         merge_bytes(dc_hit_word, d_wdata_cur, d_wstrb_cur));
+                dc_dirty1_r[dc_set] <= 1'b1;
               end
             end
-          end else if (d_req_any && !dc_onchip) begin
+          end else if (dc_miss_launch) begin
             dc_is_ptw_r  <= d_sel_ptw;
             dc_we_r      <= d_we_cur;
             dc_pa_r      <= d_pa_cur;
             dc_wdata_r   <= d_wdata_cur;
             dc_wstrb_r   <= d_wstrb_cur;
-            dc_size_r    <= d_size_cur;
-            dc_beat_r    <= 2'd0;
-            dc_err_acc_r <= 1'b0;
+            dc_size_r      <= d_size_cur;
+            dc_beat_r      <= 3'd0;
+            dc_resp_sent_r <= 1'b0;
+            dc_err_acc_r   <= 1'b0;
             if (dc_is_ram) begin
               perf_dcache_misses <= perf_dcache_misses + 64'd1;
               dc_vic_way_r       <= dc_miss_vic;
-              dc_wb_tag_r        <= dc_miss_vic ? dc_tag1[dc_set] : dc_tag0[dc_set];
-              dc_state_r         <= dc_vic_dirty ? DC_WB_AW : DC_REFILL_AR;
+              // Victim immediately invalidated (dirty data already copied to WB buffer above)
+              if (dc_miss_vic == 1'b0) begin
+                dc_val0_r[dc_set]   <= 1'b0;
+                dc_dirty0_r[dc_set] <= 1'b0;
+              end else begin
+                dc_val1_r[dc_set]   <= 1'b0;
+                dc_dirty1_r[dc_set] <= 1'b0;
+              end
+              dc_state_r <= DC_REFILL_AR;
             end else begin
               dc_state_r <= d_we_cur ? DC_UNC_AW : DC_UNC_AR;
             end
           end
         end
 
-        DC_WB_AW: begin
-          if (dc_axi_grant && io_master_awready) begin
-            dc_beat_r  <= 2'd0;
-            dc_state_r <= DC_WB_W;
-          end
-        end
-
-        DC_WB_W: begin
-          if (dc_axi_grant && io_master_wready) begin
-            if (dc_beat_r == 2'd3) begin
-              dc_state_r <= DC_WB_B;
-            end else begin
-              dc_beat_r <= dc_beat_r + 2'd1;
-            end
-          end
-        end
-
-        DC_WB_B: begin
-          if (dc_axi_grant && io_master_bvalid) begin
-            // Victim writeback completed; clear victim valid & dirty before refill
-            if (dc_vic_way_r == 1'b0) begin
-              dc_val0_r[dc_r_set]   <= 1'b0;
-              dc_dirty0_r[dc_r_set] <= 1'b0;
-            end else begin
-              dc_val1_r[dc_r_set]   <= 1'b0;
-              dc_dirty1_r[dc_r_set] <= 1'b0;
-            end
-            dc_beat_r  <= 2'd0;
-            dc_state_r <= DC_REFILL_AR;
-          end
-        end
-
         DC_REFILL_AR: begin
-          if (dc_axi_grant && io_master_arready) begin
-            // Invalidate victim way before refill overwrites its data array
-            if (dc_vic_way_r == 1'b0) begin
-              dc_val0_r[dc_r_set]   <= 1'b0;
-              dc_dirty0_r[dc_r_set] <= 1'b0;
-            end else begin
-              dc_val1_r[dc_r_set]   <= 1'b0;
-              dc_dirty1_r[dc_r_set] <= 1'b0;
-            end
-            dc_beat_r  <= 2'd0;
+          if (dc_ar_grant && io_master_arready) begin
+            dc_beat_r  <= 3'd0;
             dc_state_r <= DC_REFILL_R;
           end
         end
 
         DC_REFILL_R: begin
-          if (dc_axi_grant && io_master_rvalid) begin
+          if (dc_ar_grant && io_master_rvalid) begin
             if (io_master_rresp != 2'b00) dc_err_acc_r <= 1'b1;
-            if (dc_beat_r == dc_r_woff) begin
-              dc_saved_word_r <= io_master_rdata;
+            if (dc_refill_crit_fire) begin
+              dc_resp_sent_r <= 1'b1;
             end
             if (dc_vic_way_r == 1'b0) begin
-              dc_data0[{dc_r_set, dc_beat_r}] <= (dc_we_r && (dc_beat_r == dc_r_woff))
-                ? merge_bytes(io_master_rdata, dc_wdata_r, dc_wstrb_r)
-                : io_master_rdata;
+              dc_data0[dc_r_set] <= set_line_word(dc_data0[dc_r_set], dc_beat_r, dc_refill_wval);
             end else begin
-              dc_data1[{dc_r_set, dc_beat_r}] <= (dc_we_r && (dc_beat_r == dc_r_woff))
-                ? merge_bytes(io_master_rdata, dc_wdata_r, dc_wstrb_r)
-                : io_master_rdata;
+              dc_data1[dc_r_set] <= set_line_word(dc_data1[dc_r_set], dc_beat_r, dc_refill_wval);
             end
 
             if (dc_refill_last) begin
               if (!(dc_err_acc_r || (io_master_rresp != 2'b00))) begin
                 if (dc_vic_way_r == 1'b0) begin
-                  dc_tag0[dc_r_set]    <= dc_pa_r[31:11];
-                  dc_val0_r[dc_r_set]  <= 1'b1;
-                  dc_dirty0_r[dc_r_set]<= dc_we_r;
-                  dc_lru_r[dc_r_set]   <= 1'b1;
+                  dc_tag0[dc_r_set]     <= dc_pa_r[31:13];
+                  dc_val0_r[dc_r_set]   <= 1'b1;
+                  dc_dirty0_r[dc_r_set] <= dc_we_r;
+                  dc_lru_r[dc_r_set]    <= 1'b1;
                 end else begin
-                  dc_tag1[dc_r_set]    <= dc_pa_r[31:11];
-                  dc_val1_r[dc_r_set]  <= 1'b1;
-                  dc_dirty1_r[dc_r_set]<= dc_we_r;
-                  dc_lru_r[dc_r_set]   <= 1'b0;
+                  dc_tag1[dc_r_set]     <= dc_pa_r[31:13];
+                  dc_val1_r[dc_r_set]   <= 1'b1;
+                  dc_dirty1_r[dc_r_set] <= dc_we_r;
+                  dc_lru_r[dc_r_set]    <= 1'b0;
                 end
               end else begin
                 if (dc_vic_way_r == 1'b0) begin
@@ -966,82 +1292,84 @@ module rv32imac_top #(
               end
               dc_state_r <= DC_IDLE;
             end else begin
-              dc_beat_r <= dc_beat_r + 2'd1;
+              dc_beat_r <= dc_beat_r + 3'd1;
             end
           end
         end
 
         DC_UNC_AR: begin
-          if (dc_axi_grant && io_master_arready) begin
+          if (dc_ar_grant && io_master_arready) begin
             dc_state_r <= DC_UNC_R;
           end
         end
 
         DC_UNC_R: begin
-          if (dc_axi_grant && io_master_rvalid) begin
+          if (dc_unc_r_fire) begin
             dc_state_r <= DC_IDLE;
           end
         end
 
         DC_UNC_AW: begin
-          if (dc_axi_grant && io_master_awready) begin
+          if (unc_aw_grant && io_master_awready) begin
             dc_state_r <= DC_UNC_W;
           end
         end
 
         DC_UNC_W: begin
-          if (dc_axi_grant && io_master_wready) begin
+          if (unc_aw_grant && io_master_wready) begin
             dc_state_r <= DC_UNC_B;
           end
         end
 
         DC_UNC_B: begin
-          if (dc_axi_grant && io_master_bvalid) begin
+          if (dc_unc_b_fire) begin
             dc_state_r <= DC_IDLE;
           end
         end
 
-        // fence.i: writeback all dirty DCache lines & invalidate entire ICache
+        // fence.i: writeback all dirty DCache lines & invalidate entire ICache + Prefetch buffe
         DC_FLUSH_SCAN: begin
           if (fl_is_dirty) begin
-            dc_beat_r  <= 2'd0;
+            dc_beat_r  <= 3'd0;
             dc_state_r <= DC_FLUSH_AW;
-          end else if (dc_flush_idx_r == 8'hFF) begin
-            ic_val0_r  <= 128'd0;
-            ic_val1_r  <= 128'd0;
+          end else if (dc_flush_idx_r == 9'h1FF) begin
+            ic_val0_r  <= 256'd0;
+            ic_val1_r  <= 256'd0;
+            pf_valid_r <= 1'b0;
             dc_state_r <= DC_FLUSH_DONE;
           end else begin
-            dc_flush_idx_r <= dc_flush_idx_r + 8'd1;
+            dc_flush_idx_r <= dc_flush_idx_r + 9'd1;
           end
         end
 
         DC_FLUSH_AW: begin
-          if (dc_axi_grant && io_master_awready) begin
-            dc_beat_r  <= 2'd0;
+          if (flush_aw_grant && io_master_awready) begin
+            dc_beat_r  <= 3'd0;
             dc_state_r <= DC_FLUSH_W;
           end
         end
 
         DC_FLUSH_W: begin
-          if (dc_axi_grant && io_master_wready) begin
-            if (dc_beat_r == 2'd3) begin
+          if (flush_aw_grant && io_master_wready) begin
+            if (dc_beat_r == 3'd7) begin
               dc_state_r <= DC_FLUSH_B;
             end else begin
-              dc_beat_r <= dc_beat_r + 2'd1;
+              dc_beat_r <= dc_beat_r + 3'd1;
             end
           end
         end
 
         DC_FLUSH_B: begin
-          if (dc_axi_grant && io_master_bvalid) begin
+          if (flush_b_fire) begin
             if (fl_way) dc_dirty1_r[fl_set] <= 1'b0;
             else        dc_dirty0_r[fl_set] <= 1'b0;
-            if (dc_flush_idx_r == 8'hFF) begin
-              ic_val0_r  <= 128'd0;
-              ic_val1_r  <= 128'd0;
+            if (dc_flush_idx_r == 9'h1FF) begin
+              ic_val0_r  <= 256'd0;
+              ic_val1_r  <= 256'd0;
+              pf_valid_r <= 1'b0;
               dc_state_r <= DC_FLUSH_DONE;
             end else begin
-              dc_flush_idx_r <= dc_flush_idx_r + 8'd1;
+              dc_flush_idx_r <= dc_flush_idx_r + 9'd1;
               dc_state_r     <= DC_FLUSH_SCAN;
             end
           end

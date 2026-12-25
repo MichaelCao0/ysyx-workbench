@@ -1,10 +1,12 @@
-// Synthesizable Sv32 MMU with 16-entry fully-associative I-TLB & 16-entry D-TLB
+// Synthesizable Sv32 MMU with 32-entry fully-associative I-TLB & 32-entry D-TLB
 // and shared 2-level hardware Page Table Walker (PTW)
-// - Supports 4 KiB pages & 4 MiB superpages, ASID + Global (G) bit, sfence.vma flush
+// - Supports 4 KiB pages & 4 MiB superpages, ASID + Global (G) bit
+// - Selective sfence.vma invalidation (all / by-VA / by-ASID / by-VA+ASID)
+// - Second-chance NRU (Clock) replacement to keep hot kernel superpages resident
 // - Exact RISC-V Privileged Spec & NEMU mmu.c parity: MPRV/MPP, SUM, MXR, R/W/X/U/A/D,
 //   34-bit PA bounds check (>32-bit PA -> access fault), exact page-fault causes 12/13/15
 module rv32imac_mmu #(
-  parameter integer TLB_ENTRIES = 16
+  parameter integer TLB_ENTRIES = 32
 ) (
   input         clock,
   input         reset,
@@ -17,6 +19,10 @@ module rv32imac_mmu #(
   input         csr_mstatus_sum,
   input         csr_mstatus_mxr,
   input         tlb_flush,
+  input         tlb_flush_by_va,
+  input  [19:0] tlb_flush_vpn,
+  input         tlb_flush_by_asid,
+  input  [8:0]  tlb_flush_asid,
 
   // I-side translation port
   input         itlb_req,
@@ -51,6 +57,9 @@ module rv32imac_mmu #(
   output        perf_itlb_miss,
   output        perf_dtlb_miss
 );
+  localparam integer TLB_IDX_W = $clog2(TLB_ENTRIES);
+  localparam [TLB_IDX_W-1:0] TLB_IDX_ONE = {{(TLB_IDX_W-1){1'b0}}, 1'b1};
+
   localparam [1:0] PRIV_U = 2'd0;
   localparam [1:0] PRIV_M = 2'd3;
 
@@ -73,9 +82,10 @@ module rv32imac_mmu #(
   wire d_trans_en = satp_mode && (d_eff_priv != PRIV_M);
 
   // =========================================================================
-  // 1. 16-entry Fully-Associative I-TLB & D-TLB Arrays
+  // 1. 32-entry Fully-Associative I-TLB & D-TLB Arrays
   // =========================================================================
   reg [TLB_ENTRIES-1:0] itlb_valid_r;
+  reg [TLB_ENTRIES-1:0] itlb_used_r;
   reg [19:0] itlb_vpn_r      [0:TLB_ENTRIES-1];
   reg [19:0] itlb_ppn_r      [0:TLB_ENTRIES-1]; // Validated 32-bit PA PPN (ppn[21:20] == 0)
   reg [8:0]  itlb_asid_r     [0:TLB_ENTRIES-1];
@@ -85,9 +95,10 @@ module rv32imac_mmu #(
   reg [TLB_ENTRIES-1:0] itlb_u_r;
   reg [TLB_ENTRIES-1:0] itlb_x_r;
   reg [TLB_ENTRIES-1:0] itlb_a_r;
-  reg [3:0]  itlb_rep_r;
+  reg [TLB_IDX_W-1:0]   itlb_rep_r;
 
   reg [TLB_ENTRIES-1:0] dtlb_valid_r;
+  reg [TLB_ENTRIES-1:0] dtlb_used_r;
   reg [19:0] dtlb_vpn_r      [0:TLB_ENTRIES-1];
   reg [19:0] dtlb_ppn_r      [0:TLB_ENTRIES-1];
   reg [8:0]  dtlb_asid_r     [0:TLB_ENTRIES-1];
@@ -100,27 +111,57 @@ module rv32imac_mmu #(
   reg [TLB_ENTRIES-1:0] dtlb_x_r;
   reg [TLB_ENTRIES-1:0] dtlb_a_r;
   reg [TLB_ENTRIES-1:0] dtlb_d_r;
-  reg [3:0]  dtlb_rep_r;
+  reg [TLB_IDX_W-1:0]   dtlb_rep_r;
 
   // =========================================================================
-  // 2. Combinational I-TLB & D-TLB Lookup
+  // 2. Combinational I-TLB & D-TLB Lookup + Second-Chance Victim Selection
   // =========================================================================
-  reg        itlb_tag_hit;
-  reg [3:0]  itlb_hit_idx;
-  reg        itlb_perm_ok;
-  reg [31:2] itlb_hit_pa_w;
+  reg                  itlb_tag_hit;
+  reg [TLB_IDX_W-1:0]  itlb_hit_idx;
+  reg                  itlb_perm_ok;
+  reg [31:2]           itlb_hit_pa_w;
 
-  reg        dtlb_tag_hit;
-  reg [3:0]  dtlb_hit_idx;
-  reg        dtlb_perm_ok;
-  reg [31:0] dtlb_hit_pa;
+  reg                  dtlb_tag_hit;
+  reg [TLB_IDX_W-1:0]  dtlb_hit_idx;
+  reg                  dtlb_perm_ok;
+  reg [31:0]           dtlb_hit_pa;
+
+  reg                  itlb_inv_found;
+  reg [TLB_IDX_W-1:0]  itlb_inv_idx;
+  reg                  itlb_nru_found;
+  reg [TLB_IDX_W-1:0]  itlb_nru_idx;
+
+  reg                  dtlb_inv_found;
+  reg [TLB_IDX_W-1:0]  dtlb_inv_idx;
+  reg                  dtlb_nru_found;
+  reg [TLB_IDX_W-1:0]  dtlb_nru_idx;
 
   integer ti;
+  reg [TLB_IDX_W-1:0] scan_i;
+  reg [TLB_IDX_W-1:0] scan_d;
   always @(*) begin
-    itlb_tag_hit  = 1'b0;
-    itlb_hit_idx  = 4'd0;
-    itlb_perm_ok  = 1'b0;
-    itlb_hit_pa_w = itlb_va[31:2];
+    itlb_tag_hit   = 1'b0;
+    itlb_hit_idx   = {TLB_IDX_W{1'b0}};
+    itlb_perm_ok   = 1'b0;
+    itlb_hit_pa_w  = itlb_va[31:2];
+
+    dtlb_tag_hit   = 1'b0;
+    dtlb_hit_idx   = {TLB_IDX_W{1'b0}};
+    dtlb_perm_ok   = 1'b0;
+    dtlb_hit_pa    = dtlb_va;
+
+    itlb_inv_found = 1'b0;
+    itlb_inv_idx   = itlb_rep_r;
+    itlb_nru_found = 1'b0;
+    itlb_nru_idx   = itlb_rep_r;
+
+    dtlb_inv_found = 1'b0;
+    dtlb_inv_idx   = dtlb_rep_r;
+    dtlb_nru_found = 1'b0;
+    dtlb_nru_idx   = dtlb_rep_r;
+
+    scan_i         = {TLB_IDX_W{1'b0}};
+    scan_d         = {TLB_IDX_W{1'b0}};
 
     for (ti = 0; ti < TLB_ENTRIES; ti = ti + 1) begin
       if (itlb_valid_r[ti] &&
@@ -128,26 +169,19 @@ module rv32imac_mmu #(
                             : (itlb_vpn_r[ti] == itlb_va[31:12])) &&
           (itlb_g_r[ti] || ((itlb_asid_r[ti] == satp_asid) && (itlb_root_ppn_r[ti] == satp_ppn)))) begin
         itlb_tag_hit  = 1'b1;
-        itlb_hit_idx  = ti[3:0];
+        itlb_hit_idx  = ti[TLB_IDX_W-1:0];
         itlb_hit_pa_w = itlb_super_r[ti] ? {itlb_ppn_r[ti][19:10], itlb_va[21:2]}
                                          : {itlb_ppn_r[ti],        itlb_va[11:2]};
         itlb_perm_ok  = itlb_x_r[ti] && itlb_a_r[ti] &&
                         ((i_eff_priv == PRIV_U) ? itlb_u_r[ti] : !itlb_u_r[ti]);
       end
-    end
 
-    dtlb_tag_hit = 1'b0;
-    dtlb_hit_idx = 4'd0;
-    dtlb_perm_ok = 1'b0;
-    dtlb_hit_pa  = dtlb_va;
-
-    for (ti = 0; ti < TLB_ENTRIES; ti = ti + 1) begin
       if (dtlb_valid_r[ti] &&
           (dtlb_super_r[ti] ? (dtlb_vpn_r[ti][19:10] == dtlb_va[31:22])
                             : (dtlb_vpn_r[ti] == dtlb_va[31:12])) &&
           (dtlb_g_r[ti] || ((dtlb_asid_r[ti] == satp_asid) && (dtlb_root_ppn_r[ti] == satp_ppn)))) begin
         dtlb_tag_hit = 1'b1;
-        dtlb_hit_idx = ti[3:0];
+        dtlb_hit_idx = ti[TLB_IDX_W-1:0];
         dtlb_hit_pa  = dtlb_super_r[ti] ? {dtlb_ppn_r[ti][19:10], dtlb_va[21:0]}
                                         : {dtlb_ppn_r[ti],        dtlb_va[11:0]};
         dtlb_perm_ok = dtlb_a_r[ti] &&
@@ -156,14 +190,78 @@ module rv32imac_mmu #(
                        (dtlb_is_store ? (dtlb_w_r[ti] && dtlb_d_r[ti])
                                       : (dtlb_r_r[ti] || (csr_mstatus_mxr && dtlb_x_r[ti])));
       end
+
+      // Rotating victim scan (prefer invalid slot, then !used slot, else rep_r)
+      scan_i = itlb_rep_r + ti[TLB_IDX_W-1:0];
+      if (!itlb_inv_found && !itlb_valid_r[scan_i]) begin
+        itlb_inv_found = 1'b1;
+        itlb_inv_idx   = scan_i;
+      end
+      if (!itlb_nru_found && !itlb_used_r[scan_i]) begin
+        itlb_nru_found = 1'b1;
+        itlb_nru_idx   = scan_i;
+      end
+
+      scan_d = dtlb_rep_r + ti[TLB_IDX_W-1:0];
+      if (!dtlb_inv_found && !dtlb_valid_r[scan_d]) begin
+        dtlb_inv_found = 1'b1;
+        dtlb_inv_idx   = scan_d;
+      end
+      if (!dtlb_nru_found && !dtlb_used_r[scan_d]) begin
+        dtlb_nru_found = 1'b1;
+        dtlb_nru_idx   = scan_d;
+      end
     end
   end
+
+  wire [TLB_IDX_W-1:0] itlb_vic_idx = itlb_inv_found ? itlb_inv_idx :
+                                      (itlb_nru_found ? itlb_nru_idx : itlb_rep_r);
+  wire                 itlb_clr_used = !itlb_inv_found && !itlb_nru_found;
+
+  wire [TLB_IDX_W-1:0] dtlb_vic_idx = dtlb_inv_found ? dtlb_inv_idx :
+                                      (dtlb_nru_found ? dtlb_nru_idx : dtlb_rep_r);
+  wire                 dtlb_clr_used = !dtlb_inv_found && !dtlb_nru_found;
 
   wire itlb_fast_hit = itlb_req && i_trans_en && itlb_tag_hit && itlb_perm_ok;
   wire dtlb_fast_hit = dtlb_req && d_trans_en && dtlb_tag_hit && dtlb_perm_ok;
 
   // =========================================================================
-  // 3. Hardware 2-Level Sv32 Page Table Walker (PTW)
+  // 3. Selective sfence.vma Invalidation Masks
+  // =========================================================================
+  reg [TLB_ENTRIES-1:0] itlb_flush_mask;
+  reg [TLB_ENTRIES-1:0] dtlb_flush_mask;
+
+  integer fi;
+  reg i_va_match, i_asid_match;
+  reg d_va_match, d_asid_match;
+  always @(*) begin
+    itlb_flush_mask = {TLB_ENTRIES{1'b0}};
+    dtlb_flush_mask = {TLB_ENTRIES{1'b0}};
+    i_va_match      = 1'b0;
+    i_asid_match    = 1'b0;
+    d_va_match      = 1'b0;
+    d_asid_match    = 1'b0;
+    if (tlb_flush) begin
+      for (fi = 0; fi < TLB_ENTRIES; fi = fi + 1) begin
+        i_va_match   = !tlb_flush_by_va ||
+                       (itlb_super_r[fi] ? (itlb_vpn_r[fi][19:10] == tlb_flush_vpn[19:10])
+                                         : (itlb_vpn_r[fi] == tlb_flush_vpn));
+        i_asid_match = !tlb_flush_by_asid ||
+                       (!itlb_g_r[fi] && (itlb_asid_r[fi] == tlb_flush_asid));
+        itlb_flush_mask[fi] = i_va_match && i_asid_match;
+
+        d_va_match   = !tlb_flush_by_va ||
+                       (dtlb_super_r[fi] ? (dtlb_vpn_r[fi][19:10] == tlb_flush_vpn[19:10])
+                                         : (dtlb_vpn_r[fi] == tlb_flush_vpn));
+        d_asid_match = !tlb_flush_by_asid ||
+                       (!dtlb_g_r[fi] && (dtlb_asid_r[fi] == tlb_flush_asid));
+        dtlb_flush_mask[fi] = d_va_match && d_asid_match;
+      end
+    end
+  end
+
+  // =========================================================================
+  // 4. Hardware 2-Level Sv32 Page Table Walker (PTW)
   // =========================================================================
   localparam [2:0] PTW_IDLE       = 3'd0;
   localparam [2:0] PTW_L1_REQ     = 3'd1;
@@ -250,9 +348,11 @@ module rv32imac_mmu #(
   always @(posedge clock) begin
     if (reset) begin
       itlb_valid_r      <= {TLB_ENTRIES{1'b0}};
+      itlb_used_r       <= {TLB_ENTRIES{1'b0}};
       dtlb_valid_r      <= {TLB_ENTRIES{1'b0}};
-      itlb_rep_r        <= 4'd0;
-      dtlb_rep_r        <= 4'd0;
+      dtlb_used_r       <= {TLB_ENTRIES{1'b0}};
+      itlb_rep_r        <= {TLB_IDX_W{1'b0}};
+      dtlb_rep_r        <= {TLB_IDX_W{1'b0}};
       ptw_state_r       <= PTW_IDLE;
       ptw_is_d_r        <= 1'b0;
       ptw_is_store_r    <= 1'b0;
@@ -289,9 +389,15 @@ module rv32imac_mmu #(
         dtlb_d_r[ki]        <= 1'b0;
       end
     end else begin
+      // Update second-chance accessed bits on fast hits
+      if (itlb_fast_hit) itlb_used_r[itlb_hit_idx] <= 1'b1;
+      if (dtlb_fast_hit) dtlb_used_r[dtlb_hit_idx] <= 1'b1;
+
       if (tlb_flush) begin
-        itlb_valid_r <= {TLB_ENTRIES{1'b0}};
-        dtlb_valid_r <= {TLB_ENTRIES{1'b0}};
+        itlb_valid_r <= itlb_valid_r & ~itlb_flush_mask;
+        itlb_used_r  <= itlb_used_r  & ~itlb_flush_mask;
+        dtlb_valid_r <= dtlb_valid_r & ~dtlb_flush_mask;
+        dtlb_used_r  <= dtlb_used_r  & ~dtlb_flush_mask;
       end
 
       case (ptw_state_r)
@@ -303,6 +409,7 @@ module rv32imac_mmu #(
               // Invalidate stale permission-mismatched entry if tag matched
               if (dtlb_tag_hit) begin
                 dtlb_valid_r[dtlb_hit_idx] <= 1'b0;
+                dtlb_used_r[dtlb_hit_idx]  <= 1'b0;
               end
               ptw_is_d_r     <= 1'b1;
               ptw_is_store_r <= dtlb_is_store;
@@ -315,6 +422,7 @@ module rv32imac_mmu #(
             end else if (i_needs_ptw) begin
               if (itlb_tag_hit) begin
                 itlb_valid_r[itlb_hit_idx] <= 1'b0;
+                itlb_used_r[itlb_hit_idx]  <= 1'b0;
               end
               ptw_is_d_r     <= 1'b0;
               ptw_is_store_r <= 1'b0;
@@ -329,18 +437,18 @@ module rv32imac_mmu #(
         end
 
         PTW_L1_REQ: begin
-          if (!ptw_is_d_r && (itlb_cancel || tlb_flush)) begin
+          if ((!ptw_is_d_r && itlb_cancel) || tlb_flush) begin
             ptw_aborted_r <= 1'b1;
           end
           if (pte_pa_oob_l1) begin
-            if (ptw_aborted_r || (!ptw_is_d_r && (itlb_cancel || tlb_flush))) begin
+            if (ptw_aborted_r || (!ptw_is_d_r && itlb_cancel) || tlb_flush) begin
               ptw_state_r <= PTW_IDLE;
             end else begin
               ptw_fault_cause_r <= ptw_acc_cause;
               ptw_state_r       <= PTW_DONE_FAULT;
             end
           end else if (ptw_mem_valid) begin
-            if (ptw_aborted_r || (!ptw_is_d_r && (itlb_cancel || tlb_flush))) begin
+            if (ptw_aborted_r || (!ptw_is_d_r && itlb_cancel) || tlb_flush) begin
               ptw_state_r <= PTW_IDLE;
             end else if (ptw_mem_err) begin
               ptw_fault_cause_r <= ptw_acc_cause;
@@ -358,32 +466,36 @@ module rv32imac_mmu #(
                 ptw_state_r       <= PTW_DONE_FAULT;
               end else begin
                 if (ptw_is_d_r) begin
-                  dtlb_valid_r[dtlb_rep_r]    <= 1'b1;
-                  dtlb_vpn_r[dtlb_rep_r]      <= ptw_va_r[31:12];
-                  dtlb_ppn_r[dtlb_rep_r]      <= pte_ppn[19:0];
-                  dtlb_asid_r[dtlb_rep_r]     <= ptw_asid_r;
-                  dtlb_root_ppn_r[dtlb_rep_r] <= ptw_root_ppn_r;
-                  dtlb_super_r[dtlb_rep_r]    <= 1'b1;
-                  dtlb_g_r[dtlb_rep_r]        <= pte_g;
-                  dtlb_u_r[dtlb_rep_r]        <= pte_u;
-                  dtlb_r_r[dtlb_rep_r]        <= pte_r;
-                  dtlb_w_r[dtlb_rep_r]        <= pte_w;
-                  dtlb_x_r[dtlb_rep_r]        <= pte_x;
-                  dtlb_a_r[dtlb_rep_r]        <= pte_a;
-                  dtlb_d_r[dtlb_rep_r]        <= pte_d;
-                  dtlb_rep_r                  <= dtlb_rep_r + 4'd1;
+                  if (dtlb_clr_used) dtlb_used_r <= {TLB_ENTRIES{1'b0}};
+                  dtlb_valid_r[dtlb_vic_idx]    <= 1'b1;
+                  dtlb_used_r[dtlb_vic_idx]     <= 1'b1;
+                  dtlb_vpn_r[dtlb_vic_idx]      <= ptw_va_r[31:12];
+                  dtlb_ppn_r[dtlb_vic_idx]      <= pte_ppn[19:0];
+                  dtlb_asid_r[dtlb_vic_idx]     <= ptw_asid_r;
+                  dtlb_root_ppn_r[dtlb_vic_idx] <= ptw_root_ppn_r;
+                  dtlb_super_r[dtlb_vic_idx]    <= 1'b1;
+                  dtlb_g_r[dtlb_vic_idx]        <= pte_g;
+                  dtlb_u_r[dtlb_vic_idx]        <= pte_u;
+                  dtlb_r_r[dtlb_vic_idx]        <= pte_r;
+                  dtlb_w_r[dtlb_vic_idx]        <= pte_w;
+                  dtlb_x_r[dtlb_vic_idx]        <= pte_x;
+                  dtlb_a_r[dtlb_vic_idx]        <= pte_a;
+                  dtlb_d_r[dtlb_vic_idx]        <= pte_d;
+                  dtlb_rep_r                    <= dtlb_vic_idx + TLB_IDX_ONE;
                 end else begin
-                  itlb_valid_r[itlb_rep_r]    <= 1'b1;
-                  itlb_vpn_r[itlb_rep_r]      <= ptw_va_r[31:12];
-                  itlb_ppn_r[itlb_rep_r]      <= pte_ppn[19:0];
-                  itlb_asid_r[itlb_rep_r]     <= ptw_asid_r;
-                  itlb_root_ppn_r[itlb_rep_r] <= ptw_root_ppn_r;
-                  itlb_super_r[itlb_rep_r]    <= 1'b1;
-                  itlb_g_r[itlb_rep_r]        <= pte_g;
-                  itlb_u_r[itlb_rep_r]        <= pte_u;
-                  itlb_x_r[itlb_rep_r]        <= pte_x;
-                  itlb_a_r[itlb_rep_r]        <= pte_a;
-                  itlb_rep_r                  <= itlb_rep_r + 4'd1;
+                  if (itlb_clr_used) itlb_used_r <= {TLB_ENTRIES{1'b0}};
+                  itlb_valid_r[itlb_vic_idx]    <= 1'b1;
+                  itlb_used_r[itlb_vic_idx]     <= 1'b1;
+                  itlb_vpn_r[itlb_vic_idx]      <= ptw_va_r[31:12];
+                  itlb_ppn_r[itlb_vic_idx]      <= pte_ppn[19:0];
+                  itlb_asid_r[itlb_vic_idx]     <= ptw_asid_r;
+                  itlb_root_ppn_r[itlb_vic_idx] <= ptw_root_ppn_r;
+                  itlb_super_r[itlb_vic_idx]    <= 1'b1;
+                  itlb_g_r[itlb_vic_idx]        <= pte_g;
+                  itlb_u_r[itlb_vic_idx]        <= pte_u;
+                  itlb_x_r[itlb_vic_idx]        <= pte_x;
+                  itlb_a_r[itlb_vic_idx]        <= pte_a;
+                  itlb_rep_r                    <= itlb_vic_idx + TLB_IDX_ONE;
                 end
                 ptw_state_r <= PTW_IDLE;
               end
@@ -401,18 +513,18 @@ module rv32imac_mmu #(
         end
 
         PTW_L0_REQ: begin
-          if (!ptw_is_d_r && (itlb_cancel || tlb_flush)) begin
+          if ((!ptw_is_d_r && itlb_cancel) || tlb_flush) begin
             ptw_aborted_r <= 1'b1;
           end
           if (pte_pa_oob_l1) begin
-            if (ptw_aborted_r || (!ptw_is_d_r && (itlb_cancel || tlb_flush))) begin
+            if (ptw_aborted_r || (!ptw_is_d_r && itlb_cancel) || tlb_flush) begin
               ptw_state_r <= PTW_IDLE;
             end else begin
               ptw_fault_cause_r <= ptw_acc_cause;
               ptw_state_r       <= PTW_DONE_FAULT;
             end
           end else if (ptw_mem_valid) begin
-            if (ptw_aborted_r || (!ptw_is_d_r && (itlb_cancel || tlb_flush))) begin
+            if (ptw_aborted_r || (!ptw_is_d_r && itlb_cancel) || tlb_flush) begin
               ptw_state_r <= PTW_IDLE;
             end else if (ptw_mem_err) begin
               ptw_fault_cause_r <= ptw_acc_cause;
@@ -425,32 +537,36 @@ module rv32imac_mmu #(
               ptw_state_r       <= PTW_DONE_FAULT;
             end else begin
               if (ptw_is_d_r) begin
-                dtlb_valid_r[dtlb_rep_r]    <= 1'b1;
-                dtlb_vpn_r[dtlb_rep_r]      <= ptw_va_r[31:12];
-                dtlb_ppn_r[dtlb_rep_r]      <= pte_ppn[19:0];
-                dtlb_asid_r[dtlb_rep_r]     <= ptw_asid_r;
-                dtlb_root_ppn_r[dtlb_rep_r] <= ptw_root_ppn_r;
-                dtlb_super_r[dtlb_rep_r]    <= 1'b0;
-                dtlb_g_r[dtlb_rep_r]        <= ptw_l1_g_r | pte_g;
-                dtlb_u_r[dtlb_rep_r]        <= pte_u;
-                dtlb_r_r[dtlb_rep_r]        <= pte_r;
-                dtlb_w_r[dtlb_rep_r]        <= pte_w;
-                dtlb_x_r[dtlb_rep_r]        <= pte_x;
-                dtlb_a_r[dtlb_rep_r]        <= pte_a;
-                dtlb_d_r[dtlb_rep_r]        <= pte_d;
-                dtlb_rep_r                  <= dtlb_rep_r + 4'd1;
+                if (dtlb_clr_used) dtlb_used_r <= {TLB_ENTRIES{1'b0}};
+                dtlb_valid_r[dtlb_vic_idx]    <= 1'b1;
+                dtlb_used_r[dtlb_vic_idx]     <= 1'b1;
+                dtlb_vpn_r[dtlb_vic_idx]      <= ptw_va_r[31:12];
+                dtlb_ppn_r[dtlb_vic_idx]      <= pte_ppn[19:0];
+                dtlb_asid_r[dtlb_vic_idx]     <= ptw_asid_r;
+                dtlb_root_ppn_r[dtlb_vic_idx] <= ptw_root_ppn_r;
+                dtlb_super_r[dtlb_vic_idx]    <= 1'b0;
+                dtlb_g_r[dtlb_vic_idx]        <= ptw_l1_g_r | pte_g;
+                dtlb_u_r[dtlb_vic_idx]        <= pte_u;
+                dtlb_r_r[dtlb_vic_idx]        <= pte_r;
+                dtlb_w_r[dtlb_vic_idx]        <= pte_w;
+                dtlb_x_r[dtlb_vic_idx]        <= pte_x;
+                dtlb_a_r[dtlb_vic_idx]        <= pte_a;
+                dtlb_d_r[dtlb_vic_idx]        <= pte_d;
+                dtlb_rep_r                    <= dtlb_vic_idx + TLB_IDX_ONE;
               end else begin
-                itlb_valid_r[itlb_rep_r]    <= 1'b1;
-                itlb_vpn_r[itlb_rep_r]      <= ptw_va_r[31:12];
-                itlb_ppn_r[itlb_rep_r]      <= pte_ppn[19:0];
-                itlb_asid_r[itlb_rep_r]     <= ptw_asid_r;
-                itlb_root_ppn_r[itlb_rep_r] <= ptw_root_ppn_r;
-                itlb_super_r[itlb_rep_r]    <= 1'b0;
-                itlb_g_r[itlb_rep_r]        <= ptw_l1_g_r | pte_g;
-                itlb_u_r[itlb_rep_r]        <= pte_u;
-                itlb_x_r[itlb_rep_r]        <= pte_x;
-                itlb_a_r[itlb_rep_r]        <= pte_a;
-                itlb_rep_r                  <= itlb_rep_r + 4'd1;
+                if (itlb_clr_used) itlb_used_r <= {TLB_ENTRIES{1'b0}};
+                itlb_valid_r[itlb_vic_idx]    <= 1'b1;
+                itlb_used_r[itlb_vic_idx]     <= 1'b1;
+                itlb_vpn_r[itlb_vic_idx]      <= ptw_va_r[31:12];
+                itlb_ppn_r[itlb_vic_idx]      <= pte_ppn[19:0];
+                itlb_asid_r[itlb_vic_idx]     <= ptw_asid_r;
+                itlb_root_ppn_r[itlb_vic_idx] <= ptw_root_ppn_r;
+                itlb_super_r[itlb_vic_idx]    <= 1'b0;
+                itlb_g_r[itlb_vic_idx]        <= ptw_l1_g_r | pte_g;
+                itlb_u_r[itlb_vic_idx]        <= pte_u;
+                itlb_x_r[itlb_vic_idx]        <= pte_x;
+                itlb_a_r[itlb_vic_idx]        <= pte_a;
+                itlb_rep_r                    <= itlb_vic_idx + TLB_IDX_ONE;
               end
               ptw_state_r <= PTW_IDLE;
             end
