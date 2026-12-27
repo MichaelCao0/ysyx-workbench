@@ -1,0 +1,28 @@
+Design : rv32e_pipe_core_bp16_asic
+Operating Conditions: ICS_N55_H7BR_tt_mos_TYP_1.2_25
+Analysis Effort : low
+Wire Load Model : ZeroWireload
+Global Operating Voltage = 1.2
+
+Dynamic Power Units = 1mW
+Leakage Power Units = 1nW
+
+Cell Internal Power  =    6.7562 mW
+Net Switching Power  =  281.5414 uW
+Total Dynamic Power  =    7.0377 mW
+Cell Leakage Power   =    8.1215 uW
+
+                 Internal         Switching           Leakage            Total
+Power Group      Power            Power               Power              Power   (   %    )  Attrs
+--------------------------------------------------------------------------------------------------
+io_pad             0.0000            0.0000            0.0000            0.0000  (   0.00%)
+memory             0.0000            0.0000            0.0000            0.0000  (   0.00%)
+black_box          0.0000            0.0000            0.0000            0.0000  (   0.00%)
+clock_network      0.0000            0.0000            0.0000            0.0000  (   0.00%)  i
+register           6.5815        1.4686e-02         1075.7067            6.5973  (  93.63%)
+sequential         0.0000            0.0000            0.0000            0.0000  (   0.00%)
+combinational      0.1746            0.2669         7045.7507            0.4485  (   6.37%)
+--------------------------------------------------------------------------------------------------
+Total              6.7562 mW         0.2815 mW      8121.4574 nW         7.0459 mW
+
+i - Including register clock pin internal power

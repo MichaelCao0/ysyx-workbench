@@ -1,0 +1,1316 @@
+OpenSTA 3.1.0 c9debd7845 Copyright (c) 2026, Parallax Software, Inc.
+License GPLv3: GNU GPL version 3 <http://gnu.org/licenses/gpl.html>
+
+This is free software, and you are free to change and redistribute it
+under certain conditions; type `show_copying' for details. 
+This program comes with ABSOLUTELY NO WARRANTY; for details type `show_warranty'.
+=== SUMMARY (p1a_rv32e_core_bp16_5ns | TYP_25 | T=5.0ns) ===
+worst slack max 1.2508
+worst slack min 0.0690
+tns max 0.0000
+clock period_min = 2.51 fmax = 398.47
+
+=== POWER (p1a_rv32e_core_bp16_5ns | TYP_25) ===
+Group                    Internal    Switching      Leakage        Total
+                            Power        Power        Power        Power (Watts)
+------------------------------------------------------------------------
+Sequential           6.676997e-03 5.859453e-05 1.073765e-06 6.736665e-03  82.7%
+Combinational        6.035884e-04 7.985418e-04 7.666404e-06 1.409797e-03  17.3%
+Clock                0.000000e+00 0.000000e+00 0.000000e+00 0.000000e+00   0.0%
+Macro                0.000000e+00 0.000000e+00 0.000000e+00 0.000000e+00   0.0%
+Pad                  0.000000e+00 0.000000e+00 0.000000e+00 0.000000e+00   0.0%
+------------------------------------------------------------------------
+Total                7.280433e-03 8.571349e-04 8.740246e-06 8.146308e-03 100.0%
+                            89.4%        10.5%         0.1%
+
+=== SETUP OVERALL TOP 5 ===
+Warning 503: ecc_ppa_osta_p1a_rv32e_core_bp16_5ns_TYP_25.tcl line 1, report_checks -group_count is deprecated. Use -group_path_count instead.
+Startpoint: u_core.ex_mem_is_load_reg_p
+            (rising edge-triggered flip-flop clocked by clock)
+Endpoint: io_ifu_reqValid (output port clocked by clock)
+Path Group: clock
+Path Type: max
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                    0.0000    0.0000    0.0000   clock clock (rise edge)
+                              0.0000    0.0000   clock network delay (ideal)
+                    0.0000    0.0000    0.0000 ^ u_core.ex_mem_is_load_reg_p/CK (DFFQX0P5H7R)
+     1    0.0017    0.0364    0.0809    0.0809 v u_core.ex_mem_is_load_reg_p/Q (DFFQX0P5H7R)
+                    0.0364    0.0000    0.0809 v u_core.ex_mem_is_load_BUFX7H7L_A/A (BUFX7H7L)
+    11    0.0091    0.0224    0.0450    0.1258 v u_core.ex_mem_is_load_BUFX7H7L_A/Y (BUFX7H7L)
+                    0.0224    0.0000    0.1258 v u_core.ex_mem_regwrite_NAND4BBX6H7L_C/AN (NAND4BBX6H7L)
+     5    0.0055    0.0647    0.0738    0.1996 v u_core.ex_mem_regwrite_NAND4BBX6H7L_C/Y (NAND4BBX6H7L)
+                    0.0647    0.0000    0.1996 v u_core.ex_mem_rd_0__XNOR2X1H7R_B_Y_NAND4BX6H7L_D/AN (NAND4BX6H7L)
+     1    0.0033    0.0470    0.0805    0.2801 v u_core.ex_mem_rd_0__XNOR2X1H7R_B_Y_NAND4BX6H7L_D/Y (NAND4BX6H7L)
+                    0.0470    0.0000    0.2801 v u_core.ex_mem_rd_0__XNOR2X1H7R_B_Y_NAND4BX6H7L_D_Y_BUFX16H7L_A/A (BUFX16H7L)
+    18    0.0280    0.0275    0.0526    0.3328 v u_core.ex_mem_rd_0__XNOR2X1H7R_B_Y_NAND4BX6H7L_D_Y_BUFX16H7L_A/Y (BUFX16H7L)
+                    0.0275    0.0000    0.3328 v u_core.id_ex_rs1_val_7__OA21X3H7L_B0_Y_OA22X3H7L_B0_A1_BUFX20H7L_Y_A_OR2X8H7L_Y/B (OR2X8H7L)
+     1    0.0044    0.0251    0.0527    0.3854 v u_core.id_ex_rs1_val_7__OA21X3H7L_B0_Y_OA22X3H7L_B0_A1_BUFX20H7L_Y_A_OR2X8H7L_Y/Y (OR2X8H7L)
+                    0.0251    0.0000    0.3854 v u_core.id_ex_rs1_val_7__OA21X3H7L_B0_Y_OA22X3H7L_B0_A1_BUFX20H7L_Y/A (BUFX20H7L)
+    18    0.0256    0.0219    0.0408    0.4262 v u_core.id_ex_rs1_val_7__OA21X3H7L_B0_Y_OA22X3H7L_B0_A1_BUFX20H7L_Y/Y (BUFX20H7L)
+                    0.0219    0.0000    0.4262 v u_core.id_ex_rs1_val_7__OA21X3H7L_B0_Y_OA22X3H7L_B0_A1_BUFX20H7L_A/A (BUFX20H7L)
+    20    0.0315    0.0244    0.0418    0.4680 v u_core.id_ex_rs1_val_7__OA21X3H7L_B0_Y_OA22X3H7L_B0_A1_BUFX20H7L_A/Y (BUFX20H7L)
+                    0.0244    0.0000    0.4680 v u_core.id_ex_rs1_val_12__OAI21X1P4H7L_B0_Y_AOI31X3H7L_A1_A2_AO31X1P4H7L_A2/A0 (AO31X1P4H7L)
+     1    0.0017    0.0281    0.0690    0.5370 v u_core.id_ex_rs1_val_12__OAI21X1P4H7L_B0_Y_AOI31X3H7L_A1_A2_AO31X1P4H7L_A2/Y (AO31X1P4H7L)
+                    0.0281    0.0000    0.5370 v u_core.id_ex_rs1_val_12__OAI21X1P4H7L_B0_Y_AOI31X3H7L_A1_A2_AO31X1P4H7L_A2_Y_BUFX7H7L_A/A (BUFX7H7L)
+    14    0.0120    0.0260    0.0452    0.5822 v u_core.id_ex_rs1_val_12__OAI21X1P4H7L_B0_Y_AOI31X3H7L_A1_A2_AO31X1P4H7L_A2_Y_BUFX7H7L_A/Y (BUFX7H7L)
+                    0.0260    0.0000    0.5822 v io_lsu_addr[12]_reg_p_D_AOI21X0P5H7R_Y_A1_AOAI211X0P5H7R_Y_B0_AOI221X0P5H7R_Y_B0_OAI21X0P5H7R_Y_A0_AOI21X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_A_XNOR2X4H7L_Y/B (XNOR2X4H7L)
+     4    0.0040    0.0352    0.0761    0.6583 ^ io_lsu_addr[12]_reg_p_D_AOI21X0P5H7R_Y_A1_AOAI211X0P5H7R_Y_B0_AOI221X0P5H7R_Y_B0_OAI21X0P5H7R_Y_A0_AOI21X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_A_XNOR2X4H7L_Y/Y (XNOR2X4H7L)
+                    0.0352    0.0000    0.6583 ^ u_core.u_muldiv.q_neg_r_reg_p_D_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_OR3X1P4H7L_B_Y_AOI211X4H7L_C0_B0_AOAI211X0P5H7R_Y_A0_OAI21X2H7L_Y_A1_AOAI211X2H7L_Y_B0_INVX1P4H7L_Y_A_AND2X1H7L_Y/A (AND2X1H7L)
+     2    0.0018    0.0299    0.0472    0.7056 ^ u_core.u_muldiv.q_neg_r_reg_p_D_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_OR3X1P4H7L_B_Y_AOI211X4H7L_C0_B0_AOAI211X0P5H7R_Y_A0_OAI21X2H7L_Y_A1_AOAI211X2H7L_Y_B0_INVX1P4H7L_Y_A_AND2X1H7L_Y/Y (AND2X1H7L)
+                    0.0299    0.0000    0.7056 ^ u_core.u_muldiv.q_neg_r_reg_p_D_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_OR3X1P4H7L_B_Y_AOI211X4H7L_C0_B0_AOAI211X0P5H7R_Y_A0_OAI21X2H7L_Y_A1_AOAI211X2H7L_Y_B0_INVX1P4H7L_Y/A (INVX1P4H7L)
+     1    0.0011    0.0149    0.0136    0.7191 v u_core.u_muldiv.q_neg_r_reg_p_D_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_OR3X1P4H7L_B_Y_AOI211X4H7L_C0_B0_AOAI211X0P5H7R_Y_A0_OAI21X2H7L_Y_A1_AOAI211X2H7L_Y_B0_INVX1P4H7L_Y/Y (INVX1P4H7L)
+                    0.0149    0.0000    0.7191 v u_core.u_muldiv.q_neg_r_reg_p_D_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_OR3X1P4H7L_B_Y_AOI211X4H7L_C0_B0_AOAI211X0P5H7R_Y_A0_OAI21X2H7L_Y_A1_AOAI211X2H7L_Y/B0 (AOAI211X2H7L)
+     2    0.0019    0.0596    0.0429    0.7621 ^ u_core.u_muldiv.q_neg_r_reg_p_D_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_OR3X1P4H7L_B_Y_AOI211X4H7L_C0_B0_AOAI211X0P5H7R_Y_A0_OAI21X2H7L_Y_A1_AOAI211X2H7L_Y/Y (AOAI211X2H7L)
+                    0.0596    0.0000    0.7621 ^ u_core.u_muldiv.q_neg_r_reg_p_D_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_OR3X1P4H7L_B_Y_AOI211X4H7L_C0_B0_AOAI211X0P5H7R_Y_A1_NAND2X0P5H7R_Y/B (NAND2X0P5H7R)
+     2    0.0015    0.0520    0.0473    0.8093 v u_core.u_muldiv.q_neg_r_reg_p_D_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_OR3X1P4H7L_B_Y_AOI211X4H7L_C0_B0_AOAI211X0P5H7R_Y_A1_NAND2X0P5H7R_Y/Y (NAND2X0P5H7R)
+                    0.0520    0.0000    0.8093 v u_core.u_muldiv.q_neg_r_reg_p_D_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_OR3X1P4H7L_B_Y_AOI211X4H7L_C0_B0_AOAI211X0P5H7R_Y_A0_AOA211X1P4H7L_A0/A1 (AOA211X1P4H7L)
+     3    0.0025    0.0322    0.0840    0.8933 v u_core.u_muldiv.q_neg_r_reg_p_D_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_OR3X1P4H7L_B_Y_AOI211X4H7L_C0_B0_AOAI211X0P5H7R_Y_A0_AOA211X1P4H7L_A0/Y (AOA211X1P4H7L)
+                    0.0322    0.0000    0.8933 v io_lsu_addr[31]_reg_p_D_OAI221X0P5H7R_Y_A0_AOI221X0P5H7R_Y_C0_OAI211X0P7H7R_Y_A1_OAI211X0P7H7R_Y_A1_NOR2X0P5H7R_Y_B_OAOI211X1P4H7L_Y/B0 (OAOI211X1P4H7L)
+     3    0.0038    0.1485    0.0700    0.9634 ^ io_lsu_addr[31]_reg_p_D_OAI221X0P5H7R_Y_A0_AOI221X0P5H7R_Y_C0_OAI211X0P7H7R_Y_A1_OAI211X0P7H7R_Y_A1_NOR2X0P5H7R_Y_B_OAOI211X1P4H7L_Y/Y (OAOI211X1P4H7L)
+                    0.1485    0.0000    0.9634 ^ io_lsu_addr[31]_reg_p_D_OAI221X0P5H7R_Y_A0_AOI221X0P5H7R_Y_C0_OAI211X0P7H7R_Y_A1_OAI211X0P7H7R_Y_A1_NOR2X0P5H7R_Y_B_NOR3X3H7L_C/C (NOR3X3H7L)
+     5    0.0073    0.0712    0.0446    1.0080 v io_lsu_addr[31]_reg_p_D_OAI221X0P5H7R_Y_A0_AOI221X0P5H7R_Y_C0_OAI211X0P7H7R_Y_A1_OAI211X0P7H7R_Y_A1_NOR2X0P5H7R_Y_B_NOR3X3H7L_C/Y (NOR3X3H7L)
+                    0.0712    0.0000    1.0080 v u_core.u_muldiv.q_neg_r_reg_p_D_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_OR3X1P4H7L_B_Y_AOI211X4H7L_C0_Y_OA31X4H7L_A0_Y_OAI31X3H7L_B0/A2 (OAI31X3H7L)
+     4    0.0081    0.1726    0.1225    1.1305 ^ u_core.u_muldiv.q_neg_r_reg_p_D_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_OR3X1P4H7L_B_Y_AOI211X4H7L_C0_Y_OA31X4H7L_A0_Y_OAI31X3H7L_B0/Y (OAI31X3H7L)
+                    0.1726    0.0000    1.1305 ^ u_core.csr_mepc_14__INVX0P5H7R_A_Y_OAI211X0P7H7L_A1_Y_OAI21X0P5H7R_B0_Y_NAND2X0P5H7R_B_Y_AOI21X0P5H7R_B0_Y_OAOI211X1P4H7L_A0_C0_AOI221X0P7H7L_Y_A1_NAND3X6H7L_B/A (NAND3X6H7L)
+    17    0.0146    0.1138    0.0745    1.2050 v u_core.csr_mepc_14__INVX0P5H7R_A_Y_OAI211X0P7H7L_A1_Y_OAI21X0P5H7R_B0_Y_NAND2X0P5H7R_B_Y_AOI21X0P5H7R_B0_Y_OAOI211X1P4H7L_A0_C0_AOI221X0P7H7L_Y_A1_NAND3X6H7L_B/Y (NAND3X6H7L)
+                    0.1138    0.0000    1.2050 v io_ifu_addr[9]_reg_p_D_OA211X0P7H7L_Y_B0_OAI211X1P4H7L_Y_A1_OAI31X0P5H7R_Y_A1_AOI221X4H7L_Y_B1_AOI21X0P5H7R_Y/B0 (AOI21X0P5H7R)
+     1    0.0022    0.1039    0.0923    1.2973 ^ io_ifu_addr[9]_reg_p_D_OA211X0P7H7L_Y_B0_OAI211X1P4H7L_Y_A1_OAI31X0P5H7R_Y_A1_AOI221X4H7L_Y_B1_AOI21X0P5H7R_Y/Y (AOI21X0P5H7R)
+                    0.1039    0.0000    1.2973 ^ io_ifu_addr[9]_reg_p_D_OA211X0P7H7L_Y_B0_OAI211X1P4H7L_Y_A1_OAI31X0P5H7R_Y_A1_AOI221X4H7L_Y/B1 (AOI221X4H7L)
+     2    0.0016    0.0498    0.0319    1.3292 v io_ifu_addr[9]_reg_p_D_OA211X0P7H7L_Y_B0_OAI211X1P4H7L_Y_A1_OAI31X0P5H7R_Y_A1_AOI221X4H7L_Y/Y (AOI221X4H7L)
+                    0.0498    0.0000    1.3292 v u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_C_AND4X1P4H7L_Y_B_AND4X1P4H7L_Y_B_XNOR2X1H7L_Y/B (XNOR2X1H7L)
+     1    0.0007    0.0221    0.0789    1.4082 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_C_AND4X1P4H7L_Y_B_AND4X1P4H7L_Y_B_XNOR2X1H7L_Y/Y (XNOR2X1H7L)
+                    0.0221    0.0000    1.4082 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_C_AND4X1P4H7L_Y_B_AND4X1P4H7L_Y/B (AND4X1P4H7L)
+     1    0.0007    0.0268    0.0649    1.4730 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_C_AND4X1P4H7L_Y_B_AND4X1P4H7L_Y/Y (AND4X1P4H7L)
+                    0.0268    0.0000    1.4730 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_C_AND4X1P4H7L_Y/B (AND4X1P4H7L)
+     1    0.0007    0.0263    0.0654    1.5384 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_C_AND4X1P4H7L_Y/Y (AND4X1P4H7L)
+                    0.0263    0.0000    1.5384 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D/C (AND4X1P4H7L)
+     1    0.0007    0.0268    0.0623    1.6007 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D/Y (AND4X1P4H7L)
+                    0.0268    0.0000    1.6007 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_Y_AND4X1P4H7L_B/B (AND4X1P4H7L)
+     1    0.0008    0.0279    0.0665    1.6672 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_Y_AND4X1P4H7L_B/Y (AND4X1P4H7L)
+                    0.0279    0.0000    1.6672 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_Y_AND4X1P4H7L_B_Y_AND4X1P4H7L_D/D (AND4X1P4H7L)
+     1    0.0017    0.0375    0.0689    1.7361 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_Y_AND4X1P4H7L_B_Y_AND4X1P4H7L_D/Y (AND4X1P4H7L)
+                    0.0375    0.0000    1.7361 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_Y_AND4X1P4H7L_B_Y_AND4X1P4H7L_D_Y_BUFX7H7L_A/A (BUFX7H7L)
+    12    0.0124    0.0380    0.0462    1.7824 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_Y_AND4X1P4H7L_B_Y_AND4X1P4H7L_D_Y_BUFX7H7L_A/Y (BUFX7H7L)
+                    0.0380    0.0000    1.7824 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_Y_AND4X1P4H7L_B_Y_AND4X1P4H7L_D_Y_BUFX7H7L_A_Y_NOR2X8H7L_B/B (NOR2X8H7L)
+     1    0.0044    0.0394    0.0141    1.7964 v u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_Y_AND4X1P4H7L_B_Y_AND4X1P4H7L_D_Y_BUFX7H7L_A_Y_NOR2X8H7L_B/Y (NOR2X8H7L)
+                    0.0394    0.0000    1.7964 v u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_Y_AND4X1P4H7L_B_Y_AND4X1P4H7L_D_Y_BUFX7H7L_A_Y_NOR2X8H7L_B_Y_BUFX20H7L_A/A (BUFX20H7L)
+    13    0.0258    0.0223    0.0456    1.8420 v u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_Y_AND4X1P4H7L_B_Y_AND4X1P4H7L_D_Y_BUFX7H7L_A_Y_NOR2X8H7L_B_Y_BUFX20H7L_A/Y (BUFX20H7L)
+                    0.0223    0.0000    1.8420 v u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_Y_AND4X1P4H7L_B_Y_AND4X1P4H7L_D_Y_BUFX7H7L_A_Y_NOR2X8H7L_B_Y_BUFX20H7L_A_Y_BUFX3H7L_A/A (BUFX3H7L)
+    20    0.0174    0.0669    0.0753    1.9173 v u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_Y_AND4X1P4H7L_B_Y_AND4X1P4H7L_D_Y_BUFX7H7L_A_Y_NOR2X8H7L_B_Y_BUFX20H7L_A_Y_BUFX3H7L_A/Y (BUFX3H7L)
+                    0.0669    0.0000    1.9173 v io_ifu_reqValid_NOR3X0P5H7R_Y_A_BUFX3H7L_Y/A (BUFX3H7L)
+    20    0.0196    0.0743    0.0931    2.0104 v io_ifu_reqValid_NOR3X0P5H7R_Y_A_BUFX3H7L_Y/Y (BUFX3H7L)
+                    0.0743    0.0000    2.0104 v io_ifu_reqValid_NOR3X0P5H7R_Y/A (NOR3X0P5H7R)
+     1    0.0200    1.0005    0.5887    2.5992 ^ io_ifu_reqValid_NOR3X0P5H7R_Y/Y (NOR3X0P5H7R)
+                    1.0005    0.0000    2.5992 ^ io_ifu_reqValid (out)
+                                        2.5992   data arrival time
+
+                    0.0000    5.0000    5.0000   clock clock (rise edge)
+                              0.0000    5.0000   clock network delay (ideal)
+                             -0.1500    4.8500   clock uncertainty
+                              0.0000    4.8500   clock reconvergence pessimism
+                             -1.0000    3.8500   output external delay
+                                        3.8500   data required time
+-------------------------------------------------------------------------------------
+                                        3.8500   data required time
+                                       -2.5992   data arrival time
+-------------------------------------------------------------------------------------
+                                        1.2508   slack (MET)
+
+
+Startpoint: reset (input port clocked by clock)
+Endpoint: io_lsu_flush_req (output port clocked by clock)
+Path Group: clock
+Path Type: max
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                    0.0000    0.0000    0.0000   clock clock (rise edge)
+                              0.0000    0.0000   clock network delay (ideal)
+                              1.0000    1.0000 v input external delay
+     5    0.0043    0.0000    0.0000    1.0000 v reset (in)
+                    0.0000    0.0000    1.0000 v reset_BUFX3P5H7L_A/A (BUFX3P5H7L)
+    20    0.0183    0.0597    0.0586    1.0586 v reset_BUFX3P5H7L_A/Y (BUFX3P5H7L)
+                    0.0597    0.0000    1.0586 v reset_BUFX3P5H7L_A_Y_BUFX7H7L_A/A (BUFX7H7L)
+    20    0.0172    0.0337    0.0595    1.1181 v reset_BUFX3P5H7L_A_Y_BUFX7H7L_A/Y (BUFX7H7L)
+                    0.0337    0.0000    1.1181 v io_lsu_reqValid_NOR3X0P5H7R_Y_A_BUFX1P4H7L_Y/A (BUFX1P4H7L)
+    20    0.0135    0.0879    0.0822    1.2003 v io_lsu_reqValid_NOR3X0P5H7R_Y_A_BUFX1P4H7L_Y/Y (BUFX1P4H7L)
+                    0.0879    0.0000    1.2003 v io_lsu_flush_req_NOR3X0P5H7R_Y/A (NOR3X0P5H7R)
+     1    0.0200    1.0007    0.5916    1.7918 ^ io_lsu_flush_req_NOR3X0P5H7R_Y/Y (NOR3X0P5H7R)
+                    1.0007    0.0000    1.7918 ^ io_lsu_flush_req (out)
+                                        1.7918   data arrival time
+
+                    0.0000    5.0000    5.0000   clock clock (rise edge)
+                              0.0000    5.0000   clock network delay (ideal)
+                             -0.1500    4.8500   clock uncertainty
+                              0.0000    4.8500   clock reconvergence pessimism
+                             -1.0000    3.8500   output external delay
+                                        3.8500   data required time
+-------------------------------------------------------------------------------------
+                                        3.8500   data required time
+                                       -1.7918   data arrival time
+-------------------------------------------------------------------------------------
+                                        2.0582   slack (MET)
+
+
+Startpoint: reset (input port clocked by clock)
+Endpoint: io_lsu_reqValid (output port clocked by clock)
+Path Group: clock
+Path Type: max
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                    0.0000    0.0000    0.0000   clock clock (rise edge)
+                              0.0000    0.0000   clock network delay (ideal)
+                              1.0000    1.0000 v input external delay
+     5    0.0043    0.0000    0.0000    1.0000 v reset (in)
+                    0.0000    0.0000    1.0000 v reset_BUFX3P5H7L_A/A (BUFX3P5H7L)
+    20    0.0183    0.0597    0.0586    1.0586 v reset_BUFX3P5H7L_A/Y (BUFX3P5H7L)
+                    0.0597    0.0000    1.0586 v reset_BUFX3P5H7L_A_Y_BUFX7H7L_A/A (BUFX7H7L)
+    20    0.0172    0.0337    0.0595    1.1181 v reset_BUFX3P5H7L_A_Y_BUFX7H7L_A/Y (BUFX7H7L)
+                    0.0337    0.0000    1.1181 v io_lsu_reqValid_NOR3X0P5H7R_Y_A_BUFX1P4H7L_Y/A (BUFX1P4H7L)
+    20    0.0135    0.0879    0.0822    1.2003 v io_lsu_reqValid_NOR3X0P5H7R_Y_A_BUFX1P4H7L_Y/Y (BUFX1P4H7L)
+                    0.0879    0.0000    1.2003 v io_lsu_reqValid_NOR3X0P5H7R_Y/A (NOR3X0P5H7R)
+     1    0.0200    1.0007    0.5916    1.7918 ^ io_lsu_reqValid_NOR3X0P5H7R_Y/Y (NOR3X0P5H7R)
+                    1.0007    0.0000    1.7918 ^ io_lsu_reqValid (out)
+                                        1.7918   data arrival time
+
+                    0.0000    5.0000    5.0000   clock clock (rise edge)
+                              0.0000    5.0000   clock network delay (ideal)
+                             -0.1500    4.8500   clock uncertainty
+                              0.0000    4.8500   clock reconvergence pessimism
+                             -1.0000    3.8500   output external delay
+                                        3.8500   data required time
+-------------------------------------------------------------------------------------
+                                        3.8500   data required time
+                                       -1.7918   data arrival time
+-------------------------------------------------------------------------------------
+                                        2.0582   slack (MET)
+
+
+Startpoint: io_lsu_respValid (input port clocked by clock)
+Endpoint: u_core.perf_insts_63__reg_p
+          (rising edge-triggered flip-flop clocked by clock)
+Path Group: clock
+Path Type: max
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                    0.0000    0.0000    0.0000   clock clock (rise edge)
+                              0.0000    0.0000   clock network delay (ideal)
+                              1.0000    1.0000 ^ input external delay
+     1    0.0007    0.0000    0.0000    1.0000 ^ io_lsu_respValid (in)
+                    0.0000    0.0000    1.0000 ^ io_lsu_respValid_OAI22X0P5H7R_A0/A0 (OAI22X0P5H7R)
+     4    0.0031    0.0900    0.0609    1.0609 v io_lsu_respValid_OAI22X0P5H7R_A0/Y (OAI22X0P5H7R)
+                    0.0900    0.0000    1.0609 v io_lsu_respValid_OAI22X0P5H7R_A0_Y_NAND2BX1P4H7L_AN/AN (NAND2BX1P4H7L)
+    12    0.0093    0.1096    0.1064    1.1674 v io_lsu_respValid_OAI22X0P5H7R_A0_Y_NAND2BX1P4H7L_AN/Y (NAND2BX1P4H7L)
+                    0.1096    0.0000    1.1674 v u_core.perf_insts_7__NAND4X0P5H7R_A_Y_NOR2X0P5H7R_B/A (NOR2X0P5H7R)
+     3    0.0023    0.0976    0.0862    1.2535 ^ u_core.perf_insts_7__NAND4X0P5H7R_A_Y_NOR2X0P5H7R_B/Y (NOR2X0P5H7R)
+                    0.0976    0.0000    1.2535 ^ u_core.perf_insts_7__NAND4X0P5H7R_A_Y_NOR2X0P5H7R_B_Y_NAND4X0P5H7R_C/C (NAND4X0P5H7R)
+     4    0.0034    0.1738    0.1348    1.3883 v u_core.perf_insts_7__NAND4X0P5H7R_A_Y_NOR2X0P5H7R_B_Y_NAND4X0P5H7R_C/Y (NAND4X0P5H7R)
+                    0.1738    0.0000    1.3883 v u_core.perf_insts_16__reg_p_D_AOI211X0P5H7R_Y_B0_NOR2X0P5H7R_Y_A_NOR3X1P4H7L_B/C (NOR3X1P4H7L)
+     8    0.0061    0.2100    0.1651    1.5534 ^ u_core.perf_insts_16__reg_p_D_AOI211X0P5H7R_Y_B0_NOR2X0P5H7R_Y_A_NOR3X1P4H7L_B/Y (NOR3X1P4H7L)
+                    0.2100    0.0000    1.5534 ^ u_core.perf_insts_36__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND4X0P5H7R_Y_C_NOR2BX1H7R_AN_Z_NAND3X0P5H7R_C/A (NAND3X0P5H7R)
+     4    0.0034    0.1382    0.1249    1.6783 v u_core.perf_insts_36__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND4X0P5H7R_Y_C_NOR2BX1H7R_AN_Z_NAND3X0P5H7R_C/Y (NAND3X0P5H7R)
+                    0.1382    0.0000    1.6783 v u_core.perf_insts_37__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR3X1P4H7L_B/A (NOR3X1P4H7L)
+     5    0.0040    0.1476    0.1192    1.7975 ^ u_core.perf_insts_37__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR3X1P4H7L_B/Y (NOR3X1P4H7L)
+                    0.1476    0.0000    1.7975 ^ u_core.perf_insts_48__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR3X0P5H7R_Y_B_NAND3BX0P5H7R_AN/C (NAND3BX0P5H7R)
+     3    0.0029    0.1226    0.1059    1.9034 v u_core.perf_insts_48__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR3X0P5H7R_Y_B_NAND3BX0P5H7R_AN/Y (NAND3BX0P5H7R)
+                    0.1226    0.0000    1.9034 v u_core.perf_insts_49__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR3BX1P4H7L_Y/C (NOR3BX1P4H7L)
+     2    0.0016    0.0858    0.0756    1.9790 ^ u_core.perf_insts_49__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR3BX1P4H7L_Y/Y (NOR3BX1P4H7L)
+                    0.0858    0.0000    1.9790 ^ u_core.perf_insts_49__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_AND2X1H7L_B/B (AND2X1H7L)
+     3    0.0027    0.0412    0.0600    2.0390 ^ u_core.perf_insts_49__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_AND2X1H7L_B/Y (AND2X1H7L)
+                    0.0412    0.0000    2.0390 ^ u_core.perf_insts_52__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/C (NAND3X1P4H7L)
+     2    0.0019    0.0472    0.0366    2.0756 v u_core.perf_insts_52__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/Y (NAND3X1P4H7L)
+                    0.0472    0.0000    2.0756 v u_core.perf_insts_52__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/B (NOR2BX1P4H7L)
+     3    0.0027    0.0684    0.0551    2.1306 ^ u_core.perf_insts_52__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/Z (NOR2BX1P4H7L)
+                    0.0684    0.0000    2.1306 ^ u_core.perf_insts_55__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/C (NAND3X1P4H7L)
+     2    0.0019    0.0506    0.0413    2.1719 v u_core.perf_insts_55__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/Y (NAND3X1P4H7L)
+                    0.0506    0.0000    2.1719 v u_core.perf_insts_55__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/B (NOR2BX1P4H7L)
+     3    0.0027    0.0687    0.0560    2.2279 ^ u_core.perf_insts_55__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/Z (NOR2BX1P4H7L)
+                    0.0687    0.0000    2.2279 ^ u_core.perf_insts_58__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/C (NAND3X1P4H7L)
+     2    0.0019    0.0507    0.0414    2.2693 v u_core.perf_insts_58__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/Y (NAND3X1P4H7L)
+                    0.0507    0.0000    2.2693 v u_core.perf_insts_58__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/B (NOR2BX1P4H7L)
+     3    0.0027    0.0688    0.0560    2.3253 ^ u_core.perf_insts_58__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/Z (NOR2BX1P4H7L)
+                    0.0688    0.0000    2.3253 ^ u_core.perf_insts_61__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/C (NAND3X1P4H7L)
+     2    0.0019    0.0507    0.0414    2.3667 v u_core.perf_insts_61__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/Y (NAND3X1P4H7L)
+                    0.0507    0.0000    2.3667 v u_core.perf_insts_62__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR2BX1P4H7L_Z/B (NOR2BX1P4H7L)
+     2    0.0016    0.0497    0.0444    2.4111 ^ u_core.perf_insts_62__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR2BX1P4H7L_Z/Z (NOR2BX1P4H7L)
+                    0.0497    0.0000    2.4111 ^ u_core.perf_insts_63__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X1P4H7L_Y_B_NAND2X0P5H7R_Y/B (NAND2X0P5H7R)
+     1    0.0009    0.0373    0.0374    2.4484 v u_core.perf_insts_63__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X1P4H7L_Y_B_NAND2X0P5H7R_Y/Y (NAND2X0P5H7R)
+                    0.0373    0.0000    2.4484 v u_core.perf_insts_63__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X1P4H7L_Y/B (XOR2X1P4H7L)
+     1    0.0008    0.0212    0.0752    2.5236 ^ u_core.perf_insts_63__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X1P4H7L_Y/Y (XOR2X1P4H7L)
+                    0.0212    0.0000    2.5236 ^ u_core.perf_insts_63__reg_p_D_NOR2X0P5H7R_Y/B (NOR2X0P5H7R)
+     1    0.0008    0.0601    0.0181    2.5417 v u_core.perf_insts_63__reg_p_D_NOR2X0P5H7R_Y/Y (NOR2X0P5H7R)
+                    0.0601    0.0000    2.5417 v u_core.perf_insts_63__reg_p/D (DFFQX0P5H7R)
+                                        2.5417   data arrival time
+
+                    0.0000    5.0000    5.0000   clock clock (rise edge)
+                              0.0000    5.0000   clock network delay (ideal)
+                             -0.1500    4.8500   clock uncertainty
+                              0.0000    4.8500   clock reconvergence pessimism
+                                        4.8500 ^ u_core.perf_insts_63__reg_p/CK (DFFQX0P5H7R)
+                             -0.0494    4.8006   library setup time
+                                        4.8006   data required time
+-------------------------------------------------------------------------------------
+                                        4.8006   data required time
+                                       -2.5417   data arrival time
+-------------------------------------------------------------------------------------
+                                        2.2589   slack (MET)
+
+
+Startpoint: io_lsu_respValid (input port clocked by clock)
+Endpoint: u_core.perf_insts_62__reg_p
+          (rising edge-triggered flip-flop clocked by clock)
+Path Group: clock
+Path Type: max
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                    0.0000    0.0000    0.0000   clock clock (rise edge)
+                              0.0000    0.0000   clock network delay (ideal)
+                              1.0000    1.0000 ^ input external delay
+     1    0.0007    0.0000    0.0000    1.0000 ^ io_lsu_respValid (in)
+                    0.0000    0.0000    1.0000 ^ io_lsu_respValid_OAI22X0P5H7R_A0/A0 (OAI22X0P5H7R)
+     4    0.0031    0.0900    0.0609    1.0609 v io_lsu_respValid_OAI22X0P5H7R_A0/Y (OAI22X0P5H7R)
+                    0.0900    0.0000    1.0609 v io_lsu_respValid_OAI22X0P5H7R_A0_Y_NAND2BX1P4H7L_AN/AN (NAND2BX1P4H7L)
+    12    0.0093    0.1096    0.1064    1.1674 v io_lsu_respValid_OAI22X0P5H7R_A0_Y_NAND2BX1P4H7L_AN/Y (NAND2BX1P4H7L)
+                    0.1096    0.0000    1.1674 v u_core.perf_insts_7__NAND4X0P5H7R_A_Y_NOR2X0P5H7R_B/A (NOR2X0P5H7R)
+     3    0.0023    0.0976    0.0862    1.2535 ^ u_core.perf_insts_7__NAND4X0P5H7R_A_Y_NOR2X0P5H7R_B/Y (NOR2X0P5H7R)
+                    0.0976    0.0000    1.2535 ^ u_core.perf_insts_7__NAND4X0P5H7R_A_Y_NOR2X0P5H7R_B_Y_NAND4X0P5H7R_C/C (NAND4X0P5H7R)
+     4    0.0034    0.1738    0.1348    1.3883 v u_core.perf_insts_7__NAND4X0P5H7R_A_Y_NOR2X0P5H7R_B_Y_NAND4X0P5H7R_C/Y (NAND4X0P5H7R)
+                    0.1738    0.0000    1.3883 v u_core.perf_insts_16__reg_p_D_AOI211X0P5H7R_Y_B0_NOR2X0P5H7R_Y_A_NOR3X1P4H7L_B/C (NOR3X1P4H7L)
+     8    0.0061    0.2100    0.1651    1.5534 ^ u_core.perf_insts_16__reg_p_D_AOI211X0P5H7R_Y_B0_NOR2X0P5H7R_Y_A_NOR3X1P4H7L_B/Y (NOR3X1P4H7L)
+                    0.2100    0.0000    1.5534 ^ u_core.perf_insts_36__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND4X0P5H7R_Y_C_NOR2BX1H7R_AN_Z_NAND3X0P5H7R_C/A (NAND3X0P5H7R)
+     4    0.0034    0.1382    0.1249    1.6783 v u_core.perf_insts_36__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND4X0P5H7R_Y_C_NOR2BX1H7R_AN_Z_NAND3X0P5H7R_C/Y (NAND3X0P5H7R)
+                    0.1382    0.0000    1.6783 v u_core.perf_insts_37__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR3X1P4H7L_B/A (NOR3X1P4H7L)
+     5    0.0040    0.1476    0.1192    1.7975 ^ u_core.perf_insts_37__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR3X1P4H7L_B/Y (NOR3X1P4H7L)
+                    0.1476    0.0000    1.7975 ^ u_core.perf_insts_48__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR3X0P5H7R_Y_B_NAND3BX0P5H7R_AN/C (NAND3BX0P5H7R)
+     3    0.0029    0.1226    0.1059    1.9034 v u_core.perf_insts_48__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR3X0P5H7R_Y_B_NAND3BX0P5H7R_AN/Y (NAND3BX0P5H7R)
+                    0.1226    0.0000    1.9034 v u_core.perf_insts_49__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR3BX1P4H7L_Y/C (NOR3BX1P4H7L)
+     2    0.0016    0.0858    0.0756    1.9790 ^ u_core.perf_insts_49__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR3BX1P4H7L_Y/Y (NOR3BX1P4H7L)
+                    0.0858    0.0000    1.9790 ^ u_core.perf_insts_49__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_AND2X1H7L_B/B (AND2X1H7L)
+     3    0.0027    0.0412    0.0600    2.0390 ^ u_core.perf_insts_49__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_AND2X1H7L_B/Y (AND2X1H7L)
+                    0.0412    0.0000    2.0390 ^ u_core.perf_insts_52__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/C (NAND3X1P4H7L)
+     2    0.0019    0.0472    0.0366    2.0756 v u_core.perf_insts_52__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/Y (NAND3X1P4H7L)
+                    0.0472    0.0000    2.0756 v u_core.perf_insts_52__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/B (NOR2BX1P4H7L)
+     3    0.0027    0.0684    0.0551    2.1306 ^ u_core.perf_insts_52__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/Z (NOR2BX1P4H7L)
+                    0.0684    0.0000    2.1306 ^ u_core.perf_insts_55__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/C (NAND3X1P4H7L)
+     2    0.0019    0.0506    0.0413    2.1719 v u_core.perf_insts_55__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/Y (NAND3X1P4H7L)
+                    0.0506    0.0000    2.1719 v u_core.perf_insts_55__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/B (NOR2BX1P4H7L)
+     3    0.0027    0.0687    0.0560    2.2279 ^ u_core.perf_insts_55__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/Z (NOR2BX1P4H7L)
+                    0.0687    0.0000    2.2279 ^ u_core.perf_insts_58__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/C (NAND3X1P4H7L)
+     2    0.0019    0.0507    0.0414    2.2693 v u_core.perf_insts_58__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/Y (NAND3X1P4H7L)
+                    0.0507    0.0000    2.2693 v u_core.perf_insts_58__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/B (NOR2BX1P4H7L)
+     3    0.0027    0.0688    0.0560    2.3253 ^ u_core.perf_insts_58__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/Z (NOR2BX1P4H7L)
+                    0.0688    0.0000    2.3253 ^ u_core.perf_insts_61__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/C (NAND3X1P4H7L)
+     2    0.0019    0.0507    0.0414    2.3667 v u_core.perf_insts_61__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/Y (NAND3X1P4H7L)
+                    0.0507    0.0000    2.3667 v u_core.perf_insts_62__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR2BX1P4H7L_Z/B (NOR2BX1P4H7L)
+     2    0.0016    0.0497    0.0444    2.4111 ^ u_core.perf_insts_62__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR2BX1P4H7L_Z/Z (NOR2BX1P4H7L)
+                    0.0497    0.0000    2.4111 ^ u_core.perf_insts_62__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y/B (XNOR2X0P5H7R)
+     1    0.0008    0.0283    0.0971    2.5082 v u_core.perf_insts_62__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y/Y (XNOR2X0P5H7R)
+                    0.0283    0.0000    2.5082 v u_core.perf_insts_62__reg_p_D_NOR2X0P5H7R_Y/B (NOR2X0P5H7R)
+     1    0.0008    0.0595    0.0361    2.5443 ^ u_core.perf_insts_62__reg_p_D_NOR2X0P5H7R_Y/Y (NOR2X0P5H7R)
+                    0.0595    0.0000    2.5443 ^ u_core.perf_insts_62__reg_p/D (DFFQX0P5H7R)
+                                        2.5443   data arrival time
+
+                    0.0000    5.0000    5.0000   clock clock (rise edge)
+                              0.0000    5.0000   clock network delay (ideal)
+                             -0.1500    4.8500   clock uncertainty
+                              0.0000    4.8500   clock reconvergence pessimism
+                                        4.8500 ^ u_core.perf_insts_62__reg_p/CK (DFFQX0P5H7R)
+                             -0.0415    4.8085   library setup time
+                                        4.8085   data required time
+-------------------------------------------------------------------------------------
+                                        4.8085   data required time
+                                       -2.5443   data arrival time
+-------------------------------------------------------------------------------------
+                                        2.2642   slack (MET)
+
+
+
+=== SETUP REG2REG TOP 5 ===
+Warning 503: ecc_ppa_osta_p1a_rv32e_core_bp16_5ns_TYP_25.tcl line 1, report_checks -group_count is deprecated. Use -group_path_count instead.
+Startpoint: u_core.id_ex_csr_addr_1__reg_p
+            (rising edge-triggered flip-flop clocked by clock)
+Endpoint: u_core.u_muldiv.acc_lo_r_0__reg_p
+          (rising edge-triggered flip-flop clocked by clock)
+Path Group: clock
+Path Type: max
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                    0.0000    0.0000    0.0000   clock clock (rise edge)
+                              0.0000    0.0000   clock network delay (ideal)
+                    0.0000    0.0000    0.0000 ^ u_core.id_ex_csr_addr_1__reg_p/CK (DFFQX0P5H7R)
+     1    0.0012    0.0292    0.0991    0.0991 ^ u_core.id_ex_csr_addr_1__reg_p/Q (DFFQX0P5H7R)
+                    0.0292    0.0000    0.0991 ^ u_core.id_ex_csr_addr_1__BUFX5H7L_A/A (BUFX5H7L)
+    10    0.0092    0.0394    0.0469    0.1460 ^ u_core.id_ex_csr_addr_1__BUFX5H7L_A/Y (BUFX5H7L)
+                    0.0394    0.0000    0.1460 ^ u_core.mem_wb_rd_1__BUFX5H7L_A_Y_XNOR2X4H7L_A/B (XNOR2X4H7L)
+     1    0.0030    0.0296    0.0626    0.2086 ^ u_core.mem_wb_rd_1__BUFX5H7L_A_Y_XNOR2X4H7L_A/Y (XNOR2X4H7L)
+                    0.0296    0.0000    0.2086 ^ u_core.mem_wb_rd_1__BUFX5H7L_A_Y_XNOR2X4H7L_A_Y_BUFX12H7L_A/A (BUFX12H7L)
+    20    0.0179    0.0341    0.0421    0.2507 ^ u_core.mem_wb_rd_1__BUFX5H7L_A_Y_XNOR2X4H7L_A_Y_BUFX12H7L_A/Y (BUFX12H7L)
+                    0.0341    0.0000    0.2507 ^ u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN/B (NAND4BX6H7L)
+     1    0.0030    0.0497    0.0400    0.2907 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN/Y (NAND4BX6H7L)
+                    0.0497    0.0000    0.2907 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN_Y_BUFX12H7L_A/A (BUFX12H7L)
+    19    0.0178    0.0250    0.0509    0.3416 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN_Y_BUFX12H7L_A/Y (BUFX12H7L)
+                    0.0250    0.0000    0.3416 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN_Y_BUFX12H7L_A_Y_BUFX16H7L_A/A (BUFX16H7L)
+    20    0.0322    0.0296    0.0473    0.3888 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN_Y_BUFX12H7L_A_Y_BUFX16H7L_A/Y (BUFX16H7L)
+                    0.0296    0.0000    0.3888 v u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0/A1 (OAI21X1P4H7L)
+     2    0.0028    0.0789    0.0569    0.4457 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0/Y (OAI21X1P4H7L)
+                    0.0789    0.0000    0.4457 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0/A0 (AO21X1P4H7L)
+     1    0.0017    0.0298    0.0587    0.5044 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0/Y (AO21X1P4H7L)
+                    0.0298    0.0000    0.5044 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0_Y_BUFX7H7L_A/A (BUFX7H7L)
+    14    0.0127    0.0384    0.0448    0.5492 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0_Y_BUFX7H7L_A/Y (BUFX7H7L)
+                    0.0384    0.0000    0.5492 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0_Y_BUFX7H7L_A_Y_BUFX10H7L_A/A (BUFX10H7L)
+    20    0.0178    0.0392    0.0471    0.5962 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0_Y_BUFX7H7L_A_Y_BUFX10H7L_A/Y (BUFX10H7L)
+                    0.0392    0.0000    0.5962 ^ io_lsu_wdata[2]_reg_p_D_OAOI211X0P5H7R_Y_A0_BUFX10H7L_Y/A (BUFX10H7L)
+    20    0.0171    0.0380    0.0465    0.6427 ^ io_lsu_wdata[2]_reg_p_D_OAOI211X0P5H7R_Y_A0_BUFX10H7L_Y/Y (BUFX10H7L)
+                    0.0380    0.0000    0.6427 ^ u_core.u_muldiv.operand_r_7__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_OAI31X0P5H7R_Y_A2_OR2X1P4H7L_Y_B_NAND4X4H7L_Y/A (NAND4X4H7L)
+     6    0.0062    0.0854    0.0629    0.7056 v u_core.u_muldiv.operand_r_7__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_OAI31X0P5H7R_Y_A2_OR2X1P4H7L_Y_B_NAND4X4H7L_Y/Y (NAND4X4H7L)
+                    0.0854    0.0000    0.7056 v u_core.u_muldiv.op_b_x3_r_11__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_MUX2X0P5H7R_Y_S0_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_A_NAND3X1P4H7L_Y_A_NOR3X3H7L_Y/B (NOR3X3H7L)
+     4    0.0033    0.0830    0.0765    0.7821 ^ u_core.u_muldiv.op_b_x3_r_11__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_MUX2X0P5H7R_Y_S0_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_A_NAND3X1P4H7L_Y_A_NOR3X3H7L_Y/Y (NOR3X3H7L)
+                    0.0830    0.0000    0.7821 ^ u_core.u_muldiv.op_b_x3_r_11__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_MUX2X0P5H7R_Y_S0_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_A_NAND3X1P4H7L_Y_A_NAND4X2H7L_B/B (NAND4X2H7L)
+     5    0.0041    0.0894    0.0722    0.8543 v u_core.u_muldiv.op_b_x3_r_11__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_MUX2X0P5H7R_Y_S0_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_A_NAND3X1P4H7L_Y_A_NAND4X2H7L_B/Y (NAND4X2H7L)
+                    0.0894    0.0000    0.8543 v u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_B0_NOR2X0P5H7R_Y_B_NOR3X1P4H7L_A/B (NOR3X1P4H7L)
+     4    0.0035    0.1295    0.1028    0.9571 ^ u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_B0_NOR2X0P5H7R_Y_B_NOR3X1P4H7L_A/Y (NOR3X1P4H7L)
+                    0.1295    0.0000    0.9571 ^ u_core.u_muldiv.p11_r_14__reg_p_D_OAOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_AO211X1P4H7R_Y_A0_INVX0P5H7R_Y_A_AOI2BB1X0P5H7R_Y_B0_AOI21X0P5H7R_Y_B0_XNOR3X1P4H7L_Y_A_INVX0P5H7R_Y_A_OAI211X0P7H7R_Y_B0_NAND3X0P5H7R_C_Y_MUX2X0P5H7R_A_S0_OAI2BB1X1P4H7L_Y/A1N (OAI2BB1X1P4H7L)
+     3    0.0036    0.0554    0.0762    1.0333 ^ u_core.u_muldiv.p11_r_14__reg_p_D_OAOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_AO211X1P4H7R_Y_A0_INVX0P5H7R_Y_A_AOI2BB1X0P5H7R_Y_B0_AOI21X0P5H7R_Y_B0_XNOR3X1P4H7L_Y_A_INVX0P5H7R_Y_A_OAI211X0P7H7R_Y_B0_NAND3X0P5H7R_C_Y_MUX2X0P5H7R_A_S0_OAI2BB1X1P4H7L_Y/Y (OAI2BB1X1P4H7L)
+                    0.0554    0.0000    1.0333 ^ u_core.u_muldiv.p11_r_14__reg_p_D_OAOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_AO211X1P4H7R_Y_A0_INVX0P5H7R_Y_A_AOI2BB1X0P5H7R_Y_B0_AOI21X0P5H7R_Y_B0_XNOR3X1P4H7L_Y_A_INVX0P5H7R_Y_A_OAI211X0P7H7R_Y_B0_NAND3X0P5H7R_C_Y_MUX2X0P5H7R_A/S0 (MUX2X0P5H7R)
+     4    0.0038    0.0597    0.1059    1.1392 v u_core.u_muldiv.p11_r_14__reg_p_D_OAOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_AO211X1P4H7R_Y_A0_INVX0P5H7R_Y_A_AOI2BB1X0P5H7R_Y_B0_AOI21X0P5H7R_Y_B0_XNOR3X1P4H7L_Y_A_INVX0P5H7R_Y_A_OAI211X0P7H7R_Y_B0_NAND3X0P5H7R_C_Y_MUX2X0P5H7R_A/Y (MUX2X0P5H7R)
+                    0.0597    0.0000    1.1392 v u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_Y_NOR3X1P4H7L_C/A (NOR3X1P4H7L)
+     4    0.0036    0.1306    0.0969    1.2361 ^ u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_Y_NOR3X1P4H7L_C/Y (NOR3X1P4H7L)
+                    0.1306    0.0000    1.2361 ^ u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_Y_NOR3X1P4H7L_C_Y_NOR2BX1P4H7L_AN/AN (NOR2BX1P4H7L)
+     6    0.0047    0.1124    0.0969    1.3330 ^ u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_Y_NOR3X1P4H7L_C_Y_NOR2BX1P4H7L_AN/Z (NOR2BX1P4H7L)
+                    0.1124    0.0000    1.3330 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_S0_AOI21X1P4H7L_Y/A0 (AOI21X1P4H7L)
+     2    0.0038    0.0635    0.0567    1.3898 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_S0_AOI21X1P4H7L_Y/Y (AOI21X1P4H7L)
+                    0.0635    0.0000    1.3898 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_A1_AOI211X0P5H7R_Y_A1_MUX2X1P4H7L_Y/S0 (MUX2X1P4H7L)
+     1    0.0008    0.0228    0.0682    1.4580 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_A1_AOI211X0P5H7R_Y_A1_MUX2X1P4H7L_Y/Y (MUX2X1P4H7L)
+                    0.0228    0.0000    1.4580 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_A1_AOI211X0P5H7R_Y/A1 (AOI211X0P5H7R)
+     1    0.0007    0.0516    0.0370    1.4949 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_A1_AOI211X0P5H7R_Y/Y (AOI211X0P5H7R)
+                    0.0516    0.0000    1.4949 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0/A1 (OAI21X0P5H7R)
+     1    0.0010    0.0652    0.0570    1.5519 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0/Y (OAI21X0P5H7R)
+                    0.0652    0.0000    1.5519 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_Y_AOAI211X1P4H7L_C0/C0 (AOAI211X1P4H7L)
+     3    0.0038    0.0803    0.0611    1.6131 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_Y_AOAI211X1P4H7L_C0/Y (AOAI211X1P4H7L)
+                    0.0803    0.0000    1.6131 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_Y_OAI211X0P7H7R_B0_Y_AOI2BB1X2H7L_A1N_A0N_NOR2BX1H7L_Z/B (NOR2BX1H7L)
+     1    0.0008    0.0450    0.0418    1.6549 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_Y_OAI211X0P7H7R_B0_Y_AOI2BB1X2H7L_A1N_A0N_NOR2BX1H7L_Z/Z (NOR2BX1H7L)
+                    0.0450    0.0000    1.6549 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_Y_OAI211X0P7H7R_B0_Y_AOI2BB1X2H7L_A1N/A0N (AOI2BB1X2H7L)
+     3    0.0036    0.0741    0.0734    1.7283 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_Y_OAI211X0P7H7R_B0_Y_AOI2BB1X2H7L_A1N/Y (AOI2BB1X2H7L)
+                    0.0741    0.0000    1.7283 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_A1_OAI21X1P4H7L_Y_B0_OAI2BB1X1P4H7L_Y/A1N (OAI2BB1X1P4H7L)
+     1    0.0011    0.0329    0.0531    1.7814 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_A1_OAI21X1P4H7L_Y_B0_OAI2BB1X1P4H7L_Y/Y (OAI2BB1X1P4H7L)
+                    0.0329    0.0000    1.7814 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_A1_OAI21X1P4H7L_Y/B0 (OAI21X1P4H7L)
+     3    0.0036    0.0536    0.0392    1.8205 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_A1_OAI21X1P4H7L_Y/Y (OAI21X1P4H7L)
+                    0.0536    0.0000    1.8205 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0/A1 (OAI21X1P4H7L)
+     1    0.0010    0.0538    0.0432    1.8637 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0/Y (OAI21X1P4H7L)
+                    0.0538    0.0000    1.8637 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0/B0 (OAI2BB1X1P4H7L)
+     1    0.0018    0.0329    0.0295    1.8932 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0/Y (OAI2BB1X1P4H7L)
+                    0.0329    0.0000    1.8932 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A/A (XNOR2X1P4H7L)
+     1    0.0017    0.0303    0.0708    1.9640 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A/Y (XNOR2X1P4H7L)
+                    0.0303    0.0000    1.9640 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A_Y_BUFX7H7L_A/A (BUFX7H7L)
+    17    0.0243    0.0677    0.0607    2.0248 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A_Y_BUFX7H7L_A/Y (BUFX7H7L)
+                    0.0677    0.0000    2.0248 ^ u_core.u_muldiv.acc_lo_r_15__reg_p_D_OA211X0P7H7L_Y_B0_OAI211X1P4H7L_Y_A0_NAND2X3H7L_Y/B (NAND2X3H7L)
+     9    0.0065    0.0627    0.0441    2.0689 v u_core.u_muldiv.acc_lo_r_15__reg_p_D_OA211X0P7H7L_Y_B0_OAI211X1P4H7L_Y_A0_NAND2X3H7L_Y/Y (NAND2X3H7L)
+                    0.0627    0.0000    2.0689 v u_core.u_muldiv.acc_lo_r_0__reg_p_D_NOR3X0P5H7R_Y_C_AOI221X0P5H7R_Y_A1_NOR2X1H7R_Y/A (NOR2X1H7R)
+     8    0.0055    0.1501    0.1061    2.1750 ^ u_core.u_muldiv.acc_lo_r_0__reg_p_D_NOR3X0P5H7R_Y_C_AOI221X0P5H7R_Y_A1_NOR2X1H7R_Y/Y (NOR2X1H7R)
+                    0.1501    0.0000    2.1750 ^ u_core.u_muldiv.acc_lo_r_0__reg_p_D_NOR3X0P5H7R_Y_C_AOI221X0P5H7R_Y/A1 (AOI221X0P5H7R)
+     1    0.0008    0.0816    0.0715    2.2465 v u_core.u_muldiv.acc_lo_r_0__reg_p_D_NOR3X0P5H7R_Y_C_AOI221X0P5H7R_Y/Y (AOI221X0P5H7R)
+                    0.0816    0.0000    2.2465 v u_core.u_muldiv.acc_lo_r_0__reg_p_D_NOR3X0P5H7R_Y/C (NOR3X0P5H7R)
+     1    0.0008    0.0855    0.0683    2.3148 ^ u_core.u_muldiv.acc_lo_r_0__reg_p_D_NOR3X0P5H7R_Y/Y (NOR3X0P5H7R)
+                    0.0855    0.0000    2.3148 ^ u_core.u_muldiv.acc_lo_r_0__reg_p/D (DFFQX0P5H7R)
+                                        2.3148   data arrival time
+
+                    0.0000    5.0000    5.0000   clock clock (rise edge)
+                              0.0000    5.0000   clock network delay (ideal)
+                             -0.1500    4.8500   clock uncertainty
+                              0.0000    4.8500   clock reconvergence pessimism
+                                        4.8500 ^ u_core.u_muldiv.acc_lo_r_0__reg_p/CK (DFFQX0P5H7R)
+                             -0.0448    4.8052   library setup time
+                                        4.8052   data required time
+-------------------------------------------------------------------------------------
+                                        4.8052   data required time
+                                       -2.3148   data arrival time
+-------------------------------------------------------------------------------------
+                                        2.4904   slack (MET)
+
+
+Startpoint: u_core.id_ex_csr_addr_1__reg_p
+            (rising edge-triggered flip-flop clocked by clock)
+Endpoint: u_core.u_muldiv.acc_lo_r_1__reg_p
+          (rising edge-triggered flip-flop clocked by clock)
+Path Group: clock
+Path Type: max
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                    0.0000    0.0000    0.0000   clock clock (rise edge)
+                              0.0000    0.0000   clock network delay (ideal)
+                    0.0000    0.0000    0.0000 ^ u_core.id_ex_csr_addr_1__reg_p/CK (DFFQX0P5H7R)
+     1    0.0012    0.0292    0.0991    0.0991 ^ u_core.id_ex_csr_addr_1__reg_p/Q (DFFQX0P5H7R)
+                    0.0292    0.0000    0.0991 ^ u_core.id_ex_csr_addr_1__BUFX5H7L_A/A (BUFX5H7L)
+    10    0.0092    0.0394    0.0469    0.1460 ^ u_core.id_ex_csr_addr_1__BUFX5H7L_A/Y (BUFX5H7L)
+                    0.0394    0.0000    0.1460 ^ u_core.mem_wb_rd_1__BUFX5H7L_A_Y_XNOR2X4H7L_A/B (XNOR2X4H7L)
+     1    0.0030    0.0296    0.0626    0.2086 ^ u_core.mem_wb_rd_1__BUFX5H7L_A_Y_XNOR2X4H7L_A/Y (XNOR2X4H7L)
+                    0.0296    0.0000    0.2086 ^ u_core.mem_wb_rd_1__BUFX5H7L_A_Y_XNOR2X4H7L_A_Y_BUFX12H7L_A/A (BUFX12H7L)
+    20    0.0179    0.0341    0.0421    0.2507 ^ u_core.mem_wb_rd_1__BUFX5H7L_A_Y_XNOR2X4H7L_A_Y_BUFX12H7L_A/Y (BUFX12H7L)
+                    0.0341    0.0000    0.2507 ^ u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN/B (NAND4BX6H7L)
+     1    0.0030    0.0497    0.0400    0.2907 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN/Y (NAND4BX6H7L)
+                    0.0497    0.0000    0.2907 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN_Y_BUFX12H7L_A/A (BUFX12H7L)
+    19    0.0178    0.0250    0.0509    0.3416 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN_Y_BUFX12H7L_A/Y (BUFX12H7L)
+                    0.0250    0.0000    0.3416 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN_Y_BUFX12H7L_A_Y_BUFX16H7L_A/A (BUFX16H7L)
+    20    0.0322    0.0296    0.0473    0.3888 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN_Y_BUFX12H7L_A_Y_BUFX16H7L_A/Y (BUFX16H7L)
+                    0.0296    0.0000    0.3888 v u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0/A1 (OAI21X1P4H7L)
+     2    0.0028    0.0789    0.0569    0.4457 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0/Y (OAI21X1P4H7L)
+                    0.0789    0.0000    0.4457 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0/A0 (AO21X1P4H7L)
+     1    0.0017    0.0298    0.0587    0.5044 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0/Y (AO21X1P4H7L)
+                    0.0298    0.0000    0.5044 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0_Y_BUFX7H7L_A/A (BUFX7H7L)
+    14    0.0127    0.0384    0.0448    0.5492 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0_Y_BUFX7H7L_A/Y (BUFX7H7L)
+                    0.0384    0.0000    0.5492 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0_Y_BUFX7H7L_A_Y_BUFX10H7L_A/A (BUFX10H7L)
+    20    0.0178    0.0392    0.0471    0.5962 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0_Y_BUFX7H7L_A_Y_BUFX10H7L_A/Y (BUFX10H7L)
+                    0.0392    0.0000    0.5962 ^ io_lsu_wdata[2]_reg_p_D_OAOI211X0P5H7R_Y_A0_BUFX10H7L_Y/A (BUFX10H7L)
+    20    0.0171    0.0380    0.0465    0.6427 ^ io_lsu_wdata[2]_reg_p_D_OAOI211X0P5H7R_Y_A0_BUFX10H7L_Y/Y (BUFX10H7L)
+                    0.0380    0.0000    0.6427 ^ u_core.u_muldiv.operand_r_7__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_OAI31X0P5H7R_Y_A2_OR2X1P4H7L_Y_B_NAND4X4H7L_Y/A (NAND4X4H7L)
+     6    0.0062    0.0854    0.0629    0.7056 v u_core.u_muldiv.operand_r_7__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_OAI31X0P5H7R_Y_A2_OR2X1P4H7L_Y_B_NAND4X4H7L_Y/Y (NAND4X4H7L)
+                    0.0854    0.0000    0.7056 v u_core.u_muldiv.op_b_x3_r_11__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_MUX2X0P5H7R_Y_S0_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_A_NAND3X1P4H7L_Y_A_NOR3X3H7L_Y/B (NOR3X3H7L)
+     4    0.0033    0.0830    0.0765    0.7821 ^ u_core.u_muldiv.op_b_x3_r_11__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_MUX2X0P5H7R_Y_S0_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_A_NAND3X1P4H7L_Y_A_NOR3X3H7L_Y/Y (NOR3X3H7L)
+                    0.0830    0.0000    0.7821 ^ u_core.u_muldiv.op_b_x3_r_11__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_MUX2X0P5H7R_Y_S0_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_A_NAND3X1P4H7L_Y_A_NAND4X2H7L_B/B (NAND4X2H7L)
+     5    0.0041    0.0894    0.0722    0.8543 v u_core.u_muldiv.op_b_x3_r_11__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_MUX2X0P5H7R_Y_S0_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_A_NAND3X1P4H7L_Y_A_NAND4X2H7L_B/Y (NAND4X2H7L)
+                    0.0894    0.0000    0.8543 v u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_B0_NOR2X0P5H7R_Y_B_NOR3X1P4H7L_A/B (NOR3X1P4H7L)
+     4    0.0035    0.1295    0.1028    0.9571 ^ u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_B0_NOR2X0P5H7R_Y_B_NOR3X1P4H7L_A/Y (NOR3X1P4H7L)
+                    0.1295    0.0000    0.9571 ^ u_core.u_muldiv.p11_r_14__reg_p_D_OAOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_AO211X1P4H7R_Y_A0_INVX0P5H7R_Y_A_AOI2BB1X0P5H7R_Y_B0_AOI21X0P5H7R_Y_B0_XNOR3X1P4H7L_Y_A_INVX0P5H7R_Y_A_OAI211X0P7H7R_Y_B0_NAND3X0P5H7R_C_Y_MUX2X0P5H7R_A_S0_OAI2BB1X1P4H7L_Y/A1N (OAI2BB1X1P4H7L)
+     3    0.0036    0.0554    0.0762    1.0333 ^ u_core.u_muldiv.p11_r_14__reg_p_D_OAOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_AO211X1P4H7R_Y_A0_INVX0P5H7R_Y_A_AOI2BB1X0P5H7R_Y_B0_AOI21X0P5H7R_Y_B0_XNOR3X1P4H7L_Y_A_INVX0P5H7R_Y_A_OAI211X0P7H7R_Y_B0_NAND3X0P5H7R_C_Y_MUX2X0P5H7R_A_S0_OAI2BB1X1P4H7L_Y/Y (OAI2BB1X1P4H7L)
+                    0.0554    0.0000    1.0333 ^ u_core.u_muldiv.p11_r_14__reg_p_D_OAOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_AO211X1P4H7R_Y_A0_INVX0P5H7R_Y_A_AOI2BB1X0P5H7R_Y_B0_AOI21X0P5H7R_Y_B0_XNOR3X1P4H7L_Y_A_INVX0P5H7R_Y_A_OAI211X0P7H7R_Y_B0_NAND3X0P5H7R_C_Y_MUX2X0P5H7R_A/S0 (MUX2X0P5H7R)
+     4    0.0038    0.0597    0.1059    1.1392 v u_core.u_muldiv.p11_r_14__reg_p_D_OAOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_AO211X1P4H7R_Y_A0_INVX0P5H7R_Y_A_AOI2BB1X0P5H7R_Y_B0_AOI21X0P5H7R_Y_B0_XNOR3X1P4H7L_Y_A_INVX0P5H7R_Y_A_OAI211X0P7H7R_Y_B0_NAND3X0P5H7R_C_Y_MUX2X0P5H7R_A/Y (MUX2X0P5H7R)
+                    0.0597    0.0000    1.1392 v u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_Y_NOR3X1P4H7L_C/A (NOR3X1P4H7L)
+     4    0.0036    0.1306    0.0969    1.2361 ^ u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_Y_NOR3X1P4H7L_C/Y (NOR3X1P4H7L)
+                    0.1306    0.0000    1.2361 ^ u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_Y_NOR3X1P4H7L_C_Y_NOR2BX1P4H7L_AN/AN (NOR2BX1P4H7L)
+     6    0.0047    0.1124    0.0969    1.3330 ^ u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_Y_NOR3X1P4H7L_C_Y_NOR2BX1P4H7L_AN/Z (NOR2BX1P4H7L)
+                    0.1124    0.0000    1.3330 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_S0_AOI21X1P4H7L_Y/A0 (AOI21X1P4H7L)
+     2    0.0038    0.0635    0.0567    1.3898 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_S0_AOI21X1P4H7L_Y/Y (AOI21X1P4H7L)
+                    0.0635    0.0000    1.3898 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_A1_AOI211X0P5H7R_Y_A1_MUX2X1P4H7L_Y/S0 (MUX2X1P4H7L)
+     1    0.0008    0.0228    0.0682    1.4580 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_A1_AOI211X0P5H7R_Y_A1_MUX2X1P4H7L_Y/Y (MUX2X1P4H7L)
+                    0.0228    0.0000    1.4580 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_A1_AOI211X0P5H7R_Y/A1 (AOI211X0P5H7R)
+     1    0.0007    0.0516    0.0370    1.4949 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_A1_AOI211X0P5H7R_Y/Y (AOI211X0P5H7R)
+                    0.0516    0.0000    1.4949 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0/A1 (OAI21X0P5H7R)
+     1    0.0010    0.0652    0.0570    1.5519 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0/Y (OAI21X0P5H7R)
+                    0.0652    0.0000    1.5519 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_Y_AOAI211X1P4H7L_C0/C0 (AOAI211X1P4H7L)
+     3    0.0038    0.0803    0.0611    1.6131 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_Y_AOAI211X1P4H7L_C0/Y (AOAI211X1P4H7L)
+                    0.0803    0.0000    1.6131 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_Y_OAI211X0P7H7R_B0_Y_AOI2BB1X2H7L_A1N_A0N_NOR2BX1H7L_Z/B (NOR2BX1H7L)
+     1    0.0008    0.0450    0.0418    1.6549 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_Y_OAI211X0P7H7R_B0_Y_AOI2BB1X2H7L_A1N_A0N_NOR2BX1H7L_Z/Z (NOR2BX1H7L)
+                    0.0450    0.0000    1.6549 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_Y_OAI211X0P7H7R_B0_Y_AOI2BB1X2H7L_A1N/A0N (AOI2BB1X2H7L)
+     3    0.0036    0.0741    0.0734    1.7283 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_Y_OAI211X0P7H7R_B0_Y_AOI2BB1X2H7L_A1N/Y (AOI2BB1X2H7L)
+                    0.0741    0.0000    1.7283 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_A1_OAI21X1P4H7L_Y_B0_OAI2BB1X1P4H7L_Y/A1N (OAI2BB1X1P4H7L)
+     1    0.0011    0.0329    0.0531    1.7814 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_A1_OAI21X1P4H7L_Y_B0_OAI2BB1X1P4H7L_Y/Y (OAI2BB1X1P4H7L)
+                    0.0329    0.0000    1.7814 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_A1_OAI21X1P4H7L_Y/B0 (OAI21X1P4H7L)
+     3    0.0036    0.0536    0.0392    1.8205 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_A1_OAI21X1P4H7L_Y/Y (OAI21X1P4H7L)
+                    0.0536    0.0000    1.8205 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0/A1 (OAI21X1P4H7L)
+     1    0.0010    0.0538    0.0432    1.8637 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0/Y (OAI21X1P4H7L)
+                    0.0538    0.0000    1.8637 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0/B0 (OAI2BB1X1P4H7L)
+     1    0.0018    0.0329    0.0295    1.8932 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0/Y (OAI2BB1X1P4H7L)
+                    0.0329    0.0000    1.8932 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A/A (XNOR2X1P4H7L)
+     1    0.0017    0.0303    0.0708    1.9640 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A/Y (XNOR2X1P4H7L)
+                    0.0303    0.0000    1.9640 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A_Y_BUFX7H7L_A/A (BUFX7H7L)
+    17    0.0243    0.0677    0.0607    2.0248 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A_Y_BUFX7H7L_A/Y (BUFX7H7L)
+                    0.0677    0.0000    2.0248 ^ u_core.u_muldiv.acc_lo_r_15__reg_p_D_OA211X0P7H7L_Y_B0_OAI211X1P4H7L_Y_A0_NAND2X3H7L_Y/B (NAND2X3H7L)
+     9    0.0065    0.0627    0.0441    2.0689 v u_core.u_muldiv.acc_lo_r_15__reg_p_D_OA211X0P7H7L_Y_B0_OAI211X1P4H7L_Y_A0_NAND2X3H7L_Y/Y (NAND2X3H7L)
+                    0.0627    0.0000    2.0689 v u_core.u_muldiv.acc_lo_r_0__reg_p_D_NOR3X0P5H7R_Y_C_AOI221X0P5H7R_Y_A1_NOR2X1H7R_Y/A (NOR2X1H7R)
+     8    0.0055    0.1501    0.1061    2.1750 ^ u_core.u_muldiv.acc_lo_r_0__reg_p_D_NOR3X0P5H7R_Y_C_AOI221X0P5H7R_Y_A1_NOR2X1H7R_Y/Y (NOR2X1H7R)
+                    0.1501    0.0000    2.1750 ^ u_core.u_muldiv.acc_lo_r_1__reg_p_D_NOR3X0P5H7R_Y_C_AOI221X0P5H7R_Y/A1 (AOI221X0P5H7R)
+     1    0.0008    0.0816    0.0715    2.2465 v u_core.u_muldiv.acc_lo_r_1__reg_p_D_NOR3X0P5H7R_Y_C_AOI221X0P5H7R_Y/Y (AOI221X0P5H7R)
+                    0.0816    0.0000    2.2465 v u_core.u_muldiv.acc_lo_r_1__reg_p_D_NOR3X0P5H7R_Y/C (NOR3X0P5H7R)
+     1    0.0008    0.0855    0.0683    2.3148 ^ u_core.u_muldiv.acc_lo_r_1__reg_p_D_NOR3X0P5H7R_Y/Y (NOR3X0P5H7R)
+                    0.0855    0.0000    2.3148 ^ u_core.u_muldiv.acc_lo_r_1__reg_p/D (DFFQX0P5H7R)
+                                        2.3148   data arrival time
+
+                    0.0000    5.0000    5.0000   clock clock (rise edge)
+                              0.0000    5.0000   clock network delay (ideal)
+                             -0.1500    4.8500   clock uncertainty
+                              0.0000    4.8500   clock reconvergence pessimism
+                                        4.8500 ^ u_core.u_muldiv.acc_lo_r_1__reg_p/CK (DFFQX0P5H7R)
+                             -0.0448    4.8052   library setup time
+                                        4.8052   data required time
+-------------------------------------------------------------------------------------
+                                        4.8052   data required time
+                                       -2.3148   data arrival time
+-------------------------------------------------------------------------------------
+                                        2.4904   slack (MET)
+
+
+Startpoint: u_core.id_ex_csr_addr_1__reg_p
+            (rising edge-triggered flip-flop clocked by clock)
+Endpoint: u_core.u_muldiv.acc_hi_r_10__reg_p
+          (rising edge-triggered flip-flop clocked by clock)
+Path Group: clock
+Path Type: max
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                    0.0000    0.0000    0.0000   clock clock (rise edge)
+                              0.0000    0.0000   clock network delay (ideal)
+                    0.0000    0.0000    0.0000 ^ u_core.id_ex_csr_addr_1__reg_p/CK (DFFQX0P5H7R)
+     1    0.0012    0.0292    0.0991    0.0991 ^ u_core.id_ex_csr_addr_1__reg_p/Q (DFFQX0P5H7R)
+                    0.0292    0.0000    0.0991 ^ u_core.id_ex_csr_addr_1__BUFX5H7L_A/A (BUFX5H7L)
+    10    0.0092    0.0394    0.0469    0.1460 ^ u_core.id_ex_csr_addr_1__BUFX5H7L_A/Y (BUFX5H7L)
+                    0.0394    0.0000    0.1460 ^ u_core.mem_wb_rd_1__BUFX5H7L_A_Y_XNOR2X4H7L_A/B (XNOR2X4H7L)
+     1    0.0030    0.0296    0.0626    0.2086 ^ u_core.mem_wb_rd_1__BUFX5H7L_A_Y_XNOR2X4H7L_A/Y (XNOR2X4H7L)
+                    0.0296    0.0000    0.2086 ^ u_core.mem_wb_rd_1__BUFX5H7L_A_Y_XNOR2X4H7L_A_Y_BUFX12H7L_A/A (BUFX12H7L)
+    20    0.0179    0.0341    0.0421    0.2507 ^ u_core.mem_wb_rd_1__BUFX5H7L_A_Y_XNOR2X4H7L_A_Y_BUFX12H7L_A/Y (BUFX12H7L)
+                    0.0341    0.0000    0.2507 ^ u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN/B (NAND4BX6H7L)
+     1    0.0030    0.0497    0.0400    0.2907 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN/Y (NAND4BX6H7L)
+                    0.0497    0.0000    0.2907 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN_Y_BUFX12H7L_A/A (BUFX12H7L)
+    19    0.0178    0.0250    0.0509    0.3416 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN_Y_BUFX12H7L_A/Y (BUFX12H7L)
+                    0.0250    0.0000    0.3416 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN_Y_BUFX12H7L_A_Y_BUFX16H7L_A/A (BUFX16H7L)
+    20    0.0322    0.0296    0.0473    0.3888 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN_Y_BUFX12H7L_A_Y_BUFX16H7L_A/Y (BUFX16H7L)
+                    0.0296    0.0000    0.3888 v u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0/A1 (OAI21X1P4H7L)
+     2    0.0028    0.0789    0.0569    0.4457 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0/Y (OAI21X1P4H7L)
+                    0.0789    0.0000    0.4457 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0/A0 (AO21X1P4H7L)
+     1    0.0017    0.0298    0.0587    0.5044 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0/Y (AO21X1P4H7L)
+                    0.0298    0.0000    0.5044 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0_Y_BUFX7H7L_A/A (BUFX7H7L)
+    14    0.0127    0.0384    0.0448    0.5492 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0_Y_BUFX7H7L_A/Y (BUFX7H7L)
+                    0.0384    0.0000    0.5492 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0_Y_BUFX7H7L_A_Y_BUFX10H7L_A/A (BUFX10H7L)
+    20    0.0178    0.0392    0.0471    0.5962 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0_Y_BUFX7H7L_A_Y_BUFX10H7L_A/Y (BUFX10H7L)
+                    0.0392    0.0000    0.5962 ^ io_lsu_wdata[2]_reg_p_D_OAOI211X0P5H7R_Y_A0_BUFX10H7L_Y/A (BUFX10H7L)
+    20    0.0171    0.0380    0.0465    0.6427 ^ io_lsu_wdata[2]_reg_p_D_OAOI211X0P5H7R_Y_A0_BUFX10H7L_Y/Y (BUFX10H7L)
+                    0.0380    0.0000    0.6427 ^ u_core.u_muldiv.operand_r_7__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_OAI31X0P5H7R_Y_A2_OR2X1P4H7L_Y_B_NAND4X4H7L_Y/A (NAND4X4H7L)
+     6    0.0062    0.0854    0.0629    0.7056 v u_core.u_muldiv.operand_r_7__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_OAI31X0P5H7R_Y_A2_OR2X1P4H7L_Y_B_NAND4X4H7L_Y/Y (NAND4X4H7L)
+                    0.0854    0.0000    0.7056 v u_core.u_muldiv.op_b_x3_r_11__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_MUX2X0P5H7R_Y_S0_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_A_NAND3X1P4H7L_Y_A_NOR3X3H7L_Y/B (NOR3X3H7L)
+     4    0.0033    0.0830    0.0765    0.7821 ^ u_core.u_muldiv.op_b_x3_r_11__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_MUX2X0P5H7R_Y_S0_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_A_NAND3X1P4H7L_Y_A_NOR3X3H7L_Y/Y (NOR3X3H7L)
+                    0.0830    0.0000    0.7821 ^ u_core.u_muldiv.op_b_x3_r_11__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_MUX2X0P5H7R_Y_S0_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_A_NAND3X1P4H7L_Y_A_NAND4X2H7L_B/B (NAND4X2H7L)
+     5    0.0041    0.0894    0.0722    0.8543 v u_core.u_muldiv.op_b_x3_r_11__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_MUX2X0P5H7R_Y_S0_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_A_NAND3X1P4H7L_Y_A_NAND4X2H7L_B/Y (NAND4X2H7L)
+                    0.0894    0.0000    0.8543 v u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_B0_NOR2X0P5H7R_Y_B_NOR3X1P4H7L_A/B (NOR3X1P4H7L)
+     4    0.0035    0.1295    0.1028    0.9571 ^ u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_B0_NOR2X0P5H7R_Y_B_NOR3X1P4H7L_A/Y (NOR3X1P4H7L)
+                    0.1295    0.0000    0.9571 ^ u_core.u_muldiv.p11_r_14__reg_p_D_OAOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_AO211X1P4H7R_Y_A0_INVX0P5H7R_Y_A_AOI2BB1X0P5H7R_Y_B0_AOI21X0P5H7R_Y_B0_XNOR3X1P4H7L_Y_A_INVX0P5H7R_Y_A_OAI211X0P7H7R_Y_B0_NAND3X0P5H7R_C_Y_MUX2X0P5H7R_A_S0_OAI2BB1X1P4H7L_Y/A1N (OAI2BB1X1P4H7L)
+     3    0.0036    0.0554    0.0762    1.0333 ^ u_core.u_muldiv.p11_r_14__reg_p_D_OAOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_AO211X1P4H7R_Y_A0_INVX0P5H7R_Y_A_AOI2BB1X0P5H7R_Y_B0_AOI21X0P5H7R_Y_B0_XNOR3X1P4H7L_Y_A_INVX0P5H7R_Y_A_OAI211X0P7H7R_Y_B0_NAND3X0P5H7R_C_Y_MUX2X0P5H7R_A_S0_OAI2BB1X1P4H7L_Y/Y (OAI2BB1X1P4H7L)
+                    0.0554    0.0000    1.0333 ^ u_core.u_muldiv.p11_r_14__reg_p_D_OAOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_AO211X1P4H7R_Y_A0_INVX0P5H7R_Y_A_AOI2BB1X0P5H7R_Y_B0_AOI21X0P5H7R_Y_B0_XNOR3X1P4H7L_Y_A_INVX0P5H7R_Y_A_OAI211X0P7H7R_Y_B0_NAND3X0P5H7R_C_Y_MUX2X0P5H7R_A/S0 (MUX2X0P5H7R)
+     4    0.0038    0.0597    0.1059    1.1392 v u_core.u_muldiv.p11_r_14__reg_p_D_OAOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_AO211X1P4H7R_Y_A0_INVX0P5H7R_Y_A_AOI2BB1X0P5H7R_Y_B0_AOI21X0P5H7R_Y_B0_XNOR3X1P4H7L_Y_A_INVX0P5H7R_Y_A_OAI211X0P7H7R_Y_B0_NAND3X0P5H7R_C_Y_MUX2X0P5H7R_A/Y (MUX2X0P5H7R)
+                    0.0597    0.0000    1.1392 v u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_Y_NOR3X1P4H7L_C/A (NOR3X1P4H7L)
+     4    0.0036    0.1306    0.0969    1.2361 ^ u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_Y_NOR3X1P4H7L_C/Y (NOR3X1P4H7L)
+                    0.1306    0.0000    1.2361 ^ u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_Y_NOR3X1P4H7L_C_Y_NOR2BX1P4H7L_AN/AN (NOR2BX1P4H7L)
+     6    0.0047    0.1124    0.0969    1.3330 ^ u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_Y_NOR3X1P4H7L_C_Y_NOR2BX1P4H7L_AN/Z (NOR2BX1P4H7L)
+                    0.1124    0.0000    1.3330 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_S0_AOI21X1P4H7L_Y/A0 (AOI21X1P4H7L)
+     2    0.0038    0.0635    0.0567    1.3898 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_S0_AOI21X1P4H7L_Y/Y (AOI21X1P4H7L)
+                    0.0635    0.0000    1.3898 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_A1_AOI211X0P5H7R_Y_A1_MUX2X1P4H7L_Y/S0 (MUX2X1P4H7L)
+     1    0.0008    0.0228    0.0682    1.4580 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_A1_AOI211X0P5H7R_Y_A1_MUX2X1P4H7L_Y/Y (MUX2X1P4H7L)
+                    0.0228    0.0000    1.4580 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_A1_AOI211X0P5H7R_Y/A1 (AOI211X0P5H7R)
+     1    0.0007    0.0516    0.0370    1.4949 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_A1_AOI211X0P5H7R_Y/Y (AOI211X0P5H7R)
+                    0.0516    0.0000    1.4949 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0/A1 (OAI21X0P5H7R)
+     1    0.0010    0.0652    0.0570    1.5519 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0/Y (OAI21X0P5H7R)
+                    0.0652    0.0000    1.5519 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_Y_AOAI211X1P4H7L_C0/C0 (AOAI211X1P4H7L)
+     3    0.0038    0.0803    0.0611    1.6131 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_Y_AOAI211X1P4H7L_C0/Y (AOAI211X1P4H7L)
+                    0.0803    0.0000    1.6131 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_Y_OAI211X0P7H7R_B0_Y_AOI2BB1X2H7L_A1N_A0N_NOR2BX1H7L_Z/B (NOR2BX1H7L)
+     1    0.0008    0.0450    0.0418    1.6549 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_Y_OAI211X0P7H7R_B0_Y_AOI2BB1X2H7L_A1N_A0N_NOR2BX1H7L_Z/Z (NOR2BX1H7L)
+                    0.0450    0.0000    1.6549 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_Y_OAI211X0P7H7R_B0_Y_AOI2BB1X2H7L_A1N/A0N (AOI2BB1X2H7L)
+     3    0.0036    0.0741    0.0734    1.7283 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_Y_OAI211X0P7H7R_B0_Y_AOI2BB1X2H7L_A1N/Y (AOI2BB1X2H7L)
+                    0.0741    0.0000    1.7283 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_A1_OAI21X1P4H7L_Y_B0_OAI2BB1X1P4H7L_Y/A1N (OAI2BB1X1P4H7L)
+     1    0.0011    0.0329    0.0531    1.7814 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_A1_OAI21X1P4H7L_Y_B0_OAI2BB1X1P4H7L_Y/Y (OAI2BB1X1P4H7L)
+                    0.0329    0.0000    1.7814 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_A1_OAI21X1P4H7L_Y/B0 (OAI21X1P4H7L)
+     3    0.0036    0.0536    0.0392    1.8205 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_A1_OAI21X1P4H7L_Y/Y (OAI21X1P4H7L)
+                    0.0536    0.0000    1.8205 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0/A1 (OAI21X1P4H7L)
+     1    0.0010    0.0538    0.0432    1.8637 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0/Y (OAI21X1P4H7L)
+                    0.0538    0.0000    1.8637 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0/B0 (OAI2BB1X1P4H7L)
+     1    0.0018    0.0329    0.0295    1.8932 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0/Y (OAI2BB1X1P4H7L)
+                    0.0329    0.0000    1.8932 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A/A (XNOR2X1P4H7L)
+     1    0.0017    0.0303    0.0708    1.9640 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A/Y (XNOR2X1P4H7L)
+                    0.0303    0.0000    1.9640 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A_Y_BUFX7H7L_A/A (BUFX7H7L)
+    17    0.0243    0.0677    0.0607    2.0248 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A_Y_BUFX7H7L_A/Y (BUFX7H7L)
+                    0.0677    0.0000    2.0248 ^ u_core.u_muldiv.acc_lo_r_15__reg_p_D_OA211X0P7H7L_Y_B0_OAI211X1P4H7L_Y_A0_NAND2X3H7L_Y/B (NAND2X3H7L)
+     9    0.0065    0.0627    0.0441    2.0689 v u_core.u_muldiv.acc_lo_r_15__reg_p_D_OA211X0P7H7L_Y_B0_OAI211X1P4H7L_Y_A0_NAND2X3H7L_Y/Y (NAND2X3H7L)
+                    0.0627    0.0000    2.0689 v u_core.u_muldiv.acc_hi_r_13__reg_p_D_AOI21X0P5H7R_Y_A1_AOI221X0P5H7R_Y_B1_NOR3X1P4H7L_Y/A (NOR3X1P4H7L)
+     4    0.0032    0.1196    0.0911    2.1600 ^ u_core.u_muldiv.acc_hi_r_13__reg_p_D_AOI21X0P5H7R_Y_A1_AOI221X0P5H7R_Y_B1_NOR3X1P4H7L_Y/Y (NOR3X1P4H7L)
+                    0.1196    0.0000    2.1600 ^ u_core.u_muldiv.acc_hi_r_10__reg_p_D_AOI221X0P5H7R_Y_B1_AOI221X0P5H7R_Y/B0 (AOI221X0P5H7R)
+     1    0.0008    0.0704    0.0599    2.2199 v u_core.u_muldiv.acc_hi_r_10__reg_p_D_AOI221X0P5H7R_Y_B1_AOI221X0P5H7R_Y/Y (AOI221X0P5H7R)
+                    0.0704    0.0000    2.2199 v u_core.u_muldiv.acc_hi_r_10__reg_p_D_AOI221X0P5H7R_Y/B1 (AOI221X0P5H7R)
+     1    0.0008    0.1151    0.0889    2.3087 ^ u_core.u_muldiv.acc_hi_r_10__reg_p_D_AOI221X0P5H7R_Y/Y (AOI221X0P5H7R)
+                    0.1151    0.0000    2.3087 ^ u_core.u_muldiv.acc_hi_r_10__reg_p/D (DFFQX0P5H7R)
+                                        2.3087   data arrival time
+
+                    0.0000    5.0000    5.0000   clock clock (rise edge)
+                              0.0000    5.0000   clock network delay (ideal)
+                             -0.1500    4.8500   clock uncertainty
+                              0.0000    4.8500   clock reconvergence pessimism
+                                        4.8500 ^ u_core.u_muldiv.acc_hi_r_10__reg_p/CK (DFFQX0P5H7R)
+                             -0.0486    4.8014   library setup time
+                                        4.8014   data required time
+-------------------------------------------------------------------------------------
+                                        4.8014   data required time
+                                       -2.3087   data arrival time
+-------------------------------------------------------------------------------------
+                                        2.4926   slack (MET)
+
+
+Startpoint: u_core.id_ex_csr_addr_1__reg_p
+            (rising edge-triggered flip-flop clocked by clock)
+Endpoint: u_core.u_muldiv.acc_lo_r_7__reg_p
+          (rising edge-triggered flip-flop clocked by clock)
+Path Group: clock
+Path Type: max
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                    0.0000    0.0000    0.0000   clock clock (rise edge)
+                              0.0000    0.0000   clock network delay (ideal)
+                    0.0000    0.0000    0.0000 ^ u_core.id_ex_csr_addr_1__reg_p/CK (DFFQX0P5H7R)
+     1    0.0012    0.0292    0.0991    0.0991 ^ u_core.id_ex_csr_addr_1__reg_p/Q (DFFQX0P5H7R)
+                    0.0292    0.0000    0.0991 ^ u_core.id_ex_csr_addr_1__BUFX5H7L_A/A (BUFX5H7L)
+    10    0.0092    0.0394    0.0469    0.1460 ^ u_core.id_ex_csr_addr_1__BUFX5H7L_A/Y (BUFX5H7L)
+                    0.0394    0.0000    0.1460 ^ u_core.mem_wb_rd_1__BUFX5H7L_A_Y_XNOR2X4H7L_A/B (XNOR2X4H7L)
+     1    0.0030    0.0296    0.0626    0.2086 ^ u_core.mem_wb_rd_1__BUFX5H7L_A_Y_XNOR2X4H7L_A/Y (XNOR2X4H7L)
+                    0.0296    0.0000    0.2086 ^ u_core.mem_wb_rd_1__BUFX5H7L_A_Y_XNOR2X4H7L_A_Y_BUFX12H7L_A/A (BUFX12H7L)
+    20    0.0179    0.0341    0.0421    0.2507 ^ u_core.mem_wb_rd_1__BUFX5H7L_A_Y_XNOR2X4H7L_A_Y_BUFX12H7L_A/Y (BUFX12H7L)
+                    0.0341    0.0000    0.2507 ^ u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN/B (NAND4BX6H7L)
+     1    0.0030    0.0497    0.0400    0.2907 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN/Y (NAND4BX6H7L)
+                    0.0497    0.0000    0.2907 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN_Y_BUFX12H7L_A/A (BUFX12H7L)
+    19    0.0178    0.0250    0.0509    0.3416 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN_Y_BUFX12H7L_A/Y (BUFX12H7L)
+                    0.0250    0.0000    0.3416 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN_Y_BUFX12H7L_A_Y_BUFX16H7L_A/A (BUFX16H7L)
+    20    0.0322    0.0296    0.0473    0.3888 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN_Y_BUFX12H7L_A_Y_BUFX16H7L_A/Y (BUFX16H7L)
+                    0.0296    0.0000    0.3888 v u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0/A1 (OAI21X1P4H7L)
+     2    0.0028    0.0789    0.0569    0.4457 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0/Y (OAI21X1P4H7L)
+                    0.0789    0.0000    0.4457 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0/A0 (AO21X1P4H7L)
+     1    0.0017    0.0298    0.0587    0.5044 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0/Y (AO21X1P4H7L)
+                    0.0298    0.0000    0.5044 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0_Y_BUFX7H7L_A/A (BUFX7H7L)
+    14    0.0127    0.0384    0.0448    0.5492 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0_Y_BUFX7H7L_A/Y (BUFX7H7L)
+                    0.0384    0.0000    0.5492 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0_Y_BUFX7H7L_A_Y_BUFX10H7L_A/A (BUFX10H7L)
+    20    0.0178    0.0392    0.0471    0.5962 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0_Y_BUFX7H7L_A_Y_BUFX10H7L_A/Y (BUFX10H7L)
+                    0.0392    0.0000    0.5962 ^ io_lsu_wdata[2]_reg_p_D_OAOI211X0P5H7R_Y_A0_BUFX10H7L_Y/A (BUFX10H7L)
+    20    0.0171    0.0380    0.0465    0.6427 ^ io_lsu_wdata[2]_reg_p_D_OAOI211X0P5H7R_Y_A0_BUFX10H7L_Y/Y (BUFX10H7L)
+                    0.0380    0.0000    0.6427 ^ u_core.u_muldiv.operand_r_7__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_OAI31X0P5H7R_Y_A2_OR2X1P4H7L_Y_B_NAND4X4H7L_Y/A (NAND4X4H7L)
+     6    0.0062    0.0854    0.0629    0.7056 v u_core.u_muldiv.operand_r_7__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_OAI31X0P5H7R_Y_A2_OR2X1P4H7L_Y_B_NAND4X4H7L_Y/Y (NAND4X4H7L)
+                    0.0854    0.0000    0.7056 v u_core.u_muldiv.op_b_x3_r_11__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_MUX2X0P5H7R_Y_S0_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_A_NAND3X1P4H7L_Y_A_NOR3X3H7L_Y/B (NOR3X3H7L)
+     4    0.0033    0.0830    0.0765    0.7821 ^ u_core.u_muldiv.op_b_x3_r_11__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_MUX2X0P5H7R_Y_S0_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_A_NAND3X1P4H7L_Y_A_NOR3X3H7L_Y/Y (NOR3X3H7L)
+                    0.0830    0.0000    0.7821 ^ u_core.u_muldiv.op_b_x3_r_11__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_MUX2X0P5H7R_Y_S0_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_A_NAND3X1P4H7L_Y_A_NAND4X2H7L_B/B (NAND4X2H7L)
+     5    0.0041    0.0894    0.0722    0.8543 v u_core.u_muldiv.op_b_x3_r_11__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_MUX2X0P5H7R_Y_S0_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_A_NAND3X1P4H7L_Y_A_NAND4X2H7L_B/Y (NAND4X2H7L)
+                    0.0894    0.0000    0.8543 v u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_B0_NOR2X0P5H7R_Y_B_NOR3X1P4H7L_A/B (NOR3X1P4H7L)
+     4    0.0035    0.1295    0.1028    0.9571 ^ u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_B0_NOR2X0P5H7R_Y_B_NOR3X1P4H7L_A/Y (NOR3X1P4H7L)
+                    0.1295    0.0000    0.9571 ^ u_core.u_muldiv.p11_r_14__reg_p_D_OAOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_AO211X1P4H7R_Y_A0_INVX0P5H7R_Y_A_AOI2BB1X0P5H7R_Y_B0_AOI21X0P5H7R_Y_B0_XNOR3X1P4H7L_Y_A_INVX0P5H7R_Y_A_OAI211X0P7H7R_Y_B0_NAND3X0P5H7R_C_Y_MUX2X0P5H7R_A_S0_OAI2BB1X1P4H7L_Y/A1N (OAI2BB1X1P4H7L)
+     3    0.0036    0.0554    0.0762    1.0333 ^ u_core.u_muldiv.p11_r_14__reg_p_D_OAOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_AO211X1P4H7R_Y_A0_INVX0P5H7R_Y_A_AOI2BB1X0P5H7R_Y_B0_AOI21X0P5H7R_Y_B0_XNOR3X1P4H7L_Y_A_INVX0P5H7R_Y_A_OAI211X0P7H7R_Y_B0_NAND3X0P5H7R_C_Y_MUX2X0P5H7R_A_S0_OAI2BB1X1P4H7L_Y/Y (OAI2BB1X1P4H7L)
+                    0.0554    0.0000    1.0333 ^ u_core.u_muldiv.p11_r_14__reg_p_D_OAOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_AO211X1P4H7R_Y_A0_INVX0P5H7R_Y_A_AOI2BB1X0P5H7R_Y_B0_AOI21X0P5H7R_Y_B0_XNOR3X1P4H7L_Y_A_INVX0P5H7R_Y_A_OAI211X0P7H7R_Y_B0_NAND3X0P5H7R_C_Y_MUX2X0P5H7R_A/S0 (MUX2X0P5H7R)
+     4    0.0038    0.0597    0.1059    1.1392 v u_core.u_muldiv.p11_r_14__reg_p_D_OAOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_AO211X1P4H7R_Y_A0_INVX0P5H7R_Y_A_AOI2BB1X0P5H7R_Y_B0_AOI21X0P5H7R_Y_B0_XNOR3X1P4H7L_Y_A_INVX0P5H7R_Y_A_OAI211X0P7H7R_Y_B0_NAND3X0P5H7R_C_Y_MUX2X0P5H7R_A/Y (MUX2X0P5H7R)
+                    0.0597    0.0000    1.1392 v u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_Y_NOR3X1P4H7L_C/A (NOR3X1P4H7L)
+     4    0.0036    0.1306    0.0969    1.2361 ^ u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_Y_NOR3X1P4H7L_C/Y (NOR3X1P4H7L)
+                    0.1306    0.0000    1.2361 ^ u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_Y_NOR3X1P4H7L_C_Y_NOR2BX1P4H7L_AN/AN (NOR2BX1P4H7L)
+     6    0.0047    0.1124    0.0969    1.3330 ^ u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_Y_NOR3X1P4H7L_C_Y_NOR2BX1P4H7L_AN/Z (NOR2BX1P4H7L)
+                    0.1124    0.0000    1.3330 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_S0_AOI21X1P4H7L_Y/A0 (AOI21X1P4H7L)
+     2    0.0038    0.0635    0.0567    1.3898 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_S0_AOI21X1P4H7L_Y/Y (AOI21X1P4H7L)
+                    0.0635    0.0000    1.3898 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_A1_AOI211X0P5H7R_Y_A1_MUX2X1P4H7L_Y/S0 (MUX2X1P4H7L)
+     1    0.0008    0.0228    0.0682    1.4580 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_A1_AOI211X0P5H7R_Y_A1_MUX2X1P4H7L_Y/Y (MUX2X1P4H7L)
+                    0.0228    0.0000    1.4580 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_A1_AOI211X0P5H7R_Y/A1 (AOI211X0P5H7R)
+     1    0.0007    0.0516    0.0370    1.4949 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_A1_AOI211X0P5H7R_Y/Y (AOI211X0P5H7R)
+                    0.0516    0.0000    1.4949 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0/A1 (OAI21X0P5H7R)
+     1    0.0010    0.0652    0.0570    1.5519 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0/Y (OAI21X0P5H7R)
+                    0.0652    0.0000    1.5519 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_Y_AOAI211X1P4H7L_C0/C0 (AOAI211X1P4H7L)
+     3    0.0038    0.0803    0.0611    1.6131 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_Y_AOAI211X1P4H7L_C0/Y (AOAI211X1P4H7L)
+                    0.0803    0.0000    1.6131 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_Y_OAI211X0P7H7R_B0_Y_AOI2BB1X2H7L_A1N_A0N_NOR2BX1H7L_Z/B (NOR2BX1H7L)
+     1    0.0008    0.0450    0.0418    1.6549 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_Y_OAI211X0P7H7R_B0_Y_AOI2BB1X2H7L_A1N_A0N_NOR2BX1H7L_Z/Z (NOR2BX1H7L)
+                    0.0450    0.0000    1.6549 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_Y_OAI211X0P7H7R_B0_Y_AOI2BB1X2H7L_A1N/A0N (AOI2BB1X2H7L)
+     3    0.0036    0.0741    0.0734    1.7283 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_Y_OAI211X0P7H7R_B0_Y_AOI2BB1X2H7L_A1N/Y (AOI2BB1X2H7L)
+                    0.0741    0.0000    1.7283 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_A1_OAI21X1P4H7L_Y_B0_OAI2BB1X1P4H7L_Y/A1N (OAI2BB1X1P4H7L)
+     1    0.0011    0.0329    0.0531    1.7814 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_A1_OAI21X1P4H7L_Y_B0_OAI2BB1X1P4H7L_Y/Y (OAI2BB1X1P4H7L)
+                    0.0329    0.0000    1.7814 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_A1_OAI21X1P4H7L_Y/B0 (OAI21X1P4H7L)
+     3    0.0036    0.0536    0.0392    1.8205 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_A1_OAI21X1P4H7L_Y/Y (OAI21X1P4H7L)
+                    0.0536    0.0000    1.8205 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0/A1 (OAI21X1P4H7L)
+     1    0.0010    0.0538    0.0432    1.8637 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0/Y (OAI21X1P4H7L)
+                    0.0538    0.0000    1.8637 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0/B0 (OAI2BB1X1P4H7L)
+     1    0.0018    0.0329    0.0295    1.8932 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0/Y (OAI2BB1X1P4H7L)
+                    0.0329    0.0000    1.8932 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A/A (XNOR2X1P4H7L)
+     1    0.0017    0.0303    0.0708    1.9640 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A/Y (XNOR2X1P4H7L)
+                    0.0303    0.0000    1.9640 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A_Y_BUFX7H7L_A/A (BUFX7H7L)
+    17    0.0243    0.0677    0.0607    2.0248 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A_Y_BUFX7H7L_A/Y (BUFX7H7L)
+                    0.0677    0.0000    2.0248 ^ u_core.u_muldiv.acc_lo_r_15__reg_p_D_OA211X0P7H7L_Y_B0_OAI211X1P4H7L_Y_A0_NAND2X3H7L_Y/B (NAND2X3H7L)
+     9    0.0065    0.0627    0.0441    2.0689 v u_core.u_muldiv.acc_lo_r_15__reg_p_D_OA211X0P7H7L_Y_B0_OAI211X1P4H7L_Y_A0_NAND2X3H7L_Y/Y (NAND2X3H7L)
+                    0.0627    0.0000    2.0689 v u_core.u_muldiv.acc_lo_r_0__reg_p_D_NOR3X0P5H7R_Y_C_AOI221X0P5H7R_Y_A1_NOR2X1H7R_Y/A (NOR2X1H7R)
+     8    0.0055    0.1501    0.1061    2.1750 ^ u_core.u_muldiv.acc_lo_r_0__reg_p_D_NOR3X0P5H7R_Y_C_AOI221X0P5H7R_Y_A1_NOR2X1H7R_Y/Y (NOR2X1H7R)
+                    0.1501    0.0000    2.1750 ^ u_core.u_muldiv.acc_lo_r_7__reg_p_D_AOI211X0P5H7R_Y_A1_AOI22X0P5H7R_Y/B1 (AOI22X0P5H7R)
+     1    0.0008    0.0634    0.0540    2.2291 v u_core.u_muldiv.acc_lo_r_7__reg_p_D_AOI211X0P5H7R_Y_A1_AOI22X0P5H7R_Y/Y (AOI22X0P5H7R)
+                    0.0634    0.0000    2.2291 v u_core.u_muldiv.acc_lo_r_7__reg_p_D_AOI211X0P5H7R_Y/A1 (AOI211X0P5H7R)
+     1    0.0008    0.1039    0.0808    2.3099 ^ u_core.u_muldiv.acc_lo_r_7__reg_p_D_AOI211X0P5H7R_Y/Y (AOI211X0P5H7R)
+                    0.1039    0.0000    2.3099 ^ u_core.u_muldiv.acc_lo_r_7__reg_p/D (DFFQX0P5H7R)
+                                        2.3099   data arrival time
+
+                    0.0000    5.0000    5.0000   clock clock (rise edge)
+                              0.0000    5.0000   clock network delay (ideal)
+                             -0.1500    4.8500   clock uncertainty
+                              0.0000    4.8500   clock reconvergence pessimism
+                                        4.8500 ^ u_core.u_muldiv.acc_lo_r_7__reg_p/CK (DFFQX0P5H7R)
+                             -0.0472    4.8028   library setup time
+                                        4.8028   data required time
+-------------------------------------------------------------------------------------
+                                        4.8028   data required time
+                                       -2.3099   data arrival time
+-------------------------------------------------------------------------------------
+                                        2.4929   slack (MET)
+
+
+Startpoint: u_core.id_ex_csr_addr_1__reg_p
+            (rising edge-triggered flip-flop clocked by clock)
+Endpoint: u_core.u_muldiv.acc_hi_r_3__reg_p
+          (rising edge-triggered flip-flop clocked by clock)
+Path Group: clock
+Path Type: max
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                    0.0000    0.0000    0.0000   clock clock (rise edge)
+                              0.0000    0.0000   clock network delay (ideal)
+                    0.0000    0.0000    0.0000 ^ u_core.id_ex_csr_addr_1__reg_p/CK (DFFQX0P5H7R)
+     1    0.0012    0.0292    0.0991    0.0991 ^ u_core.id_ex_csr_addr_1__reg_p/Q (DFFQX0P5H7R)
+                    0.0292    0.0000    0.0991 ^ u_core.id_ex_csr_addr_1__BUFX5H7L_A/A (BUFX5H7L)
+    10    0.0092    0.0394    0.0469    0.1460 ^ u_core.id_ex_csr_addr_1__BUFX5H7L_A/Y (BUFX5H7L)
+                    0.0394    0.0000    0.1460 ^ u_core.mem_wb_rd_1__BUFX5H7L_A_Y_XNOR2X4H7L_A/B (XNOR2X4H7L)
+     1    0.0030    0.0296    0.0626    0.2086 ^ u_core.mem_wb_rd_1__BUFX5H7L_A_Y_XNOR2X4H7L_A/Y (XNOR2X4H7L)
+                    0.0296    0.0000    0.2086 ^ u_core.mem_wb_rd_1__BUFX5H7L_A_Y_XNOR2X4H7L_A_Y_BUFX12H7L_A/A (BUFX12H7L)
+    20    0.0179    0.0341    0.0421    0.2507 ^ u_core.mem_wb_rd_1__BUFX5H7L_A_Y_XNOR2X4H7L_A_Y_BUFX12H7L_A/Y (BUFX12H7L)
+                    0.0341    0.0000    0.2507 ^ u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN/B (NAND4BX6H7L)
+     1    0.0030    0.0497    0.0400    0.2907 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN/Y (NAND4BX6H7L)
+                    0.0497    0.0000    0.2907 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN_Y_BUFX12H7L_A/A (BUFX12H7L)
+    19    0.0178    0.0250    0.0509    0.3416 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN_Y_BUFX12H7L_A/Y (BUFX12H7L)
+                    0.0250    0.0000    0.3416 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN_Y_BUFX12H7L_A_Y_BUFX16H7L_A/A (BUFX16H7L)
+    20    0.0322    0.0296    0.0473    0.3888 v u_core.mem_wb_regwrite_NAND3BX6H7L_C_Y_NAND4BX6H7L_AN_Y_BUFX12H7L_A_Y_BUFX16H7L_A/Y (BUFX16H7L)
+                    0.0296    0.0000    0.3888 v u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0/A1 (OAI21X1P4H7L)
+     2    0.0028    0.0789    0.0569    0.4457 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0/Y (OAI21X1P4H7L)
+                    0.0789    0.0000    0.4457 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0/A0 (AO21X1P4H7L)
+     1    0.0017    0.0298    0.0587    0.5044 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0/Y (AO21X1P4H7L)
+                    0.0298    0.0000    0.5044 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0_Y_BUFX7H7L_A/A (BUFX7H7L)
+    14    0.0127    0.0384    0.0448    0.5492 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0_Y_BUFX7H7L_A/Y (BUFX7H7L)
+                    0.0384    0.0000    0.5492 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0_Y_BUFX7H7L_A_Y_BUFX10H7L_A/A (BUFX10H7L)
+    20    0.0178    0.0392    0.0471    0.5962 ^ u_core.id_ex_rs2_val_2__OAI21X1P4H7L_B0_Y_AO21X1P4H7L_A0_Y_BUFX7H7L_A_Y_BUFX10H7L_A/Y (BUFX10H7L)
+                    0.0392    0.0000    0.5962 ^ io_lsu_wdata[2]_reg_p_D_OAOI211X0P5H7R_Y_A0_BUFX10H7L_Y/A (BUFX10H7L)
+    20    0.0171    0.0380    0.0465    0.6427 ^ io_lsu_wdata[2]_reg_p_D_OAOI211X0P5H7R_Y_A0_BUFX10H7L_Y/Y (BUFX10H7L)
+                    0.0380    0.0000    0.6427 ^ u_core.u_muldiv.operand_r_7__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_OAI31X0P5H7R_Y_A2_OR2X1P4H7L_Y_B_NAND4X4H7L_Y/A (NAND4X4H7L)
+     6    0.0062    0.0854    0.0629    0.7056 v u_core.u_muldiv.operand_r_7__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_OAI31X0P5H7R_Y_A2_OR2X1P4H7L_Y_B_NAND4X4H7L_Y/Y (NAND4X4H7L)
+                    0.0854    0.0000    0.7056 v u_core.u_muldiv.op_b_x3_r_11__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_MUX2X0P5H7R_Y_S0_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_A_NAND3X1P4H7L_Y_A_NOR3X3H7L_Y/B (NOR3X3H7L)
+     4    0.0033    0.0830    0.0765    0.7821 ^ u_core.u_muldiv.op_b_x3_r_11__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_MUX2X0P5H7R_Y_S0_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_A_NAND3X1P4H7L_Y_A_NOR3X3H7L_Y/Y (NOR3X3H7L)
+                    0.0830    0.0000    0.7821 ^ u_core.u_muldiv.op_b_x3_r_11__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_MUX2X0P5H7R_Y_S0_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_A_NAND3X1P4H7L_Y_A_NAND4X2H7L_B/B (NAND4X2H7L)
+     5    0.0041    0.0894    0.0722    0.8543 v u_core.u_muldiv.op_b_x3_r_11__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_MUX2X0P5H7R_Y_S0_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_A_NAND3X1P4H7L_Y_A_NAND4X2H7L_B/Y (NAND4X2H7L)
+                    0.0894    0.0000    0.8543 v u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_B0_NOR2X0P5H7R_Y_B_NOR3X1P4H7L_A/B (NOR3X1P4H7L)
+     4    0.0035    0.1295    0.1028    0.9571 ^ u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_B0_NOR2X0P5H7R_Y_B_NOR3X1P4H7L_A/Y (NOR3X1P4H7L)
+                    0.1295    0.0000    0.9571 ^ u_core.u_muldiv.p11_r_14__reg_p_D_OAOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_AO211X1P4H7R_Y_A0_INVX0P5H7R_Y_A_AOI2BB1X0P5H7R_Y_B0_AOI21X0P5H7R_Y_B0_XNOR3X1P4H7L_Y_A_INVX0P5H7R_Y_A_OAI211X0P7H7R_Y_B0_NAND3X0P5H7R_C_Y_MUX2X0P5H7R_A_S0_OAI2BB1X1P4H7L_Y/A1N (OAI2BB1X1P4H7L)
+     3    0.0036    0.0554    0.0762    1.0333 ^ u_core.u_muldiv.p11_r_14__reg_p_D_OAOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_AO211X1P4H7R_Y_A0_INVX0P5H7R_Y_A_AOI2BB1X0P5H7R_Y_B0_AOI21X0P5H7R_Y_B0_XNOR3X1P4H7L_Y_A_INVX0P5H7R_Y_A_OAI211X0P7H7R_Y_B0_NAND3X0P5H7R_C_Y_MUX2X0P5H7R_A_S0_OAI2BB1X1P4H7L_Y/Y (OAI2BB1X1P4H7L)
+                    0.0554    0.0000    1.0333 ^ u_core.u_muldiv.p11_r_14__reg_p_D_OAOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_AO211X1P4H7R_Y_A0_INVX0P5H7R_Y_A_AOI2BB1X0P5H7R_Y_B0_AOI21X0P5H7R_Y_B0_XNOR3X1P4H7L_Y_A_INVX0P5H7R_Y_A_OAI211X0P7H7R_Y_B0_NAND3X0P5H7R_C_Y_MUX2X0P5H7R_A/S0 (MUX2X0P5H7R)
+     4    0.0038    0.0597    0.1059    1.1392 v u_core.u_muldiv.p11_r_14__reg_p_D_OAOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_AO211X1P4H7R_Y_A0_INVX0P5H7R_Y_A_AOI2BB1X0P5H7R_Y_B0_AOI21X0P5H7R_Y_B0_XNOR3X1P4H7L_Y_A_INVX0P5H7R_Y_A_OAI211X0P7H7R_Y_B0_NAND3X0P5H7R_C_Y_MUX2X0P5H7R_A/Y (MUX2X0P5H7R)
+                    0.0597    0.0000    1.1392 v u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_Y_NOR3X1P4H7L_C/A (NOR3X1P4H7L)
+     4    0.0036    0.1306    0.0969    1.2361 ^ u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_Y_NOR3X1P4H7L_C/Y (NOR3X1P4H7L)
+                    0.1306    0.0000    1.2361 ^ u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_Y_NOR3X1P4H7L_C_Y_NOR2BX1P4H7L_AN/AN (NOR2BX1P4H7L)
+     6    0.0047    0.1124    0.0969    1.3330 ^ u_core.u_muldiv.p01_r_3__reg_p_D_AOI211X0P5H7R_Y_A1_XOR2X0P5H7R_Y_A_AOI211X0P5H7R_Y_C0_NOR3X0P5H7R_C_Y_AOI22X0P5H7R_A1_Y_NOR3X1P4H7L_C_Y_NOR2BX1P4H7L_AN/Z (NOR2BX1P4H7L)
+                    0.1124    0.0000    1.3330 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_S0_AOI21X1P4H7L_Y/A0 (AOI21X1P4H7L)
+     2    0.0038    0.0635    0.0567    1.3898 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_S0_AOI21X1P4H7L_Y/Y (AOI21X1P4H7L)
+                    0.0635    0.0000    1.3898 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_A1_AOI211X0P5H7R_Y_A1_MUX2X1P4H7L_Y/S0 (MUX2X1P4H7L)
+     1    0.0008    0.0228    0.0682    1.4580 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_A1_AOI211X0P5H7R_Y_A1_MUX2X1P4H7L_Y/Y (MUX2X1P4H7L)
+                    0.0228    0.0000    1.4580 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_A1_AOI211X0P5H7R_Y/A1 (AOI211X0P5H7R)
+     1    0.0007    0.0516    0.0370    1.4949 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_A1_AOI211X0P5H7R_Y/Y (AOI211X0P5H7R)
+                    0.0516    0.0000    1.4949 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0/A1 (OAI21X0P5H7R)
+     1    0.0010    0.0652    0.0570    1.5519 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0/Y (OAI21X0P5H7R)
+                    0.0652    0.0000    1.5519 ^ u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_Y_AOAI211X1P4H7L_C0/C0 (AOAI211X1P4H7L)
+     3    0.0038    0.0803    0.0611    1.6131 v u_core.u_muldiv.op_b_x3_r_27__reg_p_D_AOI211X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_B_AOI22X0P5H7R_Y_B1_NAND2BX0P5H7R_AN_Y_MUX2X0P5H7R_A_Y_AOI21X0P5H7R_A1_Y_OAI21X0P5H7R_B0_Y_AOAI211X1P4H7L_C0/Y (AOAI211X1P4H7L)
+                    0.0803    0.0000    1.6131 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_Y_OAI211X0P7H7R_B0_Y_AOI2BB1X2H7L_A1N_A0N_NOR2BX1H7L_Z/B (NOR2BX1H7L)
+     1    0.0008    0.0450    0.0418    1.6549 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_Y_OAI211X0P7H7R_B0_Y_AOI2BB1X2H7L_A1N_A0N_NOR2BX1H7L_Z/Z (NOR2BX1H7L)
+                    0.0450    0.0000    1.6549 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_Y_OAI211X0P7H7R_B0_Y_AOI2BB1X2H7L_A1N/A0N (AOI2BB1X2H7L)
+     3    0.0036    0.0741    0.0734    1.7283 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_Y_OAI211X0P7H7R_B0_Y_AOI2BB1X2H7L_A1N/Y (AOI2BB1X2H7L)
+                    0.0741    0.0000    1.7283 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_A1_OAI21X1P4H7L_Y_B0_OAI2BB1X1P4H7L_Y/A1N (OAI2BB1X1P4H7L)
+     1    0.0011    0.0329    0.0531    1.7814 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_A1_OAI21X1P4H7L_Y_B0_OAI2BB1X1P4H7L_Y/Y (OAI2BB1X1P4H7L)
+                    0.0329    0.0000    1.7814 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_A1_OAI21X1P4H7L_Y/B0 (OAI21X1P4H7L)
+     3    0.0036    0.0536    0.0392    1.8205 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_A1_OAI21X1P4H7L_Y/Y (OAI21X1P4H7L)
+                    0.0536    0.0000    1.8205 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0/A1 (OAI21X1P4H7L)
+     1    0.0010    0.0538    0.0432    1.8637 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0/Y (OAI21X1P4H7L)
+                    0.0538    0.0000    1.8637 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0/B0 (OAI2BB1X1P4H7L)
+     1    0.0018    0.0329    0.0295    1.8932 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0/Y (OAI2BB1X1P4H7L)
+                    0.0329    0.0000    1.8932 v u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A/A (XNOR2X1P4H7L)
+     1    0.0017    0.0303    0.0708    1.9640 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A/Y (XNOR2X1P4H7L)
+                    0.0303    0.0000    1.9640 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A_Y_BUFX7H7L_A/A (BUFX7H7L)
+    17    0.0243    0.0677    0.0607    2.0248 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A_Y_BUFX7H7L_A/Y (BUFX7H7L)
+                    0.0677    0.0000    2.0248 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A_Y_BUFX7H7L_A_Y_BUFX3H7L_A/A (BUFX3H7L)
+    20    0.0159    0.0999    0.0913    2.1161 ^ u_core.u_muldiv.operand_r_3__reg_p_D_AOI211X0P5H7R_Y_A0_XNOR2X0P5H7R_Y_B_XNOR2X0P5H7R_B_Y_NOR2X0P5H7R_A_Y_OAI211X0P7H7R_A1_Y_NAND2BX0P5H7R_AN_Y_OAI211X0P7H7L_B0_C0_OAI21X1P4H7L_B0_Y_OAI2BB1X1P4H7L_B0_Y_XNOR2X1P4H7L_A_Y_BUFX7H7L_A_Y_BUFX3H7L_A/Y (BUFX3H7L)
+                    0.0999    0.0000    2.1161 ^ u_core.u_muldiv.acc_hi_r_3__reg_p_D_NOR3X0P5H7R_Y_C_AOI211X0P5H7R_Y_B0_OAOI211X0P5H7R_Y_B0_NAND2X0P5H7R_Y/A (NAND2X0P5H7R)
+     1    0.0007    0.0453    0.0417    2.1577 v u_core.u_muldiv.acc_hi_r_3__reg_p_D_NOR3X0P5H7R_Y_C_AOI211X0P5H7R_Y_B0_OAOI211X0P5H7R_Y_B0_NAND2X0P5H7R_Y/Y (NAND2X0P5H7R)
+                    0.0453    0.0000    2.1577 v u_core.u_muldiv.acc_hi_r_3__reg_p_D_NOR3X0P5H7R_Y_C_AOI211X0P5H7R_Y_B0_OAOI211X0P5H7R_Y/B0 (OAOI211X0P5H7R)
+     1    0.0008    0.0873    0.0509    2.2086 ^ u_core.u_muldiv.acc_hi_r_3__reg_p_D_NOR3X0P5H7R_Y_C_AOI211X0P5H7R_Y_B0_OAOI211X0P5H7R_Y/Y (OAOI211X0P5H7R)
+                    0.0873    0.0000    2.2086 ^ u_core.u_muldiv.acc_hi_r_3__reg_p_D_NOR3X0P5H7R_Y_C_AOI211X0P5H7R_Y/B0 (AOI211X0P5H7R)
+     1    0.0008    0.0633    0.0364    2.2450 v u_core.u_muldiv.acc_hi_r_3__reg_p_D_NOR3X0P5H7R_Y_C_AOI211X0P5H7R_Y/Y (AOI211X0P5H7R)
+                    0.0633    0.0000    2.2450 v u_core.u_muldiv.acc_hi_r_3__reg_p_D_NOR3X0P5H7R_Y/C (NOR3X0P5H7R)
+     1    0.0008    0.0855    0.0633    2.3084 ^ u_core.u_muldiv.acc_hi_r_3__reg_p_D_NOR3X0P5H7R_Y/Y (NOR3X0P5H7R)
+                    0.0855    0.0000    2.3084 ^ u_core.u_muldiv.acc_hi_r_3__reg_p/D (DFFQX0P5H7R)
+                                        2.3084   data arrival time
+
+                    0.0000    5.0000    5.0000   clock clock (rise edge)
+                              0.0000    5.0000   clock network delay (ideal)
+                             -0.1500    4.8500   clock uncertainty
+                              0.0000    4.8500   clock reconvergence pessimism
+                                        4.8500 ^ u_core.u_muldiv.acc_hi_r_3__reg_p/CK (DFFQX0P5H7R)
+                             -0.0448    4.8052   library setup time
+                                        4.8052   data required time
+-------------------------------------------------------------------------------------
+                                        4.8052   data required time
+                                       -2.3084   data arrival time
+-------------------------------------------------------------------------------------
+                                        2.4968   slack (MET)
+
+
+
+=== SETUP IN2REG TOP 3 ===
+Warning 503: ecc_ppa_osta_p1a_rv32e_core_bp16_5ns_TYP_25.tcl line 1, report_checks -group_count is deprecated. Use -group_path_count instead.
+Startpoint: io_lsu_respValid (input port clocked by clock)
+Endpoint: u_core.perf_insts_63__reg_p
+          (rising edge-triggered flip-flop clocked by clock)
+Path Group: clock
+Path Type: max
+
+    Delay      Time   Description
+-------------------------------------------------------------
+   0.0000    0.0000   clock clock (rise edge)
+   0.0000    0.0000   clock network delay (ideal)
+   1.0000    1.0000 ^ input external delay
+   0.0000    1.0000 ^ io_lsu_respValid (in)
+   0.0609    1.0609 v io_lsu_respValid_OAI22X0P5H7R_A0/Y (OAI22X0P5H7R)
+   0.1064    1.1674 v io_lsu_respValid_OAI22X0P5H7R_A0_Y_NAND2BX1P4H7L_AN/Y (NAND2BX1P4H7L)
+   0.0862    1.2535 ^ u_core.perf_insts_7__NAND4X0P5H7R_A_Y_NOR2X0P5H7R_B/Y (NOR2X0P5H7R)
+   0.1348    1.3883 v u_core.perf_insts_7__NAND4X0P5H7R_A_Y_NOR2X0P5H7R_B_Y_NAND4X0P5H7R_C/Y (NAND4X0P5H7R)
+   0.1651    1.5534 ^ u_core.perf_insts_16__reg_p_D_AOI211X0P5H7R_Y_B0_NOR2X0P5H7R_Y_A_NOR3X1P4H7L_B/Y (NOR3X1P4H7L)
+   0.1249    1.6783 v u_core.perf_insts_36__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND4X0P5H7R_Y_C_NOR2BX1H7R_AN_Z_NAND3X0P5H7R_C/Y (NAND3X0P5H7R)
+   0.1192    1.7975 ^ u_core.perf_insts_37__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR3X1P4H7L_B/Y (NOR3X1P4H7L)
+   0.1059    1.9034 v u_core.perf_insts_48__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR3X0P5H7R_Y_B_NAND3BX0P5H7R_AN/Y (NAND3BX0P5H7R)
+   0.0756    1.9790 ^ u_core.perf_insts_49__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR3BX1P4H7L_Y/Y (NOR3BX1P4H7L)
+   0.0600    2.0390 ^ u_core.perf_insts_49__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_AND2X1H7L_B/Y (AND2X1H7L)
+   0.0366    2.0756 v u_core.perf_insts_52__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/Y (NAND3X1P4H7L)
+   0.0551    2.1306 ^ u_core.perf_insts_52__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/Z (NOR2BX1P4H7L)
+   0.0413    2.1719 v u_core.perf_insts_55__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/Y (NAND3X1P4H7L)
+   0.0560    2.2279 ^ u_core.perf_insts_55__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/Z (NOR2BX1P4H7L)
+   0.0414    2.2693 v u_core.perf_insts_58__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/Y (NAND3X1P4H7L)
+   0.0560    2.3253 ^ u_core.perf_insts_58__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/Z (NOR2BX1P4H7L)
+   0.0414    2.3667 v u_core.perf_insts_61__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/Y (NAND3X1P4H7L)
+   0.0444    2.4111 ^ u_core.perf_insts_62__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR2BX1P4H7L_Z/Z (NOR2BX1P4H7L)
+   0.0374    2.4484 v u_core.perf_insts_63__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X1P4H7L_Y_B_NAND2X0P5H7R_Y/Y (NAND2X0P5H7R)
+   0.0752    2.5236 ^ u_core.perf_insts_63__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X1P4H7L_Y/Y (XOR2X1P4H7L)
+   0.0181    2.5417 v u_core.perf_insts_63__reg_p_D_NOR2X0P5H7R_Y/Y (NOR2X0P5H7R)
+   0.0000    2.5417 v u_core.perf_insts_63__reg_p/D (DFFQX0P5H7R)
+             2.5417   data arrival time
+
+   5.0000    5.0000   clock clock (rise edge)
+   0.0000    5.0000   clock network delay (ideal)
+  -0.1500    4.8500   clock uncertainty
+   0.0000    4.8500   clock reconvergence pessimism
+             4.8500 ^ u_core.perf_insts_63__reg_p/CK (DFFQX0P5H7R)
+  -0.0494    4.8006   library setup time
+             4.8006   data required time
+-------------------------------------------------------------
+             4.8006   data required time
+            -2.5417   data arrival time
+-------------------------------------------------------------
+             2.2589   slack (MET)
+
+
+Startpoint: io_lsu_respValid (input port clocked by clock)
+Endpoint: u_core.perf_insts_62__reg_p
+          (rising edge-triggered flip-flop clocked by clock)
+Path Group: clock
+Path Type: max
+
+    Delay      Time   Description
+-------------------------------------------------------------
+   0.0000    0.0000   clock clock (rise edge)
+   0.0000    0.0000   clock network delay (ideal)
+   1.0000    1.0000 ^ input external delay
+   0.0000    1.0000 ^ io_lsu_respValid (in)
+   0.0609    1.0609 v io_lsu_respValid_OAI22X0P5H7R_A0/Y (OAI22X0P5H7R)
+   0.1064    1.1674 v io_lsu_respValid_OAI22X0P5H7R_A0_Y_NAND2BX1P4H7L_AN/Y (NAND2BX1P4H7L)
+   0.0862    1.2535 ^ u_core.perf_insts_7__NAND4X0P5H7R_A_Y_NOR2X0P5H7R_B/Y (NOR2X0P5H7R)
+   0.1348    1.3883 v u_core.perf_insts_7__NAND4X0P5H7R_A_Y_NOR2X0P5H7R_B_Y_NAND4X0P5H7R_C/Y (NAND4X0P5H7R)
+   0.1651    1.5534 ^ u_core.perf_insts_16__reg_p_D_AOI211X0P5H7R_Y_B0_NOR2X0P5H7R_Y_A_NOR3X1P4H7L_B/Y (NOR3X1P4H7L)
+   0.1249    1.6783 v u_core.perf_insts_36__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND4X0P5H7R_Y_C_NOR2BX1H7R_AN_Z_NAND3X0P5H7R_C/Y (NAND3X0P5H7R)
+   0.1192    1.7975 ^ u_core.perf_insts_37__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR3X1P4H7L_B/Y (NOR3X1P4H7L)
+   0.1059    1.9034 v u_core.perf_insts_48__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR3X0P5H7R_Y_B_NAND3BX0P5H7R_AN/Y (NAND3BX0P5H7R)
+   0.0756    1.9790 ^ u_core.perf_insts_49__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR3BX1P4H7L_Y/Y (NOR3BX1P4H7L)
+   0.0600    2.0390 ^ u_core.perf_insts_49__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_AND2X1H7L_B/Y (AND2X1H7L)
+   0.0366    2.0756 v u_core.perf_insts_52__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/Y (NAND3X1P4H7L)
+   0.0551    2.1306 ^ u_core.perf_insts_52__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/Z (NOR2BX1P4H7L)
+   0.0413    2.1719 v u_core.perf_insts_55__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/Y (NAND3X1P4H7L)
+   0.0560    2.2279 ^ u_core.perf_insts_55__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/Z (NOR2BX1P4H7L)
+   0.0414    2.2693 v u_core.perf_insts_58__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/Y (NAND3X1P4H7L)
+   0.0560    2.3253 ^ u_core.perf_insts_58__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/Z (NOR2BX1P4H7L)
+   0.0414    2.3667 v u_core.perf_insts_61__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/Y (NAND3X1P4H7L)
+   0.0444    2.4111 ^ u_core.perf_insts_62__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR2BX1P4H7L_Z/Z (NOR2BX1P4H7L)
+   0.0971    2.5082 v u_core.perf_insts_62__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y/Y (XNOR2X0P5H7R)
+   0.0361    2.5443 ^ u_core.perf_insts_62__reg_p_D_NOR2X0P5H7R_Y/Y (NOR2X0P5H7R)
+   0.0000    2.5443 ^ u_core.perf_insts_62__reg_p/D (DFFQX0P5H7R)
+             2.5443   data arrival time
+
+   5.0000    5.0000   clock clock (rise edge)
+   0.0000    5.0000   clock network delay (ideal)
+  -0.1500    4.8500   clock uncertainty
+   0.0000    4.8500   clock reconvergence pessimism
+             4.8500 ^ u_core.perf_insts_62__reg_p/CK (DFFQX0P5H7R)
+  -0.0415    4.8085   library setup time
+             4.8085   data required time
+-------------------------------------------------------------
+             4.8085   data required time
+            -2.5443   data arrival time
+-------------------------------------------------------------
+             2.2642   slack (MET)
+
+
+Startpoint: io_lsu_respValid (input port clocked by clock)
+Endpoint: u_core.perf_insts_61__reg_p
+          (rising edge-triggered flip-flop clocked by clock)
+Path Group: clock
+Path Type: max
+
+    Delay      Time   Description
+-------------------------------------------------------------
+   0.0000    0.0000   clock clock (rise edge)
+   0.0000    0.0000   clock network delay (ideal)
+   1.0000    1.0000 ^ input external delay
+   0.0000    1.0000 ^ io_lsu_respValid (in)
+   0.0609    1.0609 v io_lsu_respValid_OAI22X0P5H7R_A0/Y (OAI22X0P5H7R)
+   0.1064    1.1674 v io_lsu_respValid_OAI22X0P5H7R_A0_Y_NAND2BX1P4H7L_AN/Y (NAND2BX1P4H7L)
+   0.0862    1.2535 ^ u_core.perf_insts_7__NAND4X0P5H7R_A_Y_NOR2X0P5H7R_B/Y (NOR2X0P5H7R)
+   0.1348    1.3883 v u_core.perf_insts_7__NAND4X0P5H7R_A_Y_NOR2X0P5H7R_B_Y_NAND4X0P5H7R_C/Y (NAND4X0P5H7R)
+   0.1651    1.5534 ^ u_core.perf_insts_16__reg_p_D_AOI211X0P5H7R_Y_B0_NOR2X0P5H7R_Y_A_NOR3X1P4H7L_B/Y (NOR3X1P4H7L)
+   0.1249    1.6783 v u_core.perf_insts_36__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND4X0P5H7R_Y_C_NOR2BX1H7R_AN_Z_NAND3X0P5H7R_C/Y (NAND3X0P5H7R)
+   0.1192    1.7975 ^ u_core.perf_insts_37__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR3X1P4H7L_B/Y (NOR3X1P4H7L)
+   0.1059    1.9034 v u_core.perf_insts_48__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR3X0P5H7R_Y_B_NAND3BX0P5H7R_AN/Y (NAND3BX0P5H7R)
+   0.0756    1.9790 ^ u_core.perf_insts_49__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR3BX1P4H7L_Y/Y (NOR3BX1P4H7L)
+   0.0600    2.0390 ^ u_core.perf_insts_49__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_AND2X1H7L_B/Y (AND2X1H7L)
+   0.0366    2.0756 v u_core.perf_insts_52__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/Y (NAND3X1P4H7L)
+   0.0551    2.1306 ^ u_core.perf_insts_52__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/Z (NOR2BX1P4H7L)
+   0.0413    2.1719 v u_core.perf_insts_55__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/Y (NAND3X1P4H7L)
+   0.0560    2.2279 ^ u_core.perf_insts_55__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/Z (NOR2BX1P4H7L)
+   0.0414    2.2693 v u_core.perf_insts_58__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/Y (NAND3X1P4H7L)
+   0.0560    2.3253 ^ u_core.perf_insts_58__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B/Z (NOR2BX1P4H7L)
+   0.0414    2.3667 v u_core.perf_insts_61__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X1P4H7L_Y/Y (NAND3X1P4H7L)
+   0.0934    2.4601 ^ u_core.perf_insts_61__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y/Y (XOR2X0P5H7R)
+   0.0199    2.4799 v u_core.perf_insts_61__reg_p_D_NOR2X0P5H7R_Y/Y (NOR2X0P5H7R)
+   0.0000    2.4799 v u_core.perf_insts_61__reg_p/D (DFFQX0P5H7R)
+             2.4799   data arrival time
+
+   5.0000    5.0000   clock clock (rise edge)
+   0.0000    5.0000   clock network delay (ideal)
+  -0.1500    4.8500   clock uncertainty
+   0.0000    4.8500   clock reconvergence pessimism
+             4.8500 ^ u_core.perf_insts_61__reg_p/CK (DFFQX0P5H7R)
+  -0.0494    4.8006   library setup time
+             4.8006   data required time
+-------------------------------------------------------------
+             4.8006   data required time
+            -2.4799   data arrival time
+-------------------------------------------------------------
+             2.3207   slack (MET)
+
+
+
+=== SETUP REG2OUT TOP 3 ===
+Warning 503: ecc_ppa_osta_p1a_rv32e_core_bp16_5ns_TYP_25.tcl line 1, report_checks -group_count is deprecated. Use -group_path_count instead.
+Startpoint: u_core.ex_mem_is_load_reg_p
+            (rising edge-triggered flip-flop clocked by clock)
+Endpoint: io_ifu_reqValid (output port clocked by clock)
+Path Group: clock
+Path Type: max
+
+    Delay      Time   Description
+-------------------------------------------------------------
+   0.0000    0.0000   clock clock (rise edge)
+   0.0000    0.0000   clock network delay (ideal)
+   0.0000    0.0000 ^ u_core.ex_mem_is_load_reg_p/CK (DFFQX0P5H7R)
+   0.0809    0.0809 v u_core.ex_mem_is_load_reg_p/Q (DFFQX0P5H7R)
+   0.0450    0.1258 v u_core.ex_mem_is_load_BUFX7H7L_A/Y (BUFX7H7L)
+   0.0738    0.1996 v u_core.ex_mem_regwrite_NAND4BBX6H7L_C/Y (NAND4BBX6H7L)
+   0.0805    0.2801 v u_core.ex_mem_rd_0__XNOR2X1H7R_B_Y_NAND4BX6H7L_D/Y (NAND4BX6H7L)
+   0.0526    0.3328 v u_core.ex_mem_rd_0__XNOR2X1H7R_B_Y_NAND4BX6H7L_D_Y_BUFX16H7L_A/Y (BUFX16H7L)
+   0.0527    0.3854 v u_core.id_ex_rs1_val_7__OA21X3H7L_B0_Y_OA22X3H7L_B0_A1_BUFX20H7L_Y_A_OR2X8H7L_Y/Y (OR2X8H7L)
+   0.0408    0.4262 v u_core.id_ex_rs1_val_7__OA21X3H7L_B0_Y_OA22X3H7L_B0_A1_BUFX20H7L_Y/Y (BUFX20H7L)
+   0.0418    0.4680 v u_core.id_ex_rs1_val_7__OA21X3H7L_B0_Y_OA22X3H7L_B0_A1_BUFX20H7L_A/Y (BUFX20H7L)
+   0.0690    0.5370 v u_core.id_ex_rs1_val_12__OAI21X1P4H7L_B0_Y_AOI31X3H7L_A1_A2_AO31X1P4H7L_A2/Y (AO31X1P4H7L)
+   0.0452    0.5822 v u_core.id_ex_rs1_val_12__OAI21X1P4H7L_B0_Y_AOI31X3H7L_A1_A2_AO31X1P4H7L_A2_Y_BUFX7H7L_A/Y (BUFX7H7L)
+   0.0761    0.6583 ^ io_lsu_addr[12]_reg_p_D_AOI21X0P5H7R_Y_A1_AOAI211X0P5H7R_Y_B0_AOI221X0P5H7R_Y_B0_OAI21X0P5H7R_Y_A0_AOI21X0P5H7R_Y_A1_XNOR2X0P5H7R_Y_A_XNOR2X4H7L_Y/Y (XNOR2X4H7L)
+   0.0472    0.7056 ^ u_core.u_muldiv.q_neg_r_reg_p_D_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_OR3X1P4H7L_B_Y_AOI211X4H7L_C0_B0_AOAI211X0P5H7R_Y_A0_OAI21X2H7L_Y_A1_AOAI211X2H7L_Y_B0_INVX1P4H7L_Y_A_AND2X1H7L_Y/Y (AND2X1H7L)
+   0.0136    0.7191 v u_core.u_muldiv.q_neg_r_reg_p_D_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_OR3X1P4H7L_B_Y_AOI211X4H7L_C0_B0_AOAI211X0P5H7R_Y_A0_OAI21X2H7L_Y_A1_AOAI211X2H7L_Y_B0_INVX1P4H7L_Y/Y (INVX1P4H7L)
+   0.0429    0.7621 ^ u_core.u_muldiv.q_neg_r_reg_p_D_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_OR3X1P4H7L_B_Y_AOI211X4H7L_C0_B0_AOAI211X0P5H7R_Y_A0_OAI21X2H7L_Y_A1_AOAI211X2H7L_Y/Y (AOAI211X2H7L)
+   0.0473    0.8093 v u_core.u_muldiv.q_neg_r_reg_p_D_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_OR3X1P4H7L_B_Y_AOI211X4H7L_C0_B0_AOAI211X0P5H7R_Y_A1_NAND2X0P5H7R_Y/Y (NAND2X0P5H7R)
+   0.0840    0.8933 v u_core.u_muldiv.q_neg_r_reg_p_D_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_OR3X1P4H7L_B_Y_AOI211X4H7L_C0_B0_AOAI211X0P5H7R_Y_A0_AOA211X1P4H7L_A0/Y (AOA211X1P4H7L)
+   0.0700    0.9634 ^ io_lsu_addr[31]_reg_p_D_OAI221X0P5H7R_Y_A0_AOI221X0P5H7R_Y_C0_OAI211X0P7H7R_Y_A1_OAI211X0P7H7R_Y_A1_NOR2X0P5H7R_Y_B_OAOI211X1P4H7L_Y/Y (OAOI211X1P4H7L)
+   0.0446    1.0080 v io_lsu_addr[31]_reg_p_D_OAI221X0P5H7R_Y_A0_AOI221X0P5H7R_Y_C0_OAI211X0P7H7R_Y_A1_OAI211X0P7H7R_Y_A1_NOR2X0P5H7R_Y_B_NOR3X3H7L_C/Y (NOR3X3H7L)
+   0.1225    1.1305 ^ u_core.u_muldiv.q_neg_r_reg_p_D_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_NOR2X0P5H7R_Y_B_OR3X1P4H7L_B_Y_AOI211X4H7L_C0_Y_OA31X4H7L_A0_Y_OAI31X3H7L_B0/Y (OAI31X3H7L)
+   0.0745    1.2050 v u_core.csr_mepc_14__INVX0P5H7R_A_Y_OAI211X0P7H7L_A1_Y_OAI21X0P5H7R_B0_Y_NAND2X0P5H7R_B_Y_AOI21X0P5H7R_B0_Y_OAOI211X1P4H7L_A0_C0_AOI221X0P7H7L_Y_A1_NAND3X6H7L_B/Y (NAND3X6H7L)
+   0.0923    1.2973 ^ io_ifu_addr[9]_reg_p_D_OA211X0P7H7L_Y_B0_OAI211X1P4H7L_Y_A1_OAI31X0P5H7R_Y_A1_AOI221X4H7L_Y_B1_AOI21X0P5H7R_Y/Y (AOI21X0P5H7R)
+   0.0319    1.3292 v io_ifu_addr[9]_reg_p_D_OA211X0P7H7L_Y_B0_OAI211X1P4H7L_Y_A1_OAI31X0P5H7R_Y_A1_AOI221X4H7L_Y/Y (AOI221X4H7L)
+   0.0789    1.4082 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_C_AND4X1P4H7L_Y_B_AND4X1P4H7L_Y_B_XNOR2X1H7L_Y/Y (XNOR2X1H7L)
+   0.0649    1.4730 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_C_AND4X1P4H7L_Y_B_AND4X1P4H7L_Y/Y (AND4X1P4H7L)
+   0.0654    1.5384 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_C_AND4X1P4H7L_Y/Y (AND4X1P4H7L)
+   0.0623    1.6007 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D/Y (AND4X1P4H7L)
+   0.0665    1.6672 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_Y_AND4X1P4H7L_B/Y (AND4X1P4H7L)
+   0.0689    1.7361 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_Y_AND4X1P4H7L_B_Y_AND4X1P4H7L_D/Y (AND4X1P4H7L)
+   0.0462    1.7824 ^ u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_Y_AND4X1P4H7L_B_Y_AND4X1P4H7L_D_Y_BUFX7H7L_A/Y (BUFX7H7L)
+   0.0141    1.7964 v u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_Y_AND4X1P4H7L_B_Y_AND4X1P4H7L_D_Y_BUFX7H7L_A_Y_NOR2X8H7L_B/Y (NOR2X8H7L)
+   0.0456    1.8420 v u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_Y_AND4X1P4H7L_B_Y_AND4X1P4H7L_D_Y_BUFX7H7L_A_Y_NOR2X8H7L_B_Y_BUFX20H7L_A/Y (BUFX20H7L)
+   0.0753    1.9173 v u_core.id_ex_pred_pc_15__XOR2X1H7R_A_Y_AND4X0P5H7R_A_Y_AND4X1P4H7L_D_Y_AND4X1P4H7L_B_Y_AND4X1P4H7L_D_Y_BUFX7H7L_A_Y_NOR2X8H7L_B_Y_BUFX20H7L_A_Y_BUFX3H7L_A/Y (BUFX3H7L)
+   0.0931    2.0104 v io_ifu_reqValid_NOR3X0P5H7R_Y_A_BUFX3H7L_Y/Y (BUFX3H7L)
+   0.5887    2.5992 ^ io_ifu_reqValid_NOR3X0P5H7R_Y/Y (NOR3X0P5H7R)
+   0.0000    2.5992 ^ io_ifu_reqValid (out)
+             2.5992   data arrival time
+
+   5.0000    5.0000   clock clock (rise edge)
+   0.0000    5.0000   clock network delay (ideal)
+  -0.1500    4.8500   clock uncertainty
+   0.0000    4.8500   clock reconvergence pessimism
+  -1.0000    3.8500   output external delay
+             3.8500   data required time
+-------------------------------------------------------------
+             3.8500   data required time
+            -2.5992   data arrival time
+-------------------------------------------------------------
+             1.2508   slack (MET)
+
+
+Startpoint: u_core.ex_mem_funct3_1__reg_p
+            (rising edge-triggered flip-flop clocked by clock)
+Endpoint: io_lsu_wmask_2 (output port clocked by clock)
+Path Group: clock
+Path Type: max
+
+    Delay      Time   Description
+-------------------------------------------------------------
+   0.0000    0.0000   clock clock (rise edge)
+   0.0000    0.0000   clock network delay (ideal)
+   0.0000    0.0000 ^ u_core.ex_mem_funct3_1__reg_p/CK (DFFQX0P5H7R)
+   0.0969    0.0969 ^ u_core.ex_mem_funct3_1__reg_p/Q (DFFQX0P5H7R)
+   0.0876    0.1846 ^ u_core.ex_mem_funct3_1__BUFX1P4H7L_A/Y (BUFX1P4H7L)
+   0.0720    0.2566 v io_lsu_size_INVX0P5H7R_Y_A_NAND2BX0P5H7R_Y/Y (NAND2BX0P5H7R)
+   0.7571    1.0137 ^ io_lsu_wmask_NOR2X0P5H7R_Y/Y (NOR2X0P5H7R)
+   0.0000    1.0137 ^ io_lsu_wmask_2 (out)
+             1.0137   data arrival time
+
+   5.0000    5.0000   clock clock (rise edge)
+   0.0000    5.0000   clock network delay (ideal)
+  -0.1500    4.8500   clock uncertainty
+   0.0000    4.8500   clock reconvergence pessimism
+  -1.0000    3.8500   output external delay
+             3.8500   data required time
+-------------------------------------------------------------
+             3.8500   data required time
+            -1.0137   data arrival time
+-------------------------------------------------------------
+             2.8363   slack (MET)
+
+
+Startpoint: u_core.ex_mem_funct3_1__reg_p
+            (rising edge-triggered flip-flop clocked by clock)
+Endpoint: io_lsu_wmask_3 (output port clocked by clock)
+Path Group: clock
+Path Type: max
+
+    Delay      Time   Description
+-------------------------------------------------------------
+   0.0000    0.0000   clock clock (rise edge)
+   0.0000    0.0000   clock network delay (ideal)
+   0.0000    0.0000 ^ u_core.ex_mem_funct3_1__reg_p/CK (DFFQX0P5H7R)
+   0.0969    0.0969 ^ u_core.ex_mem_funct3_1__reg_p/Q (DFFQX0P5H7R)
+   0.0876    0.1846 ^ u_core.ex_mem_funct3_1__BUFX1P4H7L_A/Y (BUFX1P4H7L)
+   0.0720    0.2566 v io_lsu_size_INVX0P5H7R_Y_A_NAND2BX0P5H7R_Y/Y (NAND2BX0P5H7R)
+   0.7571    1.0137 ^ io_lsu_wmask_NOR2X0P5H7R_Y/Y (NOR2X0P5H7R)
+   0.0000    1.0137 ^ io_lsu_wmask_3 (out)
+             1.0137   data arrival time
+
+   5.0000    5.0000   clock clock (rise edge)
+   0.0000    5.0000   clock network delay (ideal)
+  -0.1500    4.8500   clock uncertainty
+   0.0000    4.8500   clock reconvergence pessimism
+  -1.0000    3.8500   output external delay
+             3.8500   data required time
+-------------------------------------------------------------
+             3.8500   data required time
+            -1.0137   data arrival time
+-------------------------------------------------------------
+             2.8363   slack (MET)
+
+
+
+=== SETUP IN2OUT TOP 3 ===
+Warning 503: ecc_ppa_osta_p1a_rv32e_core_bp16_5ns_TYP_25.tcl line 1, report_checks -group_count is deprecated. Use -group_path_count instead.
+Startpoint: io_interrupt (input port clocked by clock)
+Endpoint: io_ifu_reqValid (output port clocked by clock)
+Path Group: clock
+Path Type: max
+
+    Delay      Time   Description
+-------------------------------------------------------------
+   0.0000    0.0000   clock clock (rise edge)
+   0.0000    0.0000   clock network delay (ideal)
+   1.0000    1.0000 v input external delay
+   0.0000    1.0000 v io_interrupt (in)
+   0.0331    1.0331 ^ io_interrupt_NAND4BX0P5H7R_D/Y (NAND4BX0P5H7R)
+   0.0659    1.0990 v io_interrupt_NAND4BX0P5H7R_D_Y_OR3X1H7R_B_C_NOR3X0P5H7R_C/Y (NOR3X0P5H7R)
+   0.1043    1.2033 v io_interrupt_NAND4BX0P5H7R_D_Y_OR3X1H7R_B_C_NOR3X0P5H7R_C_Y_BUFX1P4H7L_A/Y (BUFX1P4H7L)
+   0.1036    1.3070 v io_ifu_reqValid_NOR3X0P5H7R_Y_B_BUFX1P4H7L_Y/Y (BUFX1P4H7L)
+   0.5938    1.9008 ^ io_ifu_reqValid_NOR3X0P5H7R_Y/Y (NOR3X0P5H7R)
+   0.0000    1.9008 ^ io_ifu_reqValid (out)
+             1.9008   data arrival time
+
+   5.0000    5.0000   clock clock (rise edge)
+   0.0000    5.0000   clock network delay (ideal)
+  -0.1500    4.8500   clock uncertainty
+   0.0000    4.8500   clock reconvergence pessimism
+  -1.0000    3.8500   output external delay
+             3.8500   data required time
+-------------------------------------------------------------
+             3.8500   data required time
+            -1.9008   data arrival time
+-------------------------------------------------------------
+             1.9492   slack (MET)
+
+
+Startpoint: reset (input port clocked by clock)
+Endpoint: io_lsu_flush_req (output port clocked by clock)
+Path Group: clock
+Path Type: max
+
+    Delay      Time   Description
+-------------------------------------------------------------
+   0.0000    0.0000   clock clock (rise edge)
+   0.0000    0.0000   clock network delay (ideal)
+   1.0000    1.0000 v input external delay
+   0.0000    1.0000 v reset (in)
+   0.0586    1.0586 v reset_BUFX3P5H7L_A/Y (BUFX3P5H7L)
+   0.0595    1.1181 v reset_BUFX3P5H7L_A_Y_BUFX7H7L_A/Y (BUFX7H7L)
+   0.0822    1.2003 v io_lsu_reqValid_NOR3X0P5H7R_Y_A_BUFX1P4H7L_Y/Y (BUFX1P4H7L)
+   0.5916    1.7918 ^ io_lsu_flush_req_NOR3X0P5H7R_Y/Y (NOR3X0P5H7R)
+   0.0000    1.7918 ^ io_lsu_flush_req (out)
+             1.7918   data arrival time
+
+   5.0000    5.0000   clock clock (rise edge)
+   0.0000    5.0000   clock network delay (ideal)
+  -0.1500    4.8500   clock uncertainty
+   0.0000    4.8500   clock reconvergence pessimism
+  -1.0000    3.8500   output external delay
+             3.8500   data required time
+-------------------------------------------------------------
+             3.8500   data required time
+            -1.7918   data arrival time
+-------------------------------------------------------------
+             2.0582   slack (MET)
+
+
+Startpoint: reset (input port clocked by clock)
+Endpoint: io_lsu_reqValid (output port clocked by clock)
+Path Group: clock
+Path Type: max
+
+    Delay      Time   Description
+-------------------------------------------------------------
+   0.0000    0.0000   clock clock (rise edge)
+   0.0000    0.0000   clock network delay (ideal)
+   1.0000    1.0000 v input external delay
+   0.0000    1.0000 v reset (in)
+   0.0586    1.0586 v reset_BUFX3P5H7L_A/Y (BUFX3P5H7L)
+   0.0595    1.1181 v reset_BUFX3P5H7L_A_Y_BUFX7H7L_A/Y (BUFX7H7L)
+   0.0822    1.2003 v io_lsu_reqValid_NOR3X0P5H7R_Y_A_BUFX1P4H7L_Y/Y (BUFX1P4H7L)
+   0.5916    1.7918 ^ io_lsu_reqValid_NOR3X0P5H7R_Y/Y (NOR3X0P5H7R)
+   0.0000    1.7918 ^ io_lsu_reqValid (out)
+             1.7918   data arrival time
+
+   5.0000    5.0000   clock clock (rise edge)
+   0.0000    5.0000   clock network delay (ideal)
+  -0.1500    4.8500   clock uncertainty
+   0.0000    4.8500   clock reconvergence pessimism
+  -1.0000    3.8500   output external delay
+             3.8500   data required time
+-------------------------------------------------------------
+             3.8500   data required time
+            -1.7918   data arrival time
+-------------------------------------------------------------
+             2.0582   slack (MET)
+
+
+
+=== HOLD OVERALL TOP 3 ===
+Warning 503: ecc_ppa_osta_p1a_rv32e_core_bp16_5ns_TYP_25.tcl line 1, report_checks -group_count is deprecated. Use -group_path_count instead.
+Startpoint: u_core.md_result_29__reg_p
+            (rising edge-triggered flip-flop clocked by clock)
+Endpoint: u_core.md_result_29__reg_p
+          (rising edge-triggered flip-flop clocked by clock)
+Path Group: clock
+Path Type: min
+
+    Delay      Time   Description
+-------------------------------------------------------------
+   0.0000    0.0000   clock clock (rise edge)
+   0.0000    0.0000   clock network delay (ideal)
+   0.0000    0.0000 ^ u_core.md_result_29__reg_p/CK (DFFQX0P5H7R)
+   0.0747    0.0747 v u_core.md_result_29__reg_p/Q (DFFQX0P5H7R)
+   0.0246    0.0993 ^ u_core.md_result_29__reg_p_D_OAOI211X1P4H7L_Y_B0_NAND2X0P5H7R_Y/Y (NAND2X0P5H7R)
+   0.0163    0.1155 v u_core.md_result_29__reg_p_D_OAOI211X1P4H7L_Y/Y (OAOI211X1P4H7L)
+   0.0000    0.1155 v u_core.md_result_29__reg_p/D (DFFQX0P5H7R)
+             0.1155   data arrival time
+
+   0.0000    0.0000   clock clock (rise edge)
+   0.0000    0.0000   clock network delay (ideal)
+   0.0500    0.0500   clock uncertainty
+   0.0000    0.0500   clock reconvergence pessimism
+             0.0500 ^ u_core.md_result_29__reg_p/CK (DFFQX0P5H7R)
+  -0.0035    0.0465   library hold time
+             0.0465   data required time
+-------------------------------------------------------------
+             0.0465   data required time
+            -0.1155   data arrival time
+-------------------------------------------------------------
+             0.0690   slack (MET)
+
+
+Startpoint: u_core.gpr[0]_0__reg_p
+            (rising edge-triggered flip-flop clocked by clock)
+Endpoint: u_core.gpr[0]_0__reg_p
+          (rising edge-triggered flip-flop clocked by clock)
+Path Group: clock
+Path Type: min
+
+    Delay      Time   Description
+-------------------------------------------------------------
+   0.0000    0.0000   clock clock (rise edge)
+   0.0000    0.0000   clock network delay (ideal)
+   0.0000    0.0000 ^ u_core.gpr[0]_0__reg_p/CK (DFFQX0P5H7R)
+   0.0819    0.0819 v u_core.gpr[0]_0__reg_p/Q (DFFQX0P5H7R)
+   0.0358    0.1177 v u_core.gpr[0]_0__reg_p_D_BUFX0P5H7L_Y/Y (BUFX0P5H7L)
+   0.0000    0.1177 v u_core.gpr[0]_0__reg_p/D (DFFQX0P5H7R)
+             0.1177   data arrival time
+
+   0.0000    0.0000   clock clock (rise edge)
+   0.0000    0.0000   clock network delay (ideal)
+   0.0500    0.0500   clock uncertainty
+   0.0000    0.0500   clock reconvergence pessimism
+             0.0500 ^ u_core.gpr[0]_0__reg_p/CK (DFFQX0P5H7R)
+  -0.0032    0.0468   library hold time
+             0.0468   data required time
+-------------------------------------------------------------
+             0.0468   data required time
+            -0.1177   data arrival time
+-------------------------------------------------------------
+             0.0709   slack (MET)
+
+
+Startpoint: u_core.gpr[0]_10__reg_p
+            (rising edge-triggered flip-flop clocked by clock)
+Endpoint: u_core.gpr[0]_10__reg_p
+          (rising edge-triggered flip-flop clocked by clock)
+Path Group: clock
+Path Type: min
+
+    Delay      Time   Description
+-------------------------------------------------------------
+   0.0000    0.0000   clock clock (rise edge)
+   0.0000    0.0000   clock network delay (ideal)
+   0.0000    0.0000 ^ u_core.gpr[0]_10__reg_p/CK (DFFQX0P5H7R)
+   0.0819    0.0819 v u_core.gpr[0]_10__reg_p/Q (DFFQX0P5H7R)
+   0.0358    0.1177 v u_core.gpr[0]_10__reg_p_D_BUFX0P5H7L_Y/Y (BUFX0P5H7L)
+   0.0000    0.1177 v u_core.gpr[0]_10__reg_p/D (DFFQX0P5H7R)
+             0.1177   data arrival time
+
+   0.0000    0.0000   clock clock (rise edge)
+   0.0000    0.0000   clock network delay (ideal)
+   0.0500    0.0500   clock uncertainty
+   0.0000    0.0500   clock reconvergence pessimism
+             0.0500 ^ u_core.gpr[0]_10__reg_p/CK (DFFQX0P5H7R)
+  -0.0032    0.0468   library hold time
+             0.0468   data required time
+-------------------------------------------------------------
+             0.0468   data required time
+            -0.1177   data arrival time
+-------------------------------------------------------------
+             0.0709   slack (MET)
+
+

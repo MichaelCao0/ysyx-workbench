@@ -7,6 +7,8 @@
 !/navy-apps/*
 !/npc/*
 !/stage-a-linux/*
+!/stage-a-linux/bench/
+!/stage-a-linux/bench/**
 /stage-a-linux/out/
 !Makefile
 !README.md

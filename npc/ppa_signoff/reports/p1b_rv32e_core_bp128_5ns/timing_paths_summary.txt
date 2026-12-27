@@ -1,0 +1,216 @@
+Run ID: p1b_rv32e_core_bp128_5ns | Design: rv32e_pipe_core_bp128_asic | T=5.0 ns (200.0 MHz) | Corner=TYP_25 | SDC=strict (sha256=afaa435d795f4170)
+SDC parse warnings in sta.log: 0
+Cells: 49805 total (9709 DFF, 0 ICG, 0 Latch, 40096 Comb) | Area: 139132.00 um^2 (Seq: 59807.44, Comb: 79324.56)
+
+=== WORST PATH BY GROUP (from top-20 setup & top-20 hold) ===
+{
+  "hold_reg2reg": {
+    "count_in_top20": 20,
+    "wns_ns": 0.0642,
+    "arrival_ns": 0.1116,
+    "required_ns": 0.0474,
+    "start_point": "u_core.btb_target_r[127]_1__reg_p:Q",
+    "end_point": "u_core.btb_target_r[127]_1__reg_p:D",
+    "est_fmax_mhz": null
+  },
+  "setup_in2out": {
+    "count_in_top20": 1,
+    "wns_ns": 2.201,
+    "arrival_ns": 1.799,
+    "required_ns": 4.0,
+    "start_point": "reset",
+    "end_point": "io_lsu_flush_req",
+    "est_fmax_mhz": 357.27
+  },
+  "setup_in2reg": {
+    "count_in_top20": 18,
+    "wns_ns": 1.9953,
+    "arrival_ns": 2.8076,
+    "required_ns": 4.8029,
+    "start_point": "io_lsu_flush_done",
+    "end_point": "u_core.perf_insts_62__reg_p:D",
+    "est_fmax_mhz": 332.81
+  },
+  "setup_reg2out": {
+    "count_in_top20": 1,
+    "wns_ns": 1.2917,
+    "arrival_ns": 2.7083,
+    "required_ns": 4.0,
+    "start_point": "u_core.id_ex_pc_6__reg_p:Q",
+    "end_point": "io_ifu_reqValid",
+    "est_fmax_mhz": 269.67
+  }
+}
+
+=== TOP 5 SETUP CRITICAL PATHS ===
+--- Path #1 [SETUP / reg2out] slack=1.2917 ns (arr=2.7083 ns, req=4.0000 ns) ---
+  Start: u_core.id_ex_pc_6__reg_p:Q
+  End:   io_ifu_reqValid
+  Logic depth (cell arcs): 27
+     0.0000 ns (+0.0000) [rise] DFFQX0P5H7R        u_core.id_ex_pc_6__reg_p:CK
+     0.0969 ns (+0.0969) [rise] DFFQX0P5H7R        u_core.id_ex_pc_6__reg_p:Q
+     0.2003 ns (+0.1034) [rise] BUFX1P4H7L         u_core.id_ex_pc_6__BUFX1P4H7L_A:Y
+     0.3402 ns (+0.1399) [fall] NAND2X0P5H7R       u_core.btb_is_call_r[24]_reg_p_D_OAI32X0P5H7R_Y_B1_NAND2X0P5H7R_Y_B_NOR3X0P5H7R_Y_C_NAND2X0P5H7R_Y:Y
+     0.4462 ns (+0.1060) [rise] NOR3X1P4H7L        u_core.id_ex_pc_25__NOR2BX1P4H7L_AN_B_NAND3X0P5H7R_Y_C_NOR2BX1P4H7L_Z_B_NAND3X0P5H7R_Y_C_NOR2BX1P4H7L_Z_B_NAND3X0P5H7R_Y_C_NOR3X1P4H7L_Y_A_NAND2X0P5H7R_Y_B_NOR3X1P4H7L_Y:Y
+     0.5237 ns (+0.0775) [fall] NAND2X0P5H7R       u_core.id_ex_pc_25__NOR2BX1P4H7L_AN_B_NAND3X0P5H7R_Y_C_NOR2BX1P4H7L_Z_B_NAND3X0P5H7R_Y_C_NOR2BX1P4H7L_Z_B_NAND3X0P5H7R_Y_C_NOR3X1P4H7L_Y_A_NAND2X0P5H7R_Y:Y
+     0.6059 ns (+0.0821) [rise] NOR3X1P4H7L        u_core.id_ex_pc_25__NOR2BX1P4H7L_AN_B_NAND3X0P5H7R_Y_C_NOR2BX1P4H7L_Z_B_NAND3X0P5H7R_Y_C_NOR2BX1P4H7L_Z_B_NAND3X0P5H7R_Y_C_NOR3X1P4H7L_Y:Y
+     0.7007 ns (+0.0948) [fall] NAND3X0P5H7R       u_core.id_ex_pc_25__NOR2BX1P4H7L_AN_B_NAND3X0P5H7R_Y_C_NOR2BX1P4H7L_Z_B_NAND3X0P5H7R_Y_C_NOR2BX1P4H7L_Z_B_NAND3X0P5H7R_Y:Y
+     0.7700 ns (+0.0693) [rise] NOR2BX1P4H7L       u_core.id_ex_pc_25__NOR2BX1P4H7L_AN_B_NAND3X0P5H7R_Y_C_NOR2BX1P4H7L_Z_B_NAND3X0P5H7R_Y_C_NOR2BX1P4H7L_Z:Z
+     0.8427 ns (+0.0726) [fall] NAND3X0P5H7R       u_core.id_ex_pc_25__NOR2BX1P4H7L_AN_B_NAND3X0P5H7R_Y_C_NOR2BX1P4H7L_Z_B_NAND3X0P5H7R_Y:Y
+     0.9095 ns (+0.0669) [rise] NOR2BX1P4H7L       u_core.id_ex_pc_25__NOR2BX1P4H7L_AN_B_NAND3X0P5H7R_Y_C_NOR2BX1P4H7L_Z:Z
+     0.9969 ns (+0.0873) [fall] NAND3X0P5H7R       u_core.id_ex_pc_25__NOR2BX1P4H7L_AN_B_NAND3X0P5H7R_Y:Y
+     1.0789 ns (+0.0821) [rise] NOR2BX1P4H7L       u_core.id_ex_pc_25__NOR2BX1P4H7L_AN:Z
+     1.1560 ns (+0.0771) [fall] NAND3X0P5H7R       u_core.id_ex_pc_27__NAND3X0P5H7R_B:Y
+     1.3063 ns (+0.1503) [rise] XNOR2X0P5H7R       u_core.id_ex_pc_27__NAND3X0P5H7R_B_Y_XNOR2X0P5H7R_B:Y
+     1.3941 ns (+0.0878) [rise] XNOR2X0P5H7R       u_core.id_ex_pred_pc_3__XOR2X3H7L_A_Y_AO211X1P4H7L_C0_Y_NOR3X3H7L_C_Y_OAI221X1P4H7L_C0_Y_NAND4BX1P4H7L_AN_Y_OR4X1P4H7L_B_D_NAND4X0P5H7L_Y_D_NOR3X0P5H7R_Y_C_NAND4X1P4H7L_Y_C_NOR3X1P4H7L_Y_B_NAND3X0P5H7R_Y_C_AOI211X0P5H7R_Y_A1_OAI211X0P7H7R_Y_B0_XNOR2X0P5H7R_Y:Y
+     1.4396 ns (+0.0455) [fall] OAI211X0P7H7R      u_core.id_ex_pred_pc_3__XOR2X3H7L_A_Y_AO211X1P4H7L_C0_Y_NOR3X3H7L_C_Y_OAI221X1P4H7L_C0_Y_NAND4BX1P4H7L_AN_Y_OR4X1P4H7L_B_D_NAND4X0P5H7L_Y_D_NOR3X0P5H7R_Y_C_NAND4X1P4H7L_Y_C_NOR3X1P4H7L_Y_B_NAND3X0P5H7R_Y_C_AOI211X0P5H7R_Y_A1_OAI211X0P7H7R_Y:Y
+     1.5198 ns (+0.0802) [rise] AOI211X0P5H7R      u_core.id_ex_pred_pc_3__XOR2X3H7L_A_Y_AO211X1P4H7L_C0_Y_NOR3X3H7L_C_Y_OAI221X1P4H7L_C0_Y_NAND4BX1P4H7L_AN_Y_OR4X1P4H7L_B_D_NAND4X0P5H7L_Y_D_NOR3X0P5H7R_Y_C_NAND4X1P4H7L_Y_C_NOR3X1P4H7L_Y_B_NAND3X0P5H7R_Y_C_AOI211X0P5H7R_Y:Y
+     1.5771 ns (+0.0573) [fall] NAND3X0P5H7R       u_core.id_ex_pred_pc_3__XOR2X3H7L_A_Y_AO211X1P4H7L_C0_Y_NOR3X3H7L_C_Y_OAI221X1P4H7L_C0_Y_NAND4BX1P4H7L_AN_Y_OR4X1P4H7L_B_D_NAND4X0P5H7L_Y_D_NOR3X0P5H7R_Y_C_NAND4X1P4H7L_Y_C_NOR3X1P4H7L_Y_B_NAND3X0P5H7R_Y:Y
+     1.6304 ns (+0.0533) [rise] NOR3X1P4H7L        u_core.id_ex_pred_pc_3__XOR2X3H7L_A_Y_AO211X1P4H7L_C0_Y_NOR3X3H7L_C_Y_OAI221X1P4H7L_C0_Y_NAND4BX1P4H7L_AN_Y_OR4X1P4H7L_B_D_NAND4X0P5H7L_Y_D_NOR3X0P5H7R_Y_C_NAND4X1P4H7L_Y_C_NOR3X1P4H7L_Y:Y
+     1.6700 ns (+0.0396) [fall] NAND4X1P4H7L       u_core.id_ex_pred_pc_3__XOR2X3H7L_A_Y_AO211X1P4H7L_C0_Y_NOR3X3H7L_C_Y_OAI221X1P4H7L_C0_Y_NAND4BX1P4H7L_AN_Y_OR4X1P4H7L_B_D_NAND4X0P5H7L_Y_D_NOR3X0P5H7R_Y_C_NAND4X1P4H7L_Y:Y
+     1.7302 ns (+0.0602) [rise] NOR3X0P5H7R        u_core.id_ex_pred_pc_3__XOR2X3H7L_A_Y_AO211X1P4H7L_C0_Y_NOR3X3H7L_C_Y_OAI221X1P4H7L_C0_Y_NAND4BX1P4H7L_AN_Y_OR4X1P4H7L_B_D_NAND4X0P5H7L_Y_D_NOR3X0P5H7R_Y:Y
+     1.7799 ns (+0.0497) [fall] NAND4X0P5H7L       u_core.id_ex_pred_pc_3__XOR2X3H7L_A_Y_AO211X1P4H7L_C0_Y_NOR3X3H7L_C_Y_OAI221X1P4H7L_C0_Y_NAND4BX1P4H7L_AN_Y_OR4X1P4H7L_B_D_NAND4X0P5H7L_Y:Y
+     1.8870 ns (+0.1071) [fall] OR4X1P4H7L         u_core.id_ex_pred_pc_3__XOR2X3H7L_A_Y_AO211X1P4H7L_C0_Y_NOR3X3H7L_C_Y_OAI221X1P4H7L_C0_Y_NAND4BX1P4H7L_AN_Y_OR4X1P4H7L_B:Y
+     1.9895 ns (+0.1024) [fall] OA31X3H7L          u_core.id_ex_pred_pc_30__XOR2X0P5H7R_A_Y_OA31X3H7L_A0:Y
+     2.0451 ns (+0.0556) [fall] BUFX7H7L           u_core.id_ex_pred_pc_30__XOR2X0P5H7R_A_Y_OA31X3H7L_A0_Y_BUFX7H7L_A:Y
+     2.1046 ns (+0.0595) [rise] NOR2X1P4H7L        io_ifu_reqValid_NOR3BX0P5H7R_Y_AN_NOR2X1P4H7L_Y:Y
+     2.7083 ns (+0.6037) [rise] NOR3BX0P5H7R       io_ifu_reqValid_NOR3BX0P5H7R_Y:Y
+--- Path #2 [SETUP / in2reg] slack=1.9953 ns (arr=2.8076 ns, req=4.8029 ns) ---
+  Start: io_lsu_flush_done
+  End:   u_core.perf_insts_62__reg_p:D
+  Logic depth (cell arcs): 25
+     1.0000 ns (+0.0000) [rise]                    io_lsu_flush_done
+     1.0603 ns (+0.0603) [fall] OAI22X0P5H7R       io_lsu_respValid_OAI22X0P5H7R_B1:Y
+     1.1624 ns (+0.1021) [fall] NAND2BX1P4H7L      io_lsu_respValid_OAI22X0P5H7R_B1_Y_NAND2BX1P4H7L_AN:Y
+     1.2415 ns (+0.0790) [rise] NOR2BX1P4H7L       u_core.perf_insts_0__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR2BX1P4H7L_Z:Z
+     1.3016 ns (+0.0602) [fall] NAND2X0P5H7R       u_core.perf_insts_1__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y:Y
+     1.3575 ns (+0.0559) [rise] NOR2BX1P4H7L       u_core.perf_insts_1__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B:Z
+     1.4272 ns (+0.0697) [fall] NAND3X0P5H7R       u_core.perf_insts_4__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X0P5H7R_Y:Y
+     1.4897 ns (+0.0625) [rise] NOR2BX1P4H7L       u_core.perf_insts_4__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B:Z
+     1.5607 ns (+0.0711) [fall] NAND3X0P5H7R       u_core.perf_insts_7__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X0P5H7R_Y:Y
+     1.6323 ns (+0.0716) [rise] NOR2BX1P4H7L       u_core.perf_insts_7__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B:Z
+     1.7192 ns (+0.0869) [fall] NAND4X0P5H7R       u_core.perf_insts_11__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND4X0P5H7R_Y:Y
+     1.7567 ns (+0.0375) [rise] INVX0P5H7R         u_core.perf_insts_12__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_INVX0P5H7R_Y:Y
+     1.8044 ns (+0.0477) [fall] NAND2X0P5H7R       u_core.perf_insts_12__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y:Y
+     1.8507 ns (+0.0463) [rise] NOR2BX1P4H7L       u_core.perf_insts_13__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR2BX1P4H7L_Z:Z
+     1.9552 ns (+0.1045) [rise] AND4X0P5H7R        u_core.perf_insts_13__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_AND4X0P5H7R_D:Y
+     2.0131 ns (+0.0578) [fall] NAND2BX0P5H7R      u_core.perf_insts_18__NAND3X0P5H7R_A_Y_NAND2BX0P5H7R_AN:Y
+     2.0595 ns (+0.0464) [rise] NOR2X0P5H7R        u_core.perf_insts_44__reg_p_D_NOR3X0P5H7R_Y_C_AOI21X0P5H7R_Y_A1_NOR3X0P5H7R_Y_C_NAND3X0P5H7R_Y_C_AND4X0P5H7R_Y_D_NOR2X0P5H7R_Y:Y
+     2.1439 ns (+0.0844) [rise] AND4X0P5H7R        u_core.perf_insts_44__reg_p_D_NOR3X0P5H7R_Y_C_AOI21X0P5H7R_Y_A1_NOR3X0P5H7R_Y_C_NAND3X0P5H7R_Y_C_AND4X0P5H7R_Y:Y
+     2.1861 ns (+0.0422) [fall] NAND3X0P5H7R       u_core.perf_insts_44__reg_p_D_NOR3X0P5H7R_Y_C_AOI21X0P5H7R_Y_A1_NOR3X0P5H7R_Y_C_NAND3X0P5H7R_Y:Y
+     2.2661 ns (+0.0800) [rise] NOR3X0P5H7R        u_core.perf_insts_44__reg_p_D_NOR3X0P5H7R_Y_C_AOI21X0P5H7R_Y_A1_NOR3X0P5H7R_Y:Y
+     2.3120 ns (+0.0460) [fall] NAND2X0P5H7R       u_core.perf_insts_44__reg_p_D_NOR3X0P5H7R_Y_C_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_B:Y
+     2.4311 ns (+0.1190) [rise] NOR3X0P5H7R        u_core.perf_insts_44__reg_p_D_NOR3X0P5H7R_Y_C_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_B_Y_NOR3X0P5H7R_C:Y
+     2.5018 ns (+0.0707) [rise] AND2X1H7L          u_core.perf_insts_56__reg_p_D_NOR3X0P5H7R_Y_B_NOR3X0P5H7R_Y_C_NAND3X0P5H7R_Y_C_AND2X1H7L_A:Y
+     2.6126 ns (+0.1108) [rise] AND4X0P5H7R        u_core.perf_insts_57__AND4X0P5H7R_A:Y
+     2.7104 ns (+0.0978) [fall] NAND4X0P5H7R       u_core.perf_insts_60__reg_p_D_OA211X0P7H7L_Y_B0_NAND4X0P5H7R_Y:Y
+     2.8076 ns (+0.0972) [rise] OAOI211X0P5H7R     u_core.perf_insts_62__reg_p_D_OAOI211X0P5H7R_Y:Y
+--- Path #3 [SETUP / in2reg] slack=1.9986 ns (arr=2.8041 ns, req=4.8028 ns) ---
+  Start: io_lsu_flush_done
+  End:   u_core.perf_insts_61__reg_p:D
+  Logic depth (cell arcs): 25
+     1.0000 ns (+0.0000) [rise]                    io_lsu_flush_done
+     1.0603 ns (+0.0603) [fall] OAI22X0P5H7R       io_lsu_respValid_OAI22X0P5H7R_B1:Y
+     1.1624 ns (+0.1021) [fall] NAND2BX1P4H7L      io_lsu_respValid_OAI22X0P5H7R_B1_Y_NAND2BX1P4H7L_AN:Y
+     1.2415 ns (+0.0790) [rise] NOR2BX1P4H7L       u_core.perf_insts_0__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR2BX1P4H7L_Z:Z
+     1.3016 ns (+0.0602) [fall] NAND2X0P5H7R       u_core.perf_insts_1__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y:Y
+     1.3575 ns (+0.0559) [rise] NOR2BX1P4H7L       u_core.perf_insts_1__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B:Z
+     1.4272 ns (+0.0697) [fall] NAND3X0P5H7R       u_core.perf_insts_4__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X0P5H7R_Y:Y
+     1.4897 ns (+0.0625) [rise] NOR2BX1P4H7L       u_core.perf_insts_4__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B:Z
+     1.5607 ns (+0.0711) [fall] NAND3X0P5H7R       u_core.perf_insts_7__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X0P5H7R_Y:Y
+     1.6323 ns (+0.0716) [rise] NOR2BX1P4H7L       u_core.perf_insts_7__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B:Z
+     1.7192 ns (+0.0869) [fall] NAND4X0P5H7R       u_core.perf_insts_11__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND4X0P5H7R_Y:Y
+     1.7567 ns (+0.0375) [rise] INVX0P5H7R         u_core.perf_insts_12__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_INVX0P5H7R_Y:Y
+     1.8044 ns (+0.0477) [fall] NAND2X0P5H7R       u_core.perf_insts_12__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y:Y
+     1.8507 ns (+0.0463) [rise] NOR2BX1P4H7L       u_core.perf_insts_13__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR2BX1P4H7L_Z:Z
+     1.9552 ns (+0.1045) [rise] AND4X0P5H7R        u_core.perf_insts_13__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_AND4X0P5H7R_D:Y
+     2.0131 ns (+0.0578) [fall] NAND2BX0P5H7R      u_core.perf_insts_18__NAND3X0P5H7R_A_Y_NAND2BX0P5H7R_AN:Y
+     2.0595 ns (+0.0464) [rise] NOR2X0P5H7R        u_core.perf_insts_44__reg_p_D_NOR3X0P5H7R_Y_C_AOI21X0P5H7R_Y_A1_NOR3X0P5H7R_Y_C_NAND3X0P5H7R_Y_C_AND4X0P5H7R_Y_D_NOR2X0P5H7R_Y:Y
+     2.1439 ns (+0.0844) [rise] AND4X0P5H7R        u_core.perf_insts_44__reg_p_D_NOR3X0P5H7R_Y_C_AOI21X0P5H7R_Y_A1_NOR3X0P5H7R_Y_C_NAND3X0P5H7R_Y_C_AND4X0P5H7R_Y:Y
+     2.1861 ns (+0.0422) [fall] NAND3X0P5H7R       u_core.perf_insts_44__reg_p_D_NOR3X0P5H7R_Y_C_AOI21X0P5H7R_Y_A1_NOR3X0P5H7R_Y_C_NAND3X0P5H7R_Y:Y
+     2.2661 ns (+0.0800) [rise] NOR3X0P5H7R        u_core.perf_insts_44__reg_p_D_NOR3X0P5H7R_Y_C_AOI21X0P5H7R_Y_A1_NOR3X0P5H7R_Y:Y
+     2.3120 ns (+0.0460) [fall] NAND2X0P5H7R       u_core.perf_insts_44__reg_p_D_NOR3X0P5H7R_Y_C_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_B:Y
+     2.4311 ns (+0.1190) [rise] NOR3X0P5H7R        u_core.perf_insts_44__reg_p_D_NOR3X0P5H7R_Y_C_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_B_Y_NOR3X0P5H7R_C:Y
+     2.5018 ns (+0.0707) [rise] AND2X1H7L          u_core.perf_insts_56__reg_p_D_NOR3X0P5H7R_Y_B_NOR3X0P5H7R_Y_C_NAND3X0P5H7R_Y_C_AND2X1H7L_A:Y
+     2.6126 ns (+0.1108) [rise] AND4X0P5H7R        u_core.perf_insts_57__AND4X0P5H7R_A:Y
+     2.7104 ns (+0.0978) [fall] NAND4X0P5H7R       u_core.perf_insts_60__reg_p_D_OA211X0P7H7L_Y_B0_NAND4X0P5H7R_Y:Y
+     2.8041 ns (+0.0937) [rise] AOI211X0P5H7R      u_core.perf_insts_61__reg_p_D_AOI211X0P5H7R_Y:Y
+--- Path #4 [SETUP / in2reg] slack=2.0230 ns (arr=2.7855 ns, req=4.8085 ns) ---
+  Start: io_lsu_flush_done
+  End:   u_core.perf_insts_49__reg_p:D
+  Logic depth (cell arcs): 21
+     1.0000 ns (+0.0000) [rise]                    io_lsu_flush_done
+     1.0603 ns (+0.0603) [fall] OAI22X0P5H7R       io_lsu_respValid_OAI22X0P5H7R_B1:Y
+     1.1624 ns (+0.1021) [fall] NAND2BX1P4H7L      io_lsu_respValid_OAI22X0P5H7R_B1_Y_NAND2BX1P4H7L_AN:Y
+     1.2415 ns (+0.0790) [rise] NOR2BX1P4H7L       u_core.perf_insts_0__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR2BX1P4H7L_Z:Z
+     1.3016 ns (+0.0602) [fall] NAND2X0P5H7R       u_core.perf_insts_1__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y:Y
+     1.3575 ns (+0.0559) [rise] NOR2BX1P4H7L       u_core.perf_insts_1__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B:Z
+     1.4272 ns (+0.0697) [fall] NAND3X0P5H7R       u_core.perf_insts_4__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X0P5H7R_Y:Y
+     1.4897 ns (+0.0625) [rise] NOR2BX1P4H7L       u_core.perf_insts_4__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B:Z
+     1.5607 ns (+0.0711) [fall] NAND3X0P5H7R       u_core.perf_insts_7__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X0P5H7R_Y:Y
+     1.6323 ns (+0.0716) [rise] NOR2BX1P4H7L       u_core.perf_insts_7__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B:Z
+     1.7054 ns (+0.0731) [fall] NAND3X0P5H7R       u_core.perf_insts_10__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X0P5H7R_Y:Y
+     1.7477 ns (+0.0423) [rise] NOR2BX1H7L         u_core.perf_insts_10__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1H7L_B:Z
+     1.8517 ns (+0.1040) [rise] AND4X0P5H7R        u_core.perf_insts_10__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1H7L_B_Z_AND4X0P5H7R_D:Y
+     1.9280 ns (+0.0764) [fall] NAND3X0P5H7R       u_core.perf_insts_18__NAND3X0P5H7R_A_Y_NOR3X0P5H7R_A_B_NAND3X0P5H7R_Y:Y
+     2.1386 ns (+0.2105) [rise] NOR3X0P5H7R        u_core.perf_insts_18__NAND3X0P5H7R_A_Y_NOR3X0P5H7R_A:Y
+     2.2418 ns (+0.1033) [rise] NOR2BX1P4H7L       u_core.perf_insts_50__reg_p_D_NOR3X0P5H7R_Y_B_NOR3BX0P5H7R_Y_B_NOR2BX1P4H7L_B:Z
+     2.3255 ns (+0.0837) [rise] AND3X1P4H7L        u_core.perf_insts_36__reg_p_D_NOR3X0P5H7R_Y_B_AND3X1P4H7L_Y:Y
+     2.4366 ns (+0.1111) [rise] AND4X0P5H7R        u_core.perf_insts_39__reg_p_D_NOR2X0P5H7R_Y_A_AND4X0P5H7R_Y:Y
+     2.5204 ns (+0.0838) [fall] NAND2BX0P5H7R      u_core.perf_insts_44__reg_p_D_NOR3X0P5H7R_Y_C_AOI21X0P5H7R_Y_A1_NOR3X0P5H7R_Y_A_NAND2BX0P5H7R_AN:Y
+     2.6350 ns (+0.1145) [rise] NOR3BX0P5H7R       u_core.perf_insts_44__reg_p_D_NOR3X0P5H7R_Y_C_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_B_Y_NOR3X0P5H7R_C_B_NOR3BX0P5H7R_B:Y
+     2.7493 ns (+0.1143) [fall] XNOR2X0P5H7R       u_core.perf_insts_49__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y:Y
+     2.7855 ns (+0.0362) [rise] NOR2X0P5H7R        u_core.perf_insts_49__reg_p_D_NOR2X0P5H7R_Y:Y
+--- Path #5 [SETUP / in2reg] slack=2.0352 ns (arr=2.7745 ns, req=4.8097 ns) ---
+  Start: io_lsu_flush_done
+  End:   u_core.perf_insts_60__reg_p:D
+  Logic depth (cell arcs): 25
+     1.0000 ns (+0.0000) [rise]                    io_lsu_flush_done
+     1.0603 ns (+0.0603) [fall] OAI22X0P5H7R       io_lsu_respValid_OAI22X0P5H7R_B1:Y
+     1.1624 ns (+0.1021) [fall] NAND2BX1P4H7L      io_lsu_respValid_OAI22X0P5H7R_B1_Y_NAND2BX1P4H7L_AN:Y
+     1.2415 ns (+0.0790) [rise] NOR2BX1P4H7L       u_core.perf_insts_0__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR2BX1P4H7L_Z:Z
+     1.3016 ns (+0.0602) [fall] NAND2X0P5H7R       u_core.perf_insts_1__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y:Y
+     1.3575 ns (+0.0559) [rise] NOR2BX1P4H7L       u_core.perf_insts_1__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B:Z
+     1.4272 ns (+0.0697) [fall] NAND3X0P5H7R       u_core.perf_insts_4__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X0P5H7R_Y:Y
+     1.4897 ns (+0.0625) [rise] NOR2BX1P4H7L       u_core.perf_insts_4__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B:Z
+     1.5607 ns (+0.0711) [fall] NAND3X0P5H7R       u_core.perf_insts_7__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND3X0P5H7R_Y:Y
+     1.6323 ns (+0.0716) [rise] NOR2BX1P4H7L       u_core.perf_insts_7__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NOR2BX1P4H7L_B:Z
+     1.7192 ns (+0.0869) [fall] NAND4X0P5H7R       u_core.perf_insts_11__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND4X0P5H7R_Y:Y
+     1.7567 ns (+0.0375) [rise] INVX0P5H7R         u_core.perf_insts_12__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y_B_INVX0P5H7R_Y:Y
+     1.8044 ns (+0.0477) [fall] NAND2X0P5H7R       u_core.perf_insts_12__reg_p_D_NOR2X0P5H7R_Y_B_XOR2X0P5H7R_Y_B_NAND2X0P5H7R_Y:Y
+     1.8507 ns (+0.0463) [rise] NOR2BX1P4H7L       u_core.perf_insts_13__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_NOR2BX1P4H7L_Z:Z
+     1.9552 ns (+0.1045) [rise] AND4X0P5H7R        u_core.perf_insts_13__reg_p_D_NOR2X0P5H7R_Y_B_XNOR2X0P5H7R_Y_B_AND4X0P5H7R_D:Y
+     2.0131 ns (+0.0578) [fall] NAND2BX0P5H7R      u_core.perf_insts_18__NAND3X0P5H7R_A_Y_NAND2BX0P5H7R_AN:Y
+     2.0595 ns (+0.0464) [rise] NOR2X0P5H7R        u_core.perf_insts_44__reg_p_D_NOR3X0P5H7R_Y_C_AOI21X0P5H7R_Y_A1_NOR3X0P5H7R_Y_C_NAND3X0P5H7R_Y_C_AND4X0P5H7R_Y_D_NOR2X0P5H7R_Y:Y
+     2.1439 ns (+0.0844) [rise] AND4X0P5H7R        u_core.perf_insts_44__reg_p_D_NOR3X0P5H7R_Y_C_AOI21X0P5H7R_Y_A1_NOR3X0P5H7R_Y_C_NAND3X0P5H7R_Y_C_AND4X0P5H7R_Y:Y
+     2.1861 ns (+0.0422) [fall] NAND3X0P5H7R       u_core.perf_insts_44__reg_p_D_NOR3X0P5H7R_Y_C_AOI21X0P5H7R_Y_A1_NOR3X0P5H7R_Y_C_NAND3X0P5H7R_Y:Y
+     2.2661 ns (+0.0800) [rise] NOR3X0P5H7R        u_core.perf_insts_44__reg_p_D_NOR3X0P5H7R_Y_C_AOI21X0P5H7R_Y_A1_NOR3X0P5H7R_Y:Y
+     2.3120 ns (+0.0460) [fall] NAND2X0P5H7R       u_core.perf_insts_44__reg_p_D_NOR3X0P5H7R_Y_C_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_B:Y
+     2.4311 ns (+0.1190) [rise] NOR3X0P5H7R        u_core.perf_insts_44__reg_p_D_NOR3X0P5H7R_Y_C_AOI21X0P5H7R_Y_A1_NAND2X0P5H7R_B_Y_NOR3X0P5H7R_C:Y
+     2.5018 ns (+0.0707) [rise] AND2X1H7L          u_core.perf_insts_56__reg_p_D_NOR3X0P5H7R_Y_B_NOR3X0P5H7R_Y_C_NAND3X0P5H7R_Y_C_AND2X1H7L_A:Y
+     2.6126 ns (+0.1108) [rise] AND4X0P5H7R        u_core.perf_insts_57__AND4X0P5H7R_A:Y
+     2.7104 ns (+0.0978) [fall] NAND4X0P5H7R       u_core.perf_insts_60__reg_p_D_OA211X0P7H7L_Y_B0_NAND4X0P5H7R_Y:Y
+     2.7745 ns (+0.0641) [fall] OA211X0P7H7L       u_core.perf_insts_60__reg_p_D_OA211X0P7H7L_Y:Y
+
+=== TOP 3 HOLD CRITICAL PATHS ===
+--- Path #1 [HOLD / reg2reg] slack=0.0642 ns (arr=0.1116 ns, req=0.0474 ns) ---
+  Start: u_core.btb_target_r[127]_1__reg_p:Q
+  End:   u_core.btb_target_r[127]_1__reg_p:D
+  Logic depth (cell arcs): 2
+     0.0000 ns (+0.0000) [rise] DFFQX0P5H7R        u_core.btb_target_r[127]_1__reg_p:CK
+     0.0758 ns (+0.0758) [fall] DFFQX0P5H7R        u_core.btb_target_r[127]_1__reg_p:Q
+     0.1116 ns (+0.0358) [fall] AND2X1H7L          u_core.btb_target_r[127]_1__reg_p_D_AND2X1H7L_Y:Y
+--- Path #2 [HOLD / reg2reg] slack=0.0709 ns (arr=0.1177 ns, req=0.0468 ns) ---
+  Start: u_core.gpr[0]_0__reg_p:Q
+  End:   u_core.gpr[0]_0__reg_p:D
+  Logic depth (cell arcs): 2
+     0.0000 ns (+0.0000) [rise] DFFQX0P5H7R        u_core.gpr[0]_0__reg_p:CK
+     0.0819 ns (+0.0819) [fall] DFFQX0P5H7R        u_core.gpr[0]_0__reg_p:Q
+     0.1177 ns (+0.0358) [fall] BUFX0P5H7L         u_core.gpr[0]_0__reg_p_D_BUFX0P5H7L_Y:Y
+--- Path #3 [HOLD / reg2reg] slack=0.0709 ns (arr=0.1177 ns, req=0.0468 ns) ---
+  Start: u_core.gpr[0]_10__reg_p:Q
+  End:   u_core.gpr[0]_10__reg_p:D
+  Logic depth (cell arcs): 2
+     0.0000 ns (+0.0000) [rise] DFFQX0P5H7R        u_core.gpr[0]_10__reg_p:CK
+     0.0819 ns (+0.0819) [fall] DFFQX0P5H7R        u_core.gpr[0]_10__reg_p:Q
+     0.1177 ns (+0.0358) [fall] BUFX0P5H7L         u_core.gpr[0]_10__reg_p_D_BUFX0P5H7L_Y:Y

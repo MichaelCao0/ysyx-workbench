@@ -1,0 +1,6 @@
+`verilator_config
+// Read-only testbench probes for ebreak/a0 detection on the unmodified single-file
+// ysyx_26070001.v (which exposes ONLY the 61 official cpu-interface.md ports).
+public_flat_rd -module "ysyx_26070001_pipe_core" -var "halted_r"
+public_flat_rd -module "ysyx_26070001_pipe_core" -var "gpr"
+public_flat_rd -module "ysyx_26070001_pipe_core" -var "pc_r"

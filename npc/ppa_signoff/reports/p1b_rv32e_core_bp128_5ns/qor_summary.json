@@ -1,0 +1,5 @@
+{
+  "path_groups": [{"name":"clock","setup":{"wns":1.292,"tns":0.0,"nvp":0,"frequency_mhz":270},"hold":{"wns":0.064,"tns":0.0,"nvp":0}}],
+  "summary": {"setup":{"wns":1.292,"tns":0.0,"nvp":0,"frequency_mhz":270},"hold":{"wns":0.064,"tns":0.0,"nvp":0}},
+  "design_statistics": {"cap":0,"fanout":0,"tran":0,"tdrc":0,"cella":139131,"bufs":null,"leafs_k":49,"tnets_k":null,"ctbuf":null,"regs":null}
+}

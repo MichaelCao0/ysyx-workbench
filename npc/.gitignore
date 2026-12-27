@@ -12,3 +12,14 @@
 !README.md
 !AGENTS.md
 build/
+
+# Track tapeout, ppa_signoff, and repro patches cleanly
+!tapeout/
+!tapeout/**
+!ppa_signoff/
+!ppa_signoff/**
+!patches/
+!patches/**
+
+__pycache__/
+*.pyc

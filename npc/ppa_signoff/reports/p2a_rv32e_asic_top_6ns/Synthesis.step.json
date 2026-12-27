@@ -1,0 +1,14 @@
+{
+    "run": {
+        "state": "Success",
+        "runtime_seconds": 255.45,
+        "peak_memory_mb": 1805.852
+    },
+    "constraints": {
+        "sdc": {
+            "availability": "available",
+            "sha256": "18be2a80e098ecaabdb09968cbffb9dab529ed99d2de69a7bae24b151ba55cf4",
+            "size_bytes": 11665
+        }
+    }
+}
