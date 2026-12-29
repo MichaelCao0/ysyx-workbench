@@ -21,6 +21,11 @@ fi
 echo "PASS: Deterministic packaging verified (SHA-256: rv32em=${HASH1_RV32EM:0:12}, linux=${HASH1_LINUX:0:12})"
 
 echo "=== [1/4] Rule 1: Single-File Naming, cpu-interface.md Port Audit & Open Address Space ==="
+if [[ ! -f "$SPEC_MD" ]]; then
+  echo "FAIL: Missing ysyxSoC port spec: $SPEC_MD" >&2
+  echo "Hint: Initialize/checkout ysyxSoC at $WORKBENCH_DIR/ysyxSoC so spec/cpu-interface.md is present." >&2
+  exit 1
+fi
 python3 - "$SPEC_MD" "$RV32EM_V" "$LINUX_V" <<'PYEOF'
 import pathlib
 import re
@@ -133,7 +138,11 @@ verilator --lint-only -Wall --top-module ysyx_26070001 \
 echo "PASS: ysyx_26070001.v (ASIC config: 16-set 1-way SYNC_READ=1 BP=16) -> 0 warnings"
 
 verilator --lint-only -Wall --top-module ysyx_26070001_linux "$LINUX_V"
-echo "PASS: ysyx_26070001_linux.v -> 0 warnings"
+echo "PASS: ysyx_26070001_linux.v (default: IC_SETS=256, DC_SETS=256) -> 0 warnings"
+
+verilator --lint-only -Wall --top-module ysyx_26070001_linux \
+  -GIC_SETS=4 -GDC_SETS=4 "$LINUX_V"
+echo "PASS: ysyx_26070001_linux.v (compact: IC_SETS=4, DC_SETS=4) -> 0 warnings"
 
 echo "=== [4/4] Rule 4: Yosys 0-Latch Check ==="
 yosys -q -p "
@@ -147,30 +156,23 @@ yosys -q -p "
 echo "PASS: Yosys 0-latch check on ysyx_26070001 (NUM_SETS=16, NUM_WAYS=1, SYNC_READ=1, BP_ENTRIES=16)"
 
 yosys -q -p "
-  read_verilog $LINUX_V;
-  hierarchy -check -top ysyx_26070001_linux_core;
+  read_verilog $RV32EM_V;
+  chparam -set NUM_SETS 16 -set NUM_WAYS 2 -set SYNC_READ 0 -set BP_ENTRIES 16 ysyx_26070001;
+  hierarchy -check -top ysyx_26070001;
   proc;
   opt_clean;
   select -assert-none t:\$dlatch t:\$dlatchsr t:\$adlatch
 "
-echo "PASS: Yosys 0-latch check on ysyx_26070001_linux_core (incl. muldiv + rvc_dec)"
+echo "PASS: Yosys 0-latch check on ysyx_26070001 (NUM_SETS=16, NUM_WAYS=2, SYNC_READ=0, BP_ENTRIES=16)"
 
 yosys -q -p "
   read_verilog $LINUX_V;
-  hierarchy -check -top ysyx_26070001_linux_mmu;
+  chparam -set IC_SETS 4 -set DC_SETS 4 ysyx_26070001_linux;
+  hierarchy -check -top ysyx_26070001_linux;
   proc;
   opt_clean;
   select -assert-none t:\$dlatch t:\$dlatchsr t:\$adlatch
 "
-echo "PASS: Yosys 0-latch check on ysyx_26070001_linux_mmu"
-
-yosys -q -p "
-  read_verilog $LINUX_V;
-  hierarchy -check -top ysyx_26070001_linux_plic_clint;
-  proc;
-  opt_clean;
-  select -assert-none t:\$dlatch t:\$dlatchsr t:\$adlatch
-"
-echo "PASS: Yosys 0-latch check on ysyx_26070001_linux_plic_clint"
+echo "PASS: Yosys 0-latch check on ENTIRE ysyx_26070001_linux hierarchy (IC_SETS=4, DC_SETS=4, incl. _top/_core/_muldiv/_rvc_dec/_mmu/_plic_clint)"
 
 echo "=== ALL TAPEOUT GATE CHECKS PASSED ==="

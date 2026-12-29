@@ -11,9 +11,13 @@
 //   (clock, reset, io_interrupt, 29 io_master_*, 29 io_slave_*; zero dbg_*/perf_*).
 // - Default RESET_PC = 32'h3000_0000 (ysyxSoC Flash XIP boot); override via
 //   parameter for MROM (32'h2000_0000) or baremetal RAM (32'h8000_0000).
+// - Default MARCHID = 32'h018dc9d1 (decimal 26070001).
+// - Open address space: 100% of external addresses traverse io_master_*;
+//   io_interrupt maps to MEIP (mip[11], mie[11], mcause=0x8000_000B).
 // =========================================================================
 module ysyx_26070001 #(
   parameter [31:0]  RESET_PC       = 32'h3000_0000,
+  parameter [31:0]  MARCHID        = 32'h018dc9d1,
   parameter integer NUM_SETS       = 64,
   parameter integer NUM_WAYS       = 2,
   parameter integer SYNC_READ      = 0,
@@ -96,6 +100,7 @@ module ysyx_26070001 #(
 );
   ysyx_26070001_pipe_top #(
     .RESET_PC       (RESET_PC),
+    .MARCHID        (MARCHID),
     .NUM_SETS       (NUM_SETS),
     .NUM_WAYS       (NUM_WAYS),
     .SYNC_READ      (SYNC_READ),
@@ -172,34 +177,53 @@ module ysyx_26070001 #(
     .io_slave_rresp    (io_slave_rresp),
     .io_slave_rdata    (io_slave_rdata),
     .io_slave_rlast    (io_slave_rlast),
-    .io_slave_rid      (io_slave_rid)
+    .io_slave_rid      (io_slave_rid),
+
+    /* verilator lint_off PINCONNECTEMPTY */
+    .dbg_pc            (),
+    .dbg_retire_pc     (),
+    .dbg_next_pc       (),
+    .dbg_gprs          (),
+    .dbg_retire        (),
+    .dbg_halted        (),
+    .dbg_inst          (),
+    .dbg_retire_mmio   (),
+    .dbg_intr_taken    (),
+    .dbg_intr_cause    (),
+    .dbg_clint_access  (),
+    .dbg_mmio_access   (),
+    .dbg_axi_err       (),
+    .perf_cycles       (),
+    .perf_insts        (),
+    .perf_load_stalls  (),
+    .perf_br_total     (),
+    .perf_br_mispred   (),
+    .perf_ic_hits      (),
+    .perf_ic_misses    (),
+    .perf_dc_hits      (),
+    .perf_dc_misses    ()
+    /* verilator lint_on PINCONNECTEMPTY */
   );
 endmodule
 
 /* verilator lint_off DECLFILENAME */
-// =========================================================================
-// ysyx_26070001_pipe_top: Open-Address-Space 5-Stage RV32EM Pipe Top
-// - Derived from npc/vsrc/rv32e_pipe_top.v with internal CLINT interception
-//   removed (official ysyx B5 open-address-space rule): 100% of external
-//   addresses (including 0x0200_0000 CLINT, MMIO, and unmapped regions) go
-//   directly out over io_master_*.
-// - External io_interrupt is wired directly to u_core.io_interrupt.
-// - Independent AXI4 Read Arbiter (DCache priority, locked until RLAST) and
-//   Write Channel (direct from DCache non-blocking Write Buffer).
-// =========================================================================
+// Synthesizable 5-stage RV32EM Pipe Top with parameterized ICache & Write-Back DCache
+// (with 1-line non-blocking Write Buffer), independent AXI4 AR/R and AW/W/B channels,
+// Specialized for official ysyx B5 open address space (no internal CLINT; io_interrupt -> MEIP).
 module ysyx_26070001_pipe_top #(
-  parameter [31:0]  RESET_PC       = 32'h3000_0000,
-  parameter integer NUM_SETS       = 64,
-  parameter integer NUM_WAYS       = 2,
-  parameter integer SYNC_READ      = 0,
-  parameter integer CACHE_FLASH_EN = 1,
-  parameter integer BP_ENTRIES     = 128
+  parameter [31:0]  RESET_PC        = 32'h3000_0000,
+  parameter [31:0]  MARCHID         = 32'h018dc9d1,
+  parameter integer NUM_SETS        = 64,
+  parameter integer NUM_WAYS        = 2,
+  parameter integer SYNC_READ       = 0,
+  parameter integer CACHE_FLASH_EN  = 1,
+  parameter integer BP_ENTRIES      = 128
 ) (
   input          clock,
   input          reset,
   input          io_interrupt,
 
-  // AXI4 Master
+  // AXI4 Master (to external memory / MMIO)
   input          io_master_awready,
   output         io_master_awvalid,
   output [31:0]  io_master_awaddr,
@@ -234,7 +258,7 @@ module ysyx_26070001_pipe_top #(
   input          io_master_rlast,
   input  [3:0]   io_master_rid,
 
-  // AXI4 Slave (tied off for ysyxSoC cpu-interface.md compliance)
+  // AXI4 Slave (tied off for ysyxSoC compliance)
   output         io_slave_awready,
   input          io_slave_awvalid,
   input  [31:0]  io_slave_awaddr,
@@ -267,7 +291,33 @@ module ysyx_26070001_pipe_top #(
   output [1:0]   io_slave_rresp,
   output [31:0]  io_slave_rdata,
   output         io_slave_rlast,
-  output [3:0]   io_slave_rid
+  output [3:0]   io_slave_rid,
+
+  // Debug / DiffTest outputs
+  output [31:0]  dbg_pc,
+  output [31:0]  dbg_retire_pc,
+  output [31:0]  dbg_next_pc,
+  output [511:0] dbg_gprs,
+  output         dbg_retire,
+  output         dbg_halted,
+  output [31:0]  dbg_inst,
+  output         dbg_retire_mmio,
+  output         dbg_intr_taken,
+  output [31:0]  dbg_intr_cause,
+  output         dbg_clint_access,
+  output         dbg_mmio_access,
+  output         dbg_axi_err,
+
+  // Performance counters
+  output [63:0]  perf_cycles,
+  output [63:0]  perf_insts,
+  output [63:0]  perf_load_stalls,
+  output [63:0]  perf_br_total,
+  output [63:0]  perf_br_mispred,
+  output [63:0]  perf_ic_hits,
+  output [63:0]  perf_ic_misses,
+  output [63:0]  perf_dc_hits,
+  output [63:0]  perf_dc_misses
 );
   /* verilator lint_off UNUSEDSIGNAL */
   wire unused_slave_in  = io_slave_awvalid | (|io_slave_awaddr) | (|io_slave_awid) |
@@ -324,6 +374,7 @@ module ysyx_26070001_pipe_top #(
   wire [31:0] ic_rdata;
   wire        ic_rlast;
   wire [3:0]  ic_rid;
+  wire        ic_axi_err;
 
   // DCache AXI4 Full Master wires
   wire        dc_awready;
@@ -355,10 +406,13 @@ module ysyx_26070001_pipe_top #(
   wire [31:0] dc_rdata;
   wire        dc_rlast;
   wire [3:0]  dc_rid;
+  wire        dc_axi_err;
+
+  assign dbg_axi_err = ic_axi_err | dc_axi_err;
 
   // =========================================================================
   // 2-to-1 AXI4 Burst Read Arbiter (DCache priority, locked until RLAST)
-  // Direct open-address-space pass-through to io_master_* (no on-chip trap).
+  // Independent from Write Channel so DCache Write Buffer drains concurrently!
   // =========================================================================
   localparam [1:0] RD_NONE = 2'd0;
   localparam [1:0] RD_DC   = 2'd1;
@@ -366,6 +420,7 @@ module ysyx_26070001_pipe_top #(
 
   reg [1:0] rd_grant_r;
 
+  wire        m_arready;
   wire        m_arvalid = (rd_grant_r == RD_DC) ? dc_arvalid :
                           (rd_grant_r == RD_IC) ? ic_arvalid : 1'b0;
   wire [31:0] m_araddr  = (rd_grant_r == RD_DC) ? dc_araddr  : ic_araddr;
@@ -373,29 +428,27 @@ module ysyx_26070001_pipe_top #(
   wire [7:0]  m_arlen   = (rd_grant_r == RD_DC) ? dc_arlen   : ic_arlen;
   wire [2:0]  m_arsize  = (rd_grant_r == RD_DC) ? dc_arsize  : ic_arsize;
   wire [1:0]  m_arburst = (rd_grant_r == RD_DC) ? dc_arburst : ic_arburst;
+
   wire        m_rready  = (rd_grant_r == RD_DC) ? dc_rready  :
                           (rd_grant_r == RD_IC) ? ic_rready  : 1'b0;
+  wire        m_rvalid;
+  wire [1:0]  m_rresp;
+  wire [31:0] m_rdata;
+  wire        m_rlast;
+  wire [3:0]  m_rid;
 
-  assign io_master_arvalid = m_arvalid;
-  assign io_master_araddr  = m_araddr;
-  assign io_master_arid    = m_arid;
-  assign io_master_arlen   = m_arlen;
-  assign io_master_arsize  = m_arsize;
-  assign io_master_arburst = m_arburst;
-  assign io_master_rready  = m_rready;
-
-  assign dc_arready = (rd_grant_r == RD_DC) ? io_master_arready : 1'b0;
-  assign ic_arready = (rd_grant_r == RD_IC) ? io_master_arready : 1'b0;
-  assign dc_rvalid  = (rd_grant_r == RD_DC) ? io_master_rvalid  : 1'b0;
-  assign ic_rvalid  = (rd_grant_r == RD_IC) ? io_master_rvalid  : 1'b0;
-  assign dc_rresp   = io_master_rresp;
-  assign ic_rresp   = io_master_rresp;
-  assign dc_rdata   = io_master_rdata;
-  assign ic_rdata   = io_master_rdata;
-  assign dc_rlast   = io_master_rlast;
-  assign ic_rlast   = io_master_rlast;
-  assign dc_rid     = io_master_rid;
-  assign ic_rid     = io_master_rid;
+  assign dc_arready = (rd_grant_r == RD_DC) ? m_arready : 1'b0;
+  assign ic_arready = (rd_grant_r == RD_IC) ? m_arready : 1'b0;
+  assign dc_rvalid  = (rd_grant_r == RD_DC) ? m_rvalid  : 1'b0;
+  assign ic_rvalid  = (rd_grant_r == RD_IC) ? m_rvalid  : 1'b0;
+  assign dc_rresp   = m_rresp;
+  assign ic_rresp   = m_rresp;
+  assign dc_rdata   = m_rdata;
+  assign ic_rdata   = m_rdata;
+  assign dc_rlast   = m_rlast;
+  assign ic_rlast   = m_rlast;
+  assign dc_rid     = m_rid;
+  assign ic_rid     = m_rid;
 
   always @(posedge clock) begin
     if (reset) begin
@@ -407,7 +460,7 @@ module ysyx_26070001_pipe_top #(
           else if (ic_arvalid) rd_grant_r <= RD_IC;
         end
         RD_DC, RD_IC: begin
-          if (io_master_rvalid && m_rready && io_master_rlast) begin
+          if (m_rvalid && m_rready && m_rlast) begin
             rd_grant_r <= RD_NONE;
           end
         end
@@ -416,33 +469,76 @@ module ysyx_26070001_pipe_top #(
     end
   end
 
-  // Write channel goes directly from DCache to io_master_* (open address space)
+  // Write channel goes directly from DCache (independent of Read Arbiter)
+  wire        m_awvalid = dc_awvalid;
+  wire [31:0] m_awaddr  = dc_awaddr;
+  wire [3:0]  m_awid    = dc_awid;
+  wire [7:0]  m_awlen   = dc_awlen;
+  wire [2:0]  m_awsize  = dc_awsize;
+  wire [1:0]  m_awburst = dc_awburst;
+  wire        m_wvalid  = dc_wvalid;
+  wire [31:0] m_wdata   = dc_wdata;
+  wire [3:0]  m_wstrb   = dc_wstrb;
+  wire        m_wlast   = dc_wlast;
+  wire        m_bready  = dc_bready;
+
+  wire core_interrupt;
+
+  // Open Address Space (specialized from ysyx_26070001_pipe_top.v OPEN_ADDR_SPACE=1):
+  // 100% of external addresses traverse io_master_* directly; io_interrupt -> MEIP.
+  localparam integer OPEN_ADDR_SPACE = 1;
+  // Open Address Space: 100% of external addresses traverse io_master_* directly.
+  // External io_interrupt maps to MEIP (bit 11, mcause=0x8000_000B) via EXT_IRQ_AS_MEIP=1.
+  assign io_master_arvalid = m_arvalid;
+  assign io_master_araddr  = m_araddr;
+  assign io_master_arid    = m_arid;
+  assign io_master_arlen   = m_arlen;
+  assign io_master_arsize  = m_arsize;
+  assign io_master_arburst = m_arburst;
+  assign io_master_rready  = m_rready;
+
+  assign m_arready         = io_master_arready;
+  assign m_rvalid          = io_master_rvalid;
+  assign m_rresp           = io_master_rresp;
+  assign m_rdata           = io_master_rdata;
+  assign m_rlast           = io_master_rlast;
+  assign m_rid             = io_master_rid;
+
+  assign io_master_awvalid = m_awvalid;
+  assign io_master_awaddr  = m_awaddr;
+  assign io_master_awid    = m_awid;
+  assign io_master_awlen   = m_awlen;
+  assign io_master_awsize  = m_awsize;
+  assign io_master_awburst = m_awburst;
+
+  assign io_master_wvalid  = m_wvalid;
+  assign io_master_wdata   = m_wdata;
+  assign io_master_wstrb   = m_wstrb;
+  assign io_master_wlast   = m_wlast;
+
+  assign io_master_bready  = m_bready;
+
   assign dc_awready        = io_master_awready;
-  assign io_master_awvalid = dc_awvalid;
-  assign io_master_awaddr  = dc_awaddr;
-  assign io_master_awid    = dc_awid;
-  assign io_master_awlen   = dc_awlen;
-  assign io_master_awsize  = dc_awsize;
-  assign io_master_awburst = dc_awburst;
-
   assign dc_wready         = io_master_wready;
-  assign io_master_wvalid  = dc_wvalid;
-  assign io_master_wdata   = dc_wdata;
-  assign io_master_wstrb   = dc_wstrb;
-  assign io_master_wlast   = dc_wlast;
-
-  assign io_master_bready  = dc_bready;
   assign dc_bvalid         = io_master_bvalid;
   assign dc_bresp          = io_master_bresp;
   assign dc_bid            = io_master_bid;
 
+  assign core_interrupt    = io_interrupt;
+  assign dbg_clint_access  = 1'b0;
+
   // =========================================================================
   // Submodule Instantiations
   // =========================================================================
-  ysyx_26070001_pipe_core #(.RESET_PC(RESET_PC), .BP_ENTRIES(BP_ENTRIES)) u_core (
+  ysyx_26070001_pipe_core #(
+    .RESET_PC        (RESET_PC),
+    .MARCHID         (MARCHID),
+    .BP_ENTRIES      (BP_ENTRIES),
+    .EXT_IRQ_AS_MEIP (OPEN_ADDR_SPACE)
+  ) u_core (
     .clock             (clock),
     .reset             (reset),
-    .io_interrupt      (io_interrupt),
+    .io_interrupt      (core_interrupt),
     .io_ifu_reqValid   (ifu_reqValid),
     .io_ifu_addr       (ifu_addr),
     .io_ifu_fence_i    (ifu_fence_i),
@@ -459,23 +555,21 @@ module ysyx_26070001_pipe_top #(
     .io_lsu_rdata      (lsu_rdata),
     .io_lsu_flush_req  (lsu_flush_req),
     .io_lsu_flush_done (lsu_flush_done),
-    /* verilator lint_off PINCONNECTEMPTY */
-    .dbg_pc            (),
-    .dbg_retire_pc     (),
-    .dbg_next_pc       (),
-    .dbg_gprs          (),
-    .dbg_retire        (),
-    .dbg_halted        (),
-    .dbg_inst          (),
-    .dbg_retire_mmio   (),
-    .dbg_intr_taken    (),
-    .dbg_intr_cause    (),
-    .perf_cycles       (),
-    .perf_insts        (),
-    .perf_load_stalls  (),
-    .perf_br_total     (),
-    .perf_br_mispred   ()
-    /* verilator lint_on PINCONNECTEMPTY */
+    .dbg_pc            (dbg_pc),
+    .dbg_retire_pc     (dbg_retire_pc),
+    .dbg_next_pc       (dbg_next_pc),
+    .dbg_gprs          (dbg_gprs),
+    .dbg_retire        (dbg_retire),
+    .dbg_halted        (dbg_halted),
+    .dbg_inst          (dbg_inst),
+    .dbg_retire_mmio   (dbg_retire_mmio),
+    .dbg_intr_taken    (dbg_intr_taken),
+    .dbg_intr_cause    (dbg_intr_cause),
+    .perf_cycles       (perf_cycles),
+    .perf_insts        (perf_insts),
+    .perf_load_stalls  (perf_load_stalls),
+    .perf_br_total     (perf_br_total),
+    .perf_br_mispred   (perf_br_mispred)
   );
 
   ysyx_26070001_icache #(
@@ -505,11 +599,9 @@ module ysyx_26070001_pipe_top #(
     .io_axi_rdata   (ic_rdata),
     .io_axi_rlast   (ic_rlast),
     .io_axi_rid     (ic_rid),
-    /* verilator lint_off PINCONNECTEMPTY */
-    .perf_ic_hits   (),
-    .perf_ic_misses (),
-    .dbg_axi_err    ()
-    /* verilator lint_on PINCONNECTEMPTY */
+    .perf_ic_hits   (perf_ic_hits),
+    .perf_ic_misses (perf_ic_misses),
+    .dbg_axi_err    (ic_axi_err)
   );
 
   ysyx_26070001_dcache #(
@@ -558,12 +650,10 @@ module ysyx_26070001_pipe_top #(
     .io_axi_rdata    (dc_rdata),
     .io_axi_rlast    (dc_rlast),
     .io_axi_rid      (dc_rid),
-    /* verilator lint_off PINCONNECTEMPTY */
-    .perf_dc_hits    (),
-    .perf_dc_misses  (),
-    .dbg_mmio_access (),
-    .dbg_axi_err     ()
-    /* verilator lint_on PINCONNECTEMPTY */
+    .perf_dc_hits    (perf_dc_hits),
+    .perf_dc_misses  (perf_dc_misses),
+    .dbg_mmio_access (dbg_mmio_access),
+    .dbg_axi_err     (dc_axi_err)
   );
 endmodule
 
@@ -574,11 +664,12 @@ endmodule
 // - Wrong-path ICache miss gating on ex_flush/intr_take & ICache RRESP error propagation
 // - Full EX-to-EX / MEM-to-EX / WB-to-ID forwarding, load-use & CSR/system hazard stalls
 // - Full M-mode CSRs with WARL masks, RO CSR write trap, misaligned PC trap, clean trap/halt
-// - Precise Machine Timer Interrupt (MTIP, mcause=0x80000007) with DiffTest handshake
+// - Precise Machine Timer (MTIP, mcause=0x80000007) / External (MEIP, mcause=0x8000000B) IRQ
 module ysyx_26070001_pipe_core #(
-  parameter [31:0]  RESET_PC   = 32'h80000000,
-  parameter [31:0]  MARCHID    = 32'h6d696368,
-  parameter integer BP_ENTRIES = 128
+  parameter [31:0]  RESET_PC        = 32'h80000000,
+  parameter [31:0]  MARCHID         = 32'h6d696368,
+  parameter integer BP_ENTRIES      = 128,
+  parameter integer EXT_IRQ_AS_MEIP = 0
 ) (
   input          clock,
   input          reset,
@@ -749,11 +840,21 @@ module ysyx_26070001_pipe_core #(
 
   // =========================================================================
   // Interrupt & MEM Stall Signals
+  // - EXT_IRQ_AS_MEIP == 0: io_interrupt -> MTIP (bit 7, mcause=0x8000_0007),
+  //   mie writable mask = 32'h0000_0080 (preserves Stage B/Dir-B NEMU DiffTest).
+  // - EXT_IRQ_AS_MEIP != 0: io_interrupt -> MEIP (bit 11, mcause=0x8000_000B),
+  //   mie writable mask = 32'h0000_0880 (both MEIE bit 11 and MTIE bit 7).
   // =========================================================================
-  wire intr_pending  = csr_mstatus[3] && csr_mie[7] && io_interrupt;
-  wire intr_id_stall = intr_pending && !stop_fetch_r;
-  wire intr_take     = intr_pending && !stop_fetch_r &&
-                       !id_ex_valid && !ex_mem_valid && !mem_wb_valid;
+  wire        irq_meip      = (EXT_IRQ_AS_MEIP != 0) ? io_interrupt : 1'b0;
+  wire        irq_mtip      = (EXT_IRQ_AS_MEIP != 0) ? 1'b0         : io_interrupt;
+  wire        meip_pending  = csr_mstatus[3] && csr_mie[11] && irq_meip;
+  wire        mtip_pending  = csr_mstatus[3] && csr_mie[7]  && irq_mtip;
+  wire        intr_pending  = meip_pending || mtip_pending;
+  wire [31:0] intr_cause    = meip_pending ? 32'h8000_000B : 32'h8000_0007;
+  wire [31:0] mie_wr_mask   = (EXT_IRQ_AS_MEIP != 0) ? 32'h0000_0880 : 32'h0000_0080;
+  wire        intr_id_stall = intr_pending && !stop_fetch_r;
+  wire        intr_take     = intr_pending && !stop_fetch_r &&
+                              !id_ex_valid && !ex_mem_valid && !mem_wb_valid;
 
   wire mem_need_dcache = ex_mem_valid && !ex_mem_is_fatal && (ex_mem_is_load || ex_mem_is_store);
   wire mem_need_flush  = ex_mem_valid && !ex_mem_is_fatal && ex_mem_is_fence_i;
@@ -941,7 +1042,7 @@ module ysyx_26070001_pipe_core #(
       12'h340: ex_csr_rdata = csr_mscratch;
       12'h341: ex_csr_rdata = csr_mepc;
       12'h342: ex_csr_rdata = csr_mcause;
-      12'h344: ex_csr_rdata = {24'd0, io_interrupt, 7'd0};
+      12'h344: ex_csr_rdata = {20'd0, irq_meip, 3'd0, irq_mtip, 7'd0};
       12'hB00: ex_csr_rdata = mcycle_r[31:0];
       12'hB80: ex_csr_rdata = mcycle_r[63:32];
       12'hB02: ex_csr_rdata = perf_insts_r[31:0];
@@ -1292,16 +1393,16 @@ module ysyx_26070001_pipe_core #(
           if_err_buf_r  <= io_ifu_respErr;
         end
       end else if (intr_take) begin
-        // Precise Machine Timer Interrupt entry (back-end completely drained)
+        // Precise Machine Interrupt entry (MEIP or MTIP; back-end completely drained)
         csr_mepc         <= if_id_valid ? if_id_pc : pc_r;
-        csr_mcause       <= 32'h8000_0007;
+        csr_mcause       <= intr_cause;
         csr_mstatus      <= 32'h0000_1800 | {24'd0, csr_mstatus[3], 3'b000, 1'b0, 3'b000};
         pc_r             <= csr_mtvec;
         if_id_valid      <= 1'b0;
         if_done_r        <= 1'b0;
         ras_sp_r         <= if_id_valid ? if_id_ras_sp : ras_sp_r;
         dbg_intr_taken_r <= 1'b1;
-        dbg_intr_cause_r <= 32'h8000_0007;
+        dbg_intr_cause_r <= intr_cause;
         dbg_next_pc_r    <= csr_mtvec;
       end else begin
         // -------------------------------------------------------------------
@@ -1378,7 +1479,7 @@ module ysyx_26070001_pipe_core #(
             end else if (ex_csr_wen) begin
               case (id_ex_csr_addr)
                 12'h300: csr_mstatus  <= 32'h0000_1800 | (ex_csr_wdata & 32'h0000_0088);
-                12'h304: csr_mie      <= ex_csr_wdata & 32'h0000_0080;
+                12'h304: csr_mie      <= ex_csr_wdata & mie_wr_mask;
                 12'h305: csr_mtvec    <= ex_csr_wdata & ~32'h3;
                 12'h340: csr_mscratch <= ex_csr_wdata;
                 12'h341: csr_mepc     <= ex_csr_wdata & ~32'h3;
@@ -2339,16 +2440,14 @@ module ysyx_26070001_dcache #(
   localparam [3:0] ST_MMIO_AR       = 4'd9;
   localparam [3:0] ST_MMIO_R        = 4'd10;
   localparam [3:0] ST_MMIO_AW       = 4'd11;
-  localparam [3:0] ST_MMIO_W        = 4'd12;
-  localparam [3:0] ST_MMIO_B        = 4'd13;
-  localparam [3:0] ST_RESP          = 4'd14;
-  localparam [3:0] ST_FLUSH_SCAN    = 4'd15;
+  localparam [3:0] ST_MMIO_B        = 4'd12;
+  localparam [3:0] ST_RESP          = 4'd13;
+  localparam [3:0] ST_FLUSH_SCAN    = 4'd14;
 
   // Background Write-Buffer FSM states
   localparam [1:0] WBS_IDLE = 2'd0;
   localparam [1:0] WBS_AW   = 2'd1;
-  localparam [1:0] WBS_W    = 2'd2;
-  localparam [1:0] WBS_B    = 2'd3;
+  localparam [1:0] WBS_B    = 2'd2;
 
   // Way 0 arrays (always instantiated)
   reg                valid_w0_r [0:NUM_SETS-1];
@@ -2443,9 +2542,13 @@ module ysyx_26070001_dcache #(
   reg [27:0]         wb_line_addr_r;
   reg [31:0]         wb_data_r [0:3];
   reg [1:0]          wb_beat_r;
+  reg                wb_aw_done_r;
+  reg                wb_w_done_r;
   reg                wb_is_flush_r;
   reg                wb_flush_way_r;
   reg [IDX_BITS-1:0] wb_flush_idx_r;
+  reg                mmio_aw_done_r;
+  reg                mmio_w_done_r;
 
   // Registered AXI4 outputs
   reg        awvalid_r;
@@ -2611,6 +2714,17 @@ module ysyx_26070001_dcache #(
   // WB hazard checks for current miss
   wire wb_addr_match_req = wb_valid_r && (wb_line_addr_r == req_addr[31:4]);
   wire wb_addr_match_cur = wb_valid_r && (wb_line_addr_r == cur_waddr_r[29:2]);
+
+  // AMBA AXI4 §A3.3.1 independent AW / W handshake tracking (simultaneous AWVALID && WVALID)
+  wire wbs_aw_fire       = (wb_state_r == WBS_AW) && awvalid_r && io_axi_awready;
+  wire wbs_w_fire        = (wb_state_r == WBS_AW) && wvalid_r  && io_axi_wready;
+  wire wbs_aw_done_next  = wb_aw_done_r || wbs_aw_fire;
+  wire wbs_w_done_next   = wb_w_done_r  || (wbs_w_fire && (wb_beat_r == 2'd3));
+
+  wire mmio_aw_fire      = (state_r == ST_MMIO_AW) && awvalid_r && io_axi_awready;
+  wire mmio_w_fire       = (state_r == ST_MMIO_AW) && wvalid_r  && io_axi_wready;
+  wire mmio_aw_done_next = mmio_aw_done_r || mmio_aw_fire;
+  wire mmio_w_done_next  = mmio_w_done_r  || mmio_w_fire;
 
   assign resp_valid = fast_hit || sync_hit_resp || (state_r == ST_RESP);
   assign resp_rdata = fast_hit ? fast_rdata :
@@ -2935,9 +3049,13 @@ module ysyx_26070001_dcache #(
       wb_data_r[2]      <= 32'd0;
       wb_data_r[3]      <= 32'd0;
       wb_beat_r         <= 2'd0;
+      wb_aw_done_r      <= 1'b0;
+      wb_w_done_r       <= 1'b0;
       wb_is_flush_r     <= 1'b0;
       wb_flush_way_r    <= 1'b0;
       wb_flush_idx_r    <= {IDX_BITS{1'b0}};
+      mmio_aw_done_r    <= 1'b0;
+      mmio_w_done_r     <= 1'b0;
       awvalid_r         <= 1'b0;
       awaddr_r          <= 32'd0;
       awlen_r           <= 8'd0;
@@ -2966,30 +3084,27 @@ module ysyx_26070001_dcache #(
         WBS_IDLE: ;
 
         WBS_AW: begin
-          if (awvalid_r && io_axi_awready) begin
-            awvalid_r  <= 1'b0;
-            wvalid_r   <= 1'b1;
-            wdata_r    <= wb_data_r[0];
-            wstrb_r    <= 4'hF;
-            wlast_r    <= 1'b0;
-            wb_beat_r  <= 2'd0;
-            wb_state_r <= WBS_W;
+          // AMBA AXI4 §A3.3.1: AWVALID and WVALID asserted simultaneously from beat 0;
+          // complete AW and all 4 W beats independently (same-cycle, AW-first, or W-first).
+          if (wbs_aw_fire) begin
+            awvalid_r    <= 1'b0;
+            wb_aw_done_r <= 1'b1;
           end
-        end
-
-        WBS_W: begin
-          if (wvalid_r && io_axi_wready) begin
+          if (wbs_w_fire) begin
             if (wb_beat_r == 2'd3) begin
-              wvalid_r   <= 1'b0;
-              wlast_r    <= 1'b0;
-              bready_r   <= 1'b1;
-              wb_state_r <= WBS_B;
+              wvalid_r    <= 1'b0;
+              wlast_r     <= 1'b0;
+              wb_w_done_r <= 1'b1;
             end else begin
               wb_beat_r <= wb_beat_r + 2'd1;
               wdata_r   <= wb_data_r[wb_beat_r + 2'd1];
               wstrb_r   <= 4'hF;
               wlast_r   <= (wb_beat_r == 2'd2);
             end
+          end
+          if (wbs_aw_done_next && wbs_w_done_next) begin
+            bready_r   <= 1'b1;
+            wb_state_r <= WBS_B;
           end
         end
 
@@ -3091,10 +3206,17 @@ module ysyx_26070001_dcache #(
                     wb_data_r[2]   <= idle_fill_way ? w1_req_line2 : data_w0_r[{req_idx, 2'd2}];
                     wb_data_r[3]   <= idle_fill_way ? w1_req_line3 : data_w0_r[{req_idx, 2'd3}];
                     wb_state_r     <= WBS_AW;
+                    wb_beat_r      <= 2'd0;
+                    wb_aw_done_r   <= 1'b0;
+                    wb_w_done_r    <= 1'b0;
                     awvalid_r      <= 1'b1;
                     awaddr_r       <= {idle_vic_tag, req_idx, 4'b0000};
                     awlen_r        <= 8'd3;
                     awsize_r       <= 3'b010;
+                    wvalid_r       <= 1'b1;
+                    wdata_r        <= idle_fill_way ? w1_req_line0 : data_w0_r[{req_idx, 2'd0}];
+                    wstrb_r        <= 4'hF;
+                    wlast_r        <= 1'b0;
                     if (!idle_fill_way) begin
                       valid_w0_r[req_idx] <= 1'b0;
                       dirty_w0_r[req_idx] <= 1'b0;
@@ -3126,11 +3248,17 @@ module ysyx_26070001_dcache #(
                   wait_for_mmio_r <= 1'b1;
                   state_r         <= ST_WAIT_WB;
                 end else begin
-                  awvalid_r <= 1'b1;
-                  awaddr_r  <= req_mmio_word ? {req_addr[31:2], 2'b00} : req_addr;
-                  awlen_r   <= 8'd0;
-                  awsize_r  <= req_mmio_word ? 3'b010 : {1'b0, req_size};
-                  state_r   <= ST_MMIO_AW;
+                  awvalid_r      <= 1'b1;
+                  awaddr_r       <= req_mmio_word ? {req_addr[31:2], 2'b00} : req_addr;
+                  awlen_r        <= 8'd0;
+                  awsize_r       <= req_mmio_word ? 3'b010 : {1'b0, req_size};
+                  wvalid_r       <= 1'b1;
+                  wdata_r        <= fast_wdata_sh;
+                  wstrb_r        <= fast_wmask_sh;
+                  wlast_r        <= 1'b1;
+                  mmio_aw_done_r <= 1'b0;
+                  mmio_w_done_r  <= 1'b0;
+                  state_r        <= ST_MMIO_AW;
                 end
               end else begin
                 arvalid_r <= 1'b1;
@@ -3188,6 +3316,12 @@ module ysyx_26070001_dcache #(
               awaddr_r        <= req_mmio_word_r ? {req_addr_r[31:2], 2'b00} : req_addr_r;
               awlen_r         <= 8'd0;
               awsize_r        <= req_mmio_word_r ? 3'b010 : {1'b0, req_size_r};
+              wvalid_r        <= 1'b1;
+              wdata_r         <= sub_wdata;
+              wstrb_r         <= sub_wmask;
+              wlast_r         <= 1'b1;
+              mmio_aw_done_r  <= 1'b0;
+              mmio_w_done_r   <= 1'b0;
               state_r         <= ST_MMIO_AW;
             end else begin
               // Cache miss waited for WB buffer to become free / drain matching line
@@ -3209,10 +3343,17 @@ module ysyx_26070001_dcache #(
                   wb_data_r[2]   <= fill_way_r ? w1_cur_line2 : data_w0_r[{cur_idx, 2'd2}];
                   wb_data_r[3]   <= fill_way_r ? w1_cur_line3 : data_w0_r[{cur_idx, 2'd3}];
                   wb_state_r     <= WBS_AW;
+                  wb_beat_r      <= 2'd0;
+                  wb_aw_done_r   <= 1'b0;
+                  wb_w_done_r    <= 1'b0;
                   awvalid_r      <= 1'b1;
                   awaddr_r       <= {wait_vic_tag, cur_idx, 4'b0000};
                   awlen_r        <= 8'd3;
                   awsize_r       <= 3'b010;
+                  wvalid_r       <= 1'b1;
+                  wdata_r        <= fill_way_r ? w1_cur_line0 : data_w0_r[{cur_idx, 2'd0}];
+                  wstrb_r        <= 4'hF;
+                  wlast_r        <= 1'b0;
                   if (!fill_way_r) begin
                     valid_w0_r[cur_idx] <= 1'b0;
                     dirty_w0_r[cur_idx] <= 1'b0;
@@ -3248,10 +3389,17 @@ module ysyx_26070001_dcache #(
             wb_flush_idx_r <= evict_idx_r;
             wb_line_addr_r <= {evict_tag_r, evict_idx_r};
             wb_state_r     <= WBS_AW;
+            wb_beat_r      <= 2'd0;
+            wb_aw_done_r   <= 1'b0;
+            wb_w_done_r    <= 1'b0;
             awvalid_r      <= 1'b1;
             awaddr_r       <= {evict_tag_r, evict_idx_r, 4'b0000};
             awlen_r        <= 8'd3;
             awsize_r       <= 3'b010;
+            wvalid_r       <= 1'b1;
+            wdata_r        <= wb_data_r[0];
+            wstrb_r        <= 4'hF;
+            wlast_r        <= 1'b0;
             if (evict_for_flush_r) begin
               wait_for_flush_r <= 1'b1;
               state_r          <= ST_WAIT_WB;
@@ -3341,10 +3489,17 @@ module ysyx_26070001_dcache #(
                 wb_data_r[2]   <= cur_fill_way ? w1_cur_line2 : data_w0_r[{cur_idx, 2'd2}];
                 wb_data_r[3]   <= cur_fill_way ? w1_cur_line3 : data_w0_r[{cur_idx, 2'd3}];
                 wb_state_r     <= WBS_AW;
+                wb_beat_r      <= 2'd0;
+                wb_aw_done_r   <= 1'b0;
+                wb_w_done_r    <= 1'b0;
                 awvalid_r      <= 1'b1;
                 awaddr_r       <= {cur_vic_tag, cur_idx, 4'b0000};
                 awlen_r        <= 8'd3;
                 awsize_r       <= 3'b010;
+                wvalid_r       <= 1'b1;
+                wdata_r        <= cur_fill_way ? w1_cur_line0 : data_w0_r[{cur_idx, 2'd0}];
+                wstrb_r        <= 4'hF;
+                wlast_r        <= 1'b0;
                 if (!cur_fill_way) begin
                   valid_w0_r[cur_idx] <= 1'b0;
                   dirty_w0_r[cur_idx] <= 1'b0;
@@ -3486,20 +3641,18 @@ module ysyx_26070001_dcache #(
         end
 
         ST_MMIO_AW: begin
-          if (awvalid_r && io_axi_awready) begin
-            awvalid_r <= 1'b0;
-            wvalid_r  <= 1'b1;
-            wdata_r   <= sub_wdata;
-            wstrb_r   <= sub_wmask;
-            wlast_r   <= 1'b1;
-            state_r   <= ST_MMIO_W;
+          // AMBA AXI4 §A3.3.1: AWVALID and WVALID asserted simultaneously;
+          // latch AW and W handshakes independently (same-cycle, AW-first, or W-first).
+          if (mmio_aw_fire) begin
+            awvalid_r      <= 1'b0;
+            mmio_aw_done_r <= 1'b1;
           end
-        end
-
-        ST_MMIO_W: begin
-          if (wvalid_r && io_axi_wready) begin
-            wvalid_r <= 1'b0;
-            wlast_r  <= 1'b0;
+          if (mmio_w_fire) begin
+            wvalid_r      <= 1'b0;
+            wlast_r       <= 1'b0;
+            mmio_w_done_r <= 1'b1;
+          end
+          if (mmio_aw_done_next && mmio_w_done_next) begin
             bready_r <= 1'b1;
             state_r  <= ST_MMIO_B;
           end
@@ -3513,12 +3666,18 @@ module ysyx_26070001_dcache #(
               resp_data_r <= 32'd0;
               state_r     <= ST_RESP;
             end else if (unaligned_r && !sub_step_r) begin
-              sub_step_r <= 1'b1;
-              awvalid_r  <= 1'b1;
-              awaddr_r   <= {next_hi_waddr, 2'b00};
-              awlen_r    <= 8'd0;
-              awsize_r   <= 3'b010;
-              state_r    <= ST_MMIO_AW;
+              sub_step_r     <= 1'b1;
+              awvalid_r      <= 1'b1;
+              awaddr_r       <= {next_hi_waddr, 2'b00};
+              awlen_r        <= 8'd0;
+              awsize_r       <= 3'b010;
+              wvalid_r       <= 1'b1;
+              wdata_r        <= w64_shifted[63:32];
+              wstrb_r        <= m8_shifted[7:4];
+              wlast_r        <= 1'b1;
+              mmio_aw_done_r <= 1'b0;
+              mmio_w_done_r  <= 1'b0;
+              state_r        <= ST_MMIO_AW;
             end else begin
               resp_data_r <= 32'd0;
               state_r     <= ST_RESP;
@@ -3566,10 +3725,17 @@ module ysyx_26070001_dcache #(
                 wb_data_r[2]   <= flush_way_r ? w1_flush_line2 : data_w0_r[{flush_idx_r, 2'd2}];
                 wb_data_r[3]   <= flush_way_r ? w1_flush_line3 : data_w0_r[{flush_idx_r, 2'd3}];
                 wb_state_r     <= WBS_AW;
+                wb_beat_r      <= 2'd0;
+                wb_aw_done_r   <= 1'b0;
+                wb_w_done_r    <= 1'b0;
                 awvalid_r      <= 1'b1;
                 awaddr_r       <= {flush_cur_tag, flush_idx_r, 4'b0000};
                 awlen_r        <= 8'd3;
                 awsize_r       <= 3'b010;
+                wvalid_r       <= 1'b1;
+                wdata_r        <= flush_way_r ? w1_flush_line0 : data_w0_r[{flush_idx_r, 2'd0}];
+                wstrb_r        <= 4'hF;
+                wlast_r        <= 1'b0;
                 if (flush_at_last) begin
                   flush_last_r <= 1'b1;
                 end else if (flush_idx_r == LAST_SET) begin

@@ -52,7 +52,7 @@
     }
   },
   "internal_power_mw": 14.7725,
-  "switching_power_mw": null,
+  "switching_power_mw": 0.2122514,
   "dynamic_power_mw": 14.9847,
   "leakage_power_uw": 13.6398,
   "power_summary": {

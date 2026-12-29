@@ -11,6 +11,7 @@ JOBS="${JOBS:-$(nproc)}"
 LINUX_SRC="$BUILD_ROOT/linux-6.6.75"
 OPENSBI_SRC="$BUILD_ROOT/opensbi-1.5.1"
 COREMARK_SRC="$BUILD_ROOT/coremark"
+COREMARK_COMMIT="96a71e474305e2ba177bcc5427a46f5429582bc8"
 CC_MUSL="$BUILD_ROOT/rv32-musl-gcc"
 
 COREMARK_ITERS="${COREMARK_ITERS:-50}"
@@ -27,11 +28,21 @@ done
 
 mkdir -p "$BENCH_BUILD" "$OUT_DIR"
 
-echo "=== [1/5] Fetching official EEMBC CoreMark (if not cached) ==="
-if [ ! -f "$COREMARK_SRC/core_main.c" ]; then
-  git clone --depth 1 https://github.com/eembc/coremark.git "$COREMARK_SRC"
+echo "=== [1/5] Fetching official EEMBC CoreMark (pinned commit ${COREMARK_COMMIT:0:7}) ==="
+if [ ! -d "$COREMARK_SRC/.git" ]; then
+  rm -rf "$COREMARK_SRC"
+  git clone https://github.com/eembc/coremark.git "$COREMARK_SRC"
 fi
+if [ "$(git -C "$COREMARK_SRC" rev-parse HEAD 2>/dev/null || true)" != "$COREMARK_COMMIT" ]; then
+  git -C "$COREMARK_SRC" fetch --depth 1 origin "$COREMARK_COMMIT" || git -C "$COREMARK_SRC" fetch origin
+  git -C "$COREMARK_SRC" checkout --detach "$COREMARK_COMMIT"
+fi
+COREMARK_HEAD="$(git -C "$COREMARK_SRC" rev-parse HEAD 2>/dev/null || true)"
 COREMARK_REV="$(git -C "$COREMARK_SRC" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+if [ "$COREMARK_HEAD" != "$COREMARK_COMMIT" ]; then
+  echo "ERROR: CoreMark commit mismatch: expected $COREMARK_COMMIT, got $COREMARK_HEAD" >&2
+  exit 1
+fi
 echo "  EEMBC CoreMark source: $COREMARK_SRC (commit $COREMARK_REV)"
 
 echo "=== [2/5] Building static RV32IMAC Linux user-space CoreMark (ITERATIONS=$COREMARK_ITERS) ==="

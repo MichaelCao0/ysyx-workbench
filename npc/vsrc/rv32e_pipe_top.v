@@ -1,13 +1,15 @@
 // Synthesizable 5-stage RV32EM Pipe Top with parameterized ICache & Write-Back DCache
 // (with 1-line non-blocking Write Buffer), independent AXI4 AR/R and AW/W/B channels,
-// latched CLINT routing, and full on-chip CLINT (mtime + mtimecmp + mtip interrupt).
+// and selectable on-chip CLINT (OPEN_ADDR_SPACE=0) or open address space (OPEN_ADDR_SPACE=1).
 module rv32e_pipe_top #(
-  parameter [31:0]  RESET_PC       = 32'h80000000,
-  parameter integer NUM_SETS       = 64,
-  parameter integer NUM_WAYS       = 2,
-  parameter integer SYNC_READ      = 0,
-  parameter integer CACHE_FLASH_EN = 0,
-  parameter integer BP_ENTRIES     = 128
+  parameter [31:0]  RESET_PC        = 32'h80000000,
+  parameter [31:0]  MARCHID         = 32'h6d696368,
+  parameter integer NUM_SETS        = 64,
+  parameter integer NUM_WAYS        = 2,
+  parameter integer SYNC_READ       = 0,
+  parameter integer CACHE_FLASH_EN  = 0,
+  parameter integer BP_ENTRIES      = 128,
+  parameter integer OPEN_ADDR_SPACE = 0
 ) (
   input          clock,
   input          reset,
@@ -272,182 +274,237 @@ module rv32e_pipe_top #(
   wire        m_wlast   = dc_wlast;
   wire        m_bready  = dc_bready;
 
-  // =========================================================================
-  // Latched CLINT vs External Master Routing + Full On-Chip CLINT Slave
-  // Address map (0x0200_0000..0x0200_FFFF):
-  //   0x0200_0000 / 0x0200_BFF8 : mtime[31:0]    (RW, increments every cycle)
-  //   0x0200_0004 / 0x0200_BFFC : mtime[63:32]   (RW)
-  //   0x0200_4000               : mtimecmp[31:0] (RW, reset 0xFFFF_FFFF)
-  //   0x0200_4004               : mtimecmp[63:32](RW, reset 0xFFFF_FFFF)
-  // =========================================================================
-  reg        rd_active_r;
-  reg        rd_to_clint_r;
-  reg        wr_active_r;
-  reg        wr_to_clint_r;
+  wire core_interrupt;
 
-  reg [63:0] clint_mtime_r;
-  reg [63:0] clint_mtimecmp_r;
-  reg        clint_rvalid_r;
-  reg [31:0] clint_rdata_r;
-  reg [3:0]  clint_rid_r;
-  reg        clint_w_pend_r;
-  reg [13:0] clint_waddr_r;
-  reg [3:0]  clint_bid_r;
-  reg        clint_bvalid_r;
+  // TAPEOUT_GEN_BEGIN: OPEN_ADDR_SPACE
+  generate
+    if (OPEN_ADDR_SPACE != 0) begin : gen_open_addr
+      // Open Address Space: 100% of external addresses traverse io_master_* directly.
+      // External io_interrupt maps to MEIP (bit 11, mcause=0x8000_000B) via EXT_IRQ_AS_MEIP=1.
+      assign io_master_arvalid = m_arvalid;
+      assign io_master_araddr  = m_araddr;
+      assign io_master_arid    = m_arid;
+      assign io_master_arlen   = m_arlen;
+      assign io_master_arsize  = m_arsize;
+      assign io_master_arburst = m_arburst;
+      assign io_master_rready  = m_rready;
 
-  wire rd_to_clint_req = (m_araddr[31:16] == 16'h0200);
-  wire wr_to_clint_req = (m_awaddr[31:16] == 16'h0200);
+      assign m_arready         = io_master_arready;
+      assign m_rvalid          = io_master_rvalid;
+      assign m_rresp           = io_master_rresp;
+      assign m_rdata           = io_master_rdata;
+      assign m_rlast           = io_master_rlast;
+      assign m_rid             = io_master_rid;
 
-  wire c_arready = !clint_rvalid_r;
-  wire c_awready = !clint_w_pend_r && !clint_bvalid_r;
-  wire c_wready  = clint_w_pend_r && !clint_bvalid_r;
+      assign io_master_awvalid = m_awvalid;
+      assign io_master_awaddr  = m_awaddr;
+      assign io_master_awid    = m_awid;
+      assign io_master_awlen   = m_awlen;
+      assign io_master_awsize  = m_awsize;
+      assign io_master_awburst = m_awburst;
 
-  wire ar_ready_mux = rd_active_r ? 1'b0 : (rd_to_clint_req ? c_arready : io_master_arready);
-  wire aw_ready_mux = wr_active_r ? 1'b0 : (wr_to_clint_req ? c_awready : io_master_awready);
+      assign io_master_wvalid  = m_wvalid;
+      assign io_master_wdata   = m_wdata;
+      assign io_master_wstrb   = m_wstrb;
+      assign io_master_wlast   = m_wlast;
 
-  wire ar_fire   = m_arvalid && ar_ready_mux;
-  wire aw_fire   = m_awvalid && aw_ready_mux;
-  wire c_ar_fire = ar_fire && rd_to_clint_req;
-  wire c_aw_fire = aw_fire && wr_to_clint_req;
-  wire c_w_fire  = wr_active_r && wr_to_clint_r && m_wvalid && c_wready;
+      assign io_master_bready  = m_bready;
 
-  wire [13:0] c_raddr_word = m_araddr[15:2];
-  reg  [31:0] c_rdata_mux;
-  always @(*) begin
-    case (c_raddr_word)
-      14'h0000, 14'h2FFE: c_rdata_mux = clint_mtime_r[31:0];
-      14'h0001, 14'h2FFF: c_rdata_mux = clint_mtime_r[63:32];
-      14'h1000:           c_rdata_mux = clint_mtimecmp_r[31:0];
-      14'h1001:           c_rdata_mux = clint_mtimecmp_r[63:32];
-      default:            c_rdata_mux = 32'd0;
-    endcase
-  end
+      assign dc_awready        = io_master_awready;
+      assign dc_wready         = io_master_wready;
+      assign dc_bvalid         = io_master_bvalid;
+      assign dc_bresp          = io_master_bresp;
+      assign dc_bid            = io_master_bid;
 
-  wire [31:0] clint_wmask32 = {
-    {8{m_wstrb[3]}}, {8{m_wstrb[2]}}, {8{m_wstrb[1]}}, {8{m_wstrb[0]}}
-  };
-  wire [63:0] clint_mtime_inc = clint_mtime_r + 64'd1;
+      assign core_interrupt    = io_interrupt;
+      assign dbg_clint_access  = 1'b0;
+    end else begin : gen_internal_clint
+      // =====================================================================
+      // Latched CLINT vs External Master Routing + Full On-Chip CLINT Slave
+      // Address map (0x0200_0000..0x0200_FFFF):
+      //   0x0200_0000 / 0x0200_BFF8 : mtime[31:0]    (RW, increments every cycle)
+      //   0x0200_0004 / 0x0200_BFFC : mtime[63:32]   (RW)
+      //   0x0200_4000               : mtimecmp[31:0] (RW, reset 0xFFFF_FFFF)
+      //   0x0200_4004               : mtimecmp[63:32](RW, reset 0xFFFF_FFFF)
+      // =====================================================================
+      reg        rd_active_r;
+      reg        rd_to_clint_r;
+      reg        wr_active_r;
+      reg        wr_to_clint_r;
 
-  wire clint_mtip = (clint_mtime_r >= clint_mtimecmp_r);
-  wire core_interrupt = clint_mtip | io_interrupt;
+      reg [63:0] clint_mtime_r;
+      reg [63:0] clint_mtimecmp_r;
+      reg        clint_rvalid_r;
+      reg [31:0] clint_rdata_r;
+      reg [3:0]  clint_rid_r;
+      reg        clint_w_pend_r;
+      reg [13:0] clint_waddr_r;
+      reg [3:0]  clint_bid_r;
+      reg        clint_bvalid_r;
 
-  assign dbg_clint_access = c_ar_fire || c_aw_fire;
+      wire rd_to_clint_req = (m_araddr[31:16] == 16'h0200);
+      wire wr_to_clint_req = (m_awaddr[31:16] == 16'h0200);
 
-  always @(posedge clock) begin
-    if (reset) begin
-      rd_active_r      <= 1'b0;
-      rd_to_clint_r    <= 1'b0;
-      wr_active_r      <= 1'b0;
-      wr_to_clint_r    <= 1'b0;
-      clint_mtime_r    <= 64'd0;
-      clint_mtimecmp_r <= 64'hFFFF_FFFF_FFFF_FFFF;
-      clint_rvalid_r   <= 1'b0;
-      clint_rdata_r    <= 32'd0;
-      clint_rid_r      <= 4'd0;
-      clint_w_pend_r   <= 1'b0;
-      clint_waddr_r    <= 14'd0;
-      clint_bid_r      <= 4'd0;
-      clint_bvalid_r   <= 1'b0;
-    end else begin
-      // Default: increment mtime every cycle (overridden if software writes mtime)
-      clint_mtime_r <= clint_mtime_inc;
+      wire c_arready = !clint_rvalid_r;
+      wire c_awready = !clint_w_pend_r && !clint_bvalid_r;
+      wire c_wready  = clint_w_pend_r && !clint_bvalid_r;
 
-      // Latch read channel routing on ar_fire; clear on RLAST
-      if (ar_fire) begin
-        rd_active_r   <= 1'b1;
-        rd_to_clint_r <= rd_to_clint_req;
-      end else if (rd_active_r && m_rvalid && m_rready && m_rlast) begin
-        rd_active_r   <= 1'b0;
-      end
+      wire ar_ready_mux = rd_active_r ? 1'b0 : (rd_to_clint_req ? c_arready : io_master_arready);
+      wire aw_ready_mux = wr_active_r ? 1'b0 : (wr_to_clint_req ? c_awready : io_master_awready);
 
-      // Latch write channel routing on aw_fire; clear on B handshake
-      if (aw_fire) begin
-        wr_active_r   <= 1'b1;
-        wr_to_clint_r <= wr_to_clint_req;
-      end else if (wr_active_r && dc_bvalid && m_bready) begin
-        wr_active_r   <= 1'b0;
-      end
+      wire ar_fire   = m_arvalid && ar_ready_mux;
+      wire aw_fire   = m_awvalid && aw_ready_mux;
+      wire c_ar_fire = ar_fire && rd_to_clint_req;
+      wire c_aw_fire = aw_fire && wr_to_clint_req;
+      wire c_w_fire  = wr_active_r && wr_to_clint_r && m_wvalid && c_wready;
 
-      // CLINT Read response
-      if (c_ar_fire) begin
-        clint_rvalid_r <= 1'b1;
-        clint_rid_r    <= m_arid;
-        clint_rdata_r  <= c_rdata_mux;
-      end else if (clint_rvalid_r && rd_active_r && rd_to_clint_r && m_rready) begin
-        clint_rvalid_r <= 1'b0;
-      end
-
-      // CLINT Write handling (AW -> W -> B)
-      if (clint_bvalid_r && wr_active_r && wr_to_clint_r && m_bready) begin
-        clint_bvalid_r <= 1'b0;
-      end
-      if (c_aw_fire) begin
-        clint_w_pend_r <= 1'b1;
-        clint_waddr_r  <= m_awaddr[15:2];
-        clint_bid_r    <= m_awid;
-      end
-      if (c_w_fire) begin
-        case (clint_waddr_r)
-          14'h0000, 14'h2FFE:
-            clint_mtime_r          <= {clint_mtime_r[63:32], (clint_mtime_r[31:0] & ~clint_wmask32) | (m_wdata & clint_wmask32)};
-          14'h0001, 14'h2FFF:
-            clint_mtime_r          <= {(clint_mtime_r[63:32] & ~clint_wmask32) | (m_wdata & clint_wmask32), clint_mtime_r[31:0]};
-          14'h1000:
-            clint_mtimecmp_r[31:0] <= (clint_mtimecmp_r[31:0]   & ~clint_wmask32) | (m_wdata & clint_wmask32);
-          14'h1001:
-            clint_mtimecmp_r[63:32]<= (clint_mtimecmp_r[63:32]  & ~clint_wmask32) | (m_wdata & clint_wmask32);
-          default: ;
+      wire [13:0] c_raddr_word = m_araddr[15:2];
+      reg  [31:0] c_rdata_mux;
+      always @(*) begin
+        case (c_raddr_word)
+          14'h0000, 14'h2FFE: c_rdata_mux = clint_mtime_r[31:0];
+          14'h0001, 14'h2FFF: c_rdata_mux = clint_mtime_r[63:32];
+          14'h1000:           c_rdata_mux = clint_mtimecmp_r[31:0];
+          14'h1001:           c_rdata_mux = clint_mtimecmp_r[63:32];
+          default:            c_rdata_mux = 32'd0;
         endcase
-        if (m_wlast) begin
-          clint_w_pend_r <= 1'b0;
-          clint_bvalid_r <= 1'b1;
+      end
+
+      wire [31:0] clint_wmask32 = {
+        {8{m_wstrb[3]}}, {8{m_wstrb[2]}}, {8{m_wstrb[1]}}, {8{m_wstrb[0]}}
+      };
+      wire [63:0] clint_mtime_inc = clint_mtime_r + 64'd1;
+
+      wire clint_mtip = (clint_mtime_r >= clint_mtimecmp_r);
+      assign core_interrupt   = clint_mtip | io_interrupt;
+      assign dbg_clint_access = c_ar_fire || c_aw_fire;
+
+      always @(posedge clock) begin
+        if (reset) begin
+          rd_active_r      <= 1'b0;
+          rd_to_clint_r    <= 1'b0;
+          wr_active_r      <= 1'b0;
+          wr_to_clint_r    <= 1'b0;
+          clint_mtime_r    <= 64'd0;
+          clint_mtimecmp_r <= 64'hFFFF_FFFF_FFFF_FFFF;
+          clint_rvalid_r   <= 1'b0;
+          clint_rdata_r    <= 32'd0;
+          clint_rid_r      <= 4'd0;
+          clint_w_pend_r   <= 1'b0;
+          clint_waddr_r    <= 14'd0;
+          clint_bid_r      <= 4'd0;
+          clint_bvalid_r   <= 1'b0;
+        end else begin
+          // Default: increment mtime every cycle (overridden if software writes mtime)
+          clint_mtime_r <= clint_mtime_inc;
+
+          // Latch read channel routing on ar_fire; clear on RLAST
+          if (ar_fire) begin
+            rd_active_r   <= 1'b1;
+            rd_to_clint_r <= rd_to_clint_req;
+          end else if (rd_active_r && m_rvalid && m_rready && m_rlast) begin
+            rd_active_r   <= 1'b0;
+          end
+
+          // Latch write channel routing on aw_fire; clear on B handshake
+          if (aw_fire) begin
+            wr_active_r   <= 1'b1;
+            wr_to_clint_r <= wr_to_clint_req;
+          end else if (wr_active_r && dc_bvalid && m_bready) begin
+            wr_active_r   <= 1'b0;
+          end
+
+          // CLINT Read response
+          if (c_ar_fire) begin
+            clint_rvalid_r <= 1'b1;
+            clint_rid_r    <= m_arid;
+            clint_rdata_r  <= c_rdata_mux;
+          end else if (clint_rvalid_r && rd_active_r && rd_to_clint_r && m_rready) begin
+            clint_rvalid_r <= 1'b0;
+          end
+
+          // CLINT Write handling (AW -> W -> B)
+          if (clint_bvalid_r && wr_active_r && wr_to_clint_r && m_bready) begin
+            clint_bvalid_r <= 1'b0;
+          end
+          if (c_aw_fire) begin
+            clint_w_pend_r <= 1'b1;
+            clint_waddr_r  <= m_awaddr[15:2];
+            clint_bid_r    <= m_awid;
+          end
+          if (c_w_fire) begin
+            case (clint_waddr_r)
+              14'h0000, 14'h2FFE:
+                clint_mtime_r          <= {clint_mtime_r[63:32], (clint_mtime_r[31:0] & ~clint_wmask32) | (m_wdata & clint_wmask32)};
+              14'h0001, 14'h2FFF:
+                clint_mtime_r          <= {(clint_mtime_r[63:32] & ~clint_wmask32) | (m_wdata & clint_wmask32), clint_mtime_r[31:0]};
+              14'h1000:
+                clint_mtimecmp_r[31:0] <= (clint_mtimecmp_r[31:0]   & ~clint_wmask32) | (m_wdata & clint_wmask32);
+              14'h1001:
+                clint_mtimecmp_r[63:32]<= (clint_mtimecmp_r[63:32]  & ~clint_wmask32) | (m_wdata & clint_wmask32);
+              default: ;
+            endcase
+            if (m_wlast) begin
+              clint_w_pend_r <= 1'b0;
+              clint_bvalid_r <= 1'b1;
+            end
+          end
         end
       end
+
+      // Allow simultaneous AWVALID && WVALID to external slave (AMBA AXI4 §A3.3.1)
+      wire ext_wr_en = (wr_active_r && !wr_to_clint_r) || (!wr_active_r && m_awvalid && !wr_to_clint_req);
+
+      // External AXI4 Master outputs
+      assign io_master_awvalid = m_awvalid && !wr_active_r && !wr_to_clint_req;
+      assign io_master_awaddr  = m_awaddr;
+      assign io_master_awid    = m_awid;
+      assign io_master_awlen   = m_awlen;
+      assign io_master_awsize  = m_awsize;
+      assign io_master_awburst = m_awburst;
+
+      assign io_master_wvalid  = m_wvalid && ext_wr_en;
+      assign io_master_wdata   = m_wdata;
+      assign io_master_wstrb   = m_wstrb;
+      assign io_master_wlast   = m_wlast;
+
+      assign io_master_bready  = m_bready && wr_active_r && !wr_to_clint_r;
+
+      assign io_master_arvalid = m_arvalid && !rd_active_r && !rd_to_clint_req;
+      assign io_master_araddr  = m_araddr;
+      assign io_master_arid    = m_arid;
+      assign io_master_arlen   = m_arlen;
+      assign io_master_arsize  = m_arsize;
+      assign io_master_arburst = m_arburst;
+
+      assign io_master_rready  = m_rready && rd_active_r && !rd_to_clint_r;
+
+      // Return muxes to DCache / Read Arbiter (latched routing!)
+      assign dc_awready = aw_ready_mux;
+      assign dc_wready  = (wr_active_r && wr_to_clint_r) ? c_wready : (ext_wr_en ? io_master_wready : 1'b0);
+      assign dc_bvalid  = !wr_active_r ? 1'b0 : (wr_to_clint_r ? clint_bvalid_r : io_master_bvalid);
+      assign dc_bresp   = wr_to_clint_r ? 2'b00       : io_master_bresp;
+      assign dc_bid     = wr_to_clint_r ? clint_bid_r : io_master_bid;
+
+      assign m_arready  = ar_ready_mux;
+      assign m_rvalid   = !rd_active_r ? 1'b0 : (rd_to_clint_r ? clint_rvalid_r : io_master_rvalid);
+      assign m_rresp    = rd_to_clint_r ? 2'b00       : io_master_rresp;
+      assign m_rdata    = rd_to_clint_r ? clint_rdata_r : io_master_rdata;
+      assign m_rlast    = rd_to_clint_r ? 1'b1        : io_master_rlast;
+      assign m_rid      = rd_to_clint_r ? clint_rid_r : io_master_rid;
     end
-  end
-
-  // External AXI4 Master outputs (gated by latched routing for W/B/R, request addr for AW/AR)
-  assign io_master_awvalid = m_awvalid && !wr_active_r && !wr_to_clint_req;
-  assign io_master_awaddr  = m_awaddr;
-  assign io_master_awid    = m_awid;
-  assign io_master_awlen   = m_awlen;
-  assign io_master_awsize  = m_awsize;
-  assign io_master_awburst = m_awburst;
-
-  assign io_master_wvalid  = m_wvalid && wr_active_r && !wr_to_clint_r;
-  assign io_master_wdata   = m_wdata;
-  assign io_master_wstrb   = m_wstrb;
-  assign io_master_wlast   = m_wlast;
-
-  assign io_master_bready  = m_bready && wr_active_r && !wr_to_clint_r;
-
-  assign io_master_arvalid = m_arvalid && !rd_active_r && !rd_to_clint_req;
-  assign io_master_araddr  = m_araddr;
-  assign io_master_arid    = m_arid;
-  assign io_master_arlen   = m_arlen;
-  assign io_master_arsize  = m_arsize;
-  assign io_master_arburst = m_arburst;
-
-  assign io_master_rready  = m_rready && rd_active_r && !rd_to_clint_r;
-
-  // Return muxes to DCache / Read Arbiter (latched routing!)
-  assign dc_awready = aw_ready_mux;
-  assign dc_wready  = !wr_active_r ? 1'b0 : (wr_to_clint_r ? c_wready       : io_master_wready);
-  assign dc_bvalid  = !wr_active_r ? 1'b0 : (wr_to_clint_r ? clint_bvalid_r : io_master_bvalid);
-  assign dc_bresp   = wr_to_clint_r ? 2'b00       : io_master_bresp;
-  assign dc_bid     = wr_to_clint_r ? clint_bid_r : io_master_bid;
-
-  assign m_arready  = ar_ready_mux;
-  assign m_rvalid   = !rd_active_r ? 1'b0 : (rd_to_clint_r ? clint_rvalid_r : io_master_rvalid);
-  assign m_rresp    = rd_to_clint_r ? 2'b00       : io_master_rresp;
-  assign m_rdata    = rd_to_clint_r ? clint_rdata_r : io_master_rdata;
-  assign m_rlast    = rd_to_clint_r ? 1'b1        : io_master_rlast;
-  assign m_rid      = rd_to_clint_r ? clint_rid_r : io_master_rid;
+  endgenerate
+  // TAPEOUT_GEN_END: OPEN_ADDR_SPACE
 
   // =========================================================================
   // Submodule Instantiations
   // =========================================================================
-  rv32e_pipe_core #(.RESET_PC(RESET_PC), .BP_ENTRIES(BP_ENTRIES)) u_core (
+  rv32e_pipe_core #(
+    .RESET_PC        (RESET_PC),
+    .MARCHID         (MARCHID),
+    .BP_ENTRIES      (BP_ENTRIES),
+    .EXT_IRQ_AS_MEIP (OPEN_ADDR_SPACE)
+  ) u_core (
     .clock             (clock),
     .reset             (reset),
     .io_interrupt      (core_interrupt),

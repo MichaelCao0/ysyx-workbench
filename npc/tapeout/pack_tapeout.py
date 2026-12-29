@@ -66,397 +66,93 @@ def verify_module_prefixes(text: str, top_name: str, expected_modules: list[str]
             raise ValueError(f"Module '{mod}' violates '{top_name}' / '{prefix}*' naming rule")
 
 
-def build_open_addr_pipe_top() -> str:
-    return f"""// =========================================================================
-// {TOP_NAME}_pipe_top: Open-Address-Space 5-Stage RV32EM Pipe Top
-// - Derived from npc/vsrc/rv32e_pipe_top.v with internal CLINT interception
-//   removed (official ysyx B5 open-address-space rule): 100% of external
-//   addresses (including 0x0200_0000 CLINT, MMIO, and unmapped regions) go
-//   directly out over io_master_*.
-// - External io_interrupt is wired directly to u_core.io_interrupt.
-// - Independent AXI4 Read Arbiter (DCache priority, locked until RLAST) and
-//   Write Channel (direct from DCache non-blocking Write Buffer).
-// =========================================================================
-module {TOP_NAME}_pipe_top #(
-  parameter [31:0]  RESET_PC       = 32'h3000_0000,
-  parameter integer NUM_SETS       = 64,
-  parameter integer NUM_WAYS       = 2,
-  parameter integer SYNC_READ      = 0,
-  parameter integer CACHE_FLASH_EN = 1,
-  parameter integer BP_ENTRIES     = 128
-) (
-  input          clock,
-  input          reset,
-  input          io_interrupt,
+def transform_open_addr_pipe_top() -> str:
+    """Read npc/vsrc/rv32e_pipe_top.v directly and specialize for tapeout open address space."""
+    src = read_vsrc("rv32e_pipe_top.v")
 
-  // AXI4 Master
-  input          io_master_awready,
-  output         io_master_awvalid,
-  output [31:0]  io_master_awaddr,
-  output [3:0]   io_master_awid,
-  output [7:0]   io_master_awlen,
-  output [2:0]   io_master_awsize,
-  output [1:0]   io_master_awburst,
+    # 1. Extract the OPEN_ADDR_SPACE != 0 branch directly from the generate block,
+    #    stripping the dead internal-CLINT branch so zero internal CLINT tokens remain.
+    gen_pat = re.compile(
+        r"[ \t]*// TAPEOUT_GEN_BEGIN: OPEN_ADDR_SPACE\n"
+        r"[ \t]*generate\n"
+        r"[ \t]*if\s*\(\s*OPEN_ADDR_SPACE\s*!=\s*0\s*\)\s*begin\s*:\s*gen_open_addr\n"
+        r"(.*?)"
+        r"[ \t]*end\s+else\s+begin\s*:\s*gen_internal_clint\n"
+        r".*?"
+        r"[ \t]*end\n"
+        r"[ \t]*endgenerate\n"
+        r"[ \t]*// TAPEOUT_GEN_END: OPEN_ADDR_SPACE\n",
+        re.DOTALL,
+    )
+    m = gen_pat.search(src)
+    if not m:
+        raise ValueError(
+            "Failed to locate OPEN_ADDR_SPACE generate block in npc/vsrc/rv32e_pipe_top.v"
+        )
+    open_body = "\n".join(
+        line[4:] if line.startswith("      ") else line
+        for line in m.group(1).splitlines()
+    )
+    specialized_block = (
+        "  // Open Address Space (specialized from rv32e_pipe_top.v OPEN_ADDR_SPACE=1):\n"
+        "  // 100% of external addresses traverse io_master_* directly; io_interrupt -> MEIP.\n"
+        "  localparam integer OPEN_ADDR_SPACE = 1;\n"
+        + open_body
+        + "\n"
+    )
+    src = src[: m.start()] + specialized_block + src[m.end() :]
 
-  input          io_master_wready,
-  output         io_master_wvalid,
-  output [31:0]  io_master_wdata,
-  output [3:0]   io_master_wstrb,
-  output         io_master_wlast,
+    # 2. Specialize header defaults for official tapeout (RESET_PC, MARCHID, CACHE_FLASH_EN)
+    #    and remove OPEN_ADDR_SPACE from the overrideable parameter list (locked to 1 above).
+    param_replacements = [
+        (
+            r"parameter \[31:0\]\s+RESET_PC\s*=\s*32'h80000000,",
+            "parameter [31:0]  RESET_PC        = 32'h3000_0000,",
+        ),
+        (
+            r"parameter \[31:0\]\s+MARCHID\s*=\s*32'h6d696368,",
+            "parameter [31:0]  MARCHID         = 32'h018dc9d1,",
+        ),
+        (
+            r"parameter integer CACHE_FLASH_EN\s*=\s*0,",
+            "parameter integer CACHE_FLASH_EN  = 1,",
+        ),
+        (
+            r",\n[ \t]*parameter integer OPEN_ADDR_SPACE\s*=\s*0\n",
+            "\n",
+        ),
+    ]
+    for pat, repl in param_replacements:
+        new_src, count = re.subn(pat, repl, src, count=1)
+        if count != 1:
+            raise ValueError(f"Expected 1 match for parameter pattern '{pat}' in rv32e_pipe_top.v, got {count}")
+        src = new_src
 
-  output         io_master_bready,
-  input          io_master_bvalid,
-  input  [1:0]   io_master_bresp,
-  input  [3:0]   io_master_bid,
+    # 3. Strip stale header comment mentioning internal CLINT
+    src = re.sub(
+        r"^// and selectable on-chip CLINT .*$",
+        "// Specialized for official ysyx B5 open address space (no internal CLINT; io_interrupt -> MEIP).",
+        src,
+        count=1,
+        flags=re.MULTILINE,
+    )
 
-  input          io_master_arready,
-  output         io_master_arvalid,
-  output [31:0]  io_master_araddr,
-  output [3:0]   io_master_arid,
-  output [7:0]   io_master_arlen,
-  output [2:0]   io_master_arsize,
-  output [1:0]   io_master_arburst,
+    # 4. Rename module tokens to ysyx_26070001_* prefix
+    src = rename_tokens(
+        src,
+        [
+            ("rv32e_pipe_top", f"{TOP_NAME}_pipe_top"),
+            ("rv32e_pipe_core", f"{TOP_NAME}_pipe_core"),
+            ("rv32e_icache", f"{TOP_NAME}_icache"),
+            ("rv32e_dcache", f"{TOP_NAME}_dcache"),
+        ],
+    )
 
-  output         io_master_rready,
-  input          io_master_rvalid,
-  input  [1:0]   io_master_rresp,
-  input  [31:0]  io_master_rdata,
-  input          io_master_rlast,
-  input  [3:0]   io_master_rid,
+    for forbidden in ("16'h0200", "clint_mtime", "rd_to_clint", "wr_to_clint"):
+        if forbidden in src:
+            raise ValueError(f"Forbidden internal CLINT token '{forbidden}' leaked into {TOP_NAME}_pipe_top")
 
-  // AXI4 Slave (tied off for ysyxSoC cpu-interface.md compliance)
-  output         io_slave_awready,
-  input          io_slave_awvalid,
-  input  [31:0]  io_slave_awaddr,
-  input  [3:0]   io_slave_awid,
-  input  [7:0]   io_slave_awlen,
-  input  [2:0]   io_slave_awsize,
-  input  [1:0]   io_slave_awburst,
-
-  output         io_slave_wready,
-  input          io_slave_wvalid,
-  input  [31:0]  io_slave_wdata,
-  input  [3:0]   io_slave_wstrb,
-  input          io_slave_wlast,
-
-  input          io_slave_bready,
-  output         io_slave_bvalid,
-  output [1:0]   io_slave_bresp,
-  output [3:0]   io_slave_bid,
-
-  output         io_slave_arready,
-  input          io_slave_arvalid,
-  input  [31:0]  io_slave_araddr,
-  input  [3:0]   io_slave_arid,
-  input  [7:0]   io_slave_arlen,
-  input  [2:0]   io_slave_arsize,
-  input  [1:0]   io_slave_arburst,
-
-  input          io_slave_rready,
-  output         io_slave_rvalid,
-  output [1:0]   io_slave_rresp,
-  output [31:0]  io_slave_rdata,
-  output         io_slave_rlast,
-  output [3:0]   io_slave_rid
-);
-  /* verilator lint_off UNUSEDSIGNAL */
-  wire unused_slave_in  = io_slave_awvalid | (|io_slave_awaddr) | (|io_slave_awid) |
-                          (|io_slave_awlen) | (|io_slave_awsize) | (|io_slave_awburst) |
-                          io_slave_wvalid | (|io_slave_wdata) | (|io_slave_wstrb) |
-                          io_slave_wlast | io_slave_bready |
-                          io_slave_arvalid | (|io_slave_araddr) | (|io_slave_arid) |
-                          (|io_slave_arlen) | (|io_slave_arsize) | (|io_slave_arburst) |
-                          io_slave_rready;
-  /* verilator lint_on UNUSEDSIGNAL */
-
-  assign io_slave_awready = 1'b0;
-  assign io_slave_wready  = 1'b0;
-  assign io_slave_bvalid  = 1'b0;
-  assign io_slave_bresp   = 2'b00;
-  assign io_slave_bid     = 4'd0;
-  assign io_slave_arready = 1'b0;
-  assign io_slave_rvalid  = 1'b0;
-  assign io_slave_rresp   = 2'b00;
-  assign io_slave_rdata   = 32'd0;
-  assign io_slave_rlast   = 1'b0;
-  assign io_slave_rid     = 4'd0;
-
-  // Core <-> ICache / DCache wires
-  wire        ifu_reqValid;
-  wire [31:0] ifu_addr;
-  wire        ifu_fence_i;
-  wire        ifu_respValid;
-  wire [31:0] ifu_rdata;
-  wire        ifu_respErr;
-
-  wire        lsu_reqValid;
-  wire [31:0] lsu_addr;
-  wire [1:0]  lsu_size;
-  wire        lsu_wen;
-  wire [31:0] lsu_wdata;
-  wire [3:0]  lsu_wmask;
-  wire        lsu_respValid;
-  wire [31:0] lsu_rdata;
-  wire        lsu_flush_req;
-  wire        lsu_flush_done;
-
-  // ICache AXI4 Read Master wires
-  wire        ic_arready;
-  wire        ic_arvalid;
-  wire [31:0] ic_araddr;
-  wire [3:0]  ic_arid;
-  wire [7:0]  ic_arlen;
-  wire [2:0]  ic_arsize;
-  wire [1:0]  ic_arburst;
-  wire        ic_rready;
-  wire        ic_rvalid;
-  wire [1:0]  ic_rresp;
-  wire [31:0] ic_rdata;
-  wire        ic_rlast;
-  wire [3:0]  ic_rid;
-
-  // DCache AXI4 Full Master wires
-  wire        dc_awready;
-  wire        dc_awvalid;
-  wire [31:0] dc_awaddr;
-  wire [3:0]  dc_awid;
-  wire [7:0]  dc_awlen;
-  wire [2:0]  dc_awsize;
-  wire [1:0]  dc_awburst;
-  wire        dc_wready;
-  wire        dc_wvalid;
-  wire [31:0] dc_wdata;
-  wire [3:0]  dc_wstrb;
-  wire        dc_wlast;
-  wire        dc_bready;
-  wire        dc_bvalid;
-  wire [1:0]  dc_bresp;
-  wire [3:0]  dc_bid;
-  wire        dc_arready;
-  wire        dc_arvalid;
-  wire [31:0] dc_araddr;
-  wire [3:0]  dc_arid;
-  wire [7:0]  dc_arlen;
-  wire [2:0]  dc_arsize;
-  wire [1:0]  dc_arburst;
-  wire        dc_rready;
-  wire        dc_rvalid;
-  wire [1:0]  dc_rresp;
-  wire [31:0] dc_rdata;
-  wire        dc_rlast;
-  wire [3:0]  dc_rid;
-
-  // =========================================================================
-  // 2-to-1 AXI4 Burst Read Arbiter (DCache priority, locked until RLAST)
-  // Direct open-address-space pass-through to io_master_* (no on-chip trap).
-  // =========================================================================
-  localparam [1:0] RD_NONE = 2'd0;
-  localparam [1:0] RD_DC   = 2'd1;
-  localparam [1:0] RD_IC   = 2'd2;
-
-  reg [1:0] rd_grant_r;
-
-  wire        m_arvalid = (rd_grant_r == RD_DC) ? dc_arvalid :
-                          (rd_grant_r == RD_IC) ? ic_arvalid : 1'b0;
-  wire [31:0] m_araddr  = (rd_grant_r == RD_DC) ? dc_araddr  : ic_araddr;
-  wire [3:0]  m_arid    = (rd_grant_r == RD_DC) ? dc_arid    : ic_arid;
-  wire [7:0]  m_arlen   = (rd_grant_r == RD_DC) ? dc_arlen   : ic_arlen;
-  wire [2:0]  m_arsize  = (rd_grant_r == RD_DC) ? dc_arsize  : ic_arsize;
-  wire [1:0]  m_arburst = (rd_grant_r == RD_DC) ? dc_arburst : ic_arburst;
-  wire        m_rready  = (rd_grant_r == RD_DC) ? dc_rready  :
-                          (rd_grant_r == RD_IC) ? ic_rready  : 1'b0;
-
-  assign io_master_arvalid = m_arvalid;
-  assign io_master_araddr  = m_araddr;
-  assign io_master_arid    = m_arid;
-  assign io_master_arlen   = m_arlen;
-  assign io_master_arsize  = m_arsize;
-  assign io_master_arburst = m_arburst;
-  assign io_master_rready  = m_rready;
-
-  assign dc_arready = (rd_grant_r == RD_DC) ? io_master_arready : 1'b0;
-  assign ic_arready = (rd_grant_r == RD_IC) ? io_master_arready : 1'b0;
-  assign dc_rvalid  = (rd_grant_r == RD_DC) ? io_master_rvalid  : 1'b0;
-  assign ic_rvalid  = (rd_grant_r == RD_IC) ? io_master_rvalid  : 1'b0;
-  assign dc_rresp   = io_master_rresp;
-  assign ic_rresp   = io_master_rresp;
-  assign dc_rdata   = io_master_rdata;
-  assign ic_rdata   = io_master_rdata;
-  assign dc_rlast   = io_master_rlast;
-  assign ic_rlast   = io_master_rlast;
-  assign dc_rid     = io_master_rid;
-  assign ic_rid     = io_master_rid;
-
-  always @(posedge clock) begin
-    if (reset) begin
-      rd_grant_r <= RD_NONE;
-    end else begin
-      case (rd_grant_r)
-        RD_NONE: begin
-          if (dc_arvalid)      rd_grant_r <= RD_DC;
-          else if (ic_arvalid) rd_grant_r <= RD_IC;
-        end
-        RD_DC, RD_IC: begin
-          if (io_master_rvalid && m_rready && io_master_rlast) begin
-            rd_grant_r <= RD_NONE;
-          end
-        end
-        default: rd_grant_r <= RD_NONE;
-      endcase
-    end
-  end
-
-  // Write channel goes directly from DCache to io_master_* (open address space)
-  assign dc_awready        = io_master_awready;
-  assign io_master_awvalid = dc_awvalid;
-  assign io_master_awaddr  = dc_awaddr;
-  assign io_master_awid    = dc_awid;
-  assign io_master_awlen   = dc_awlen;
-  assign io_master_awsize  = dc_awsize;
-  assign io_master_awburst = dc_awburst;
-
-  assign dc_wready         = io_master_wready;
-  assign io_master_wvalid  = dc_wvalid;
-  assign io_master_wdata   = dc_wdata;
-  assign io_master_wstrb   = dc_wstrb;
-  assign io_master_wlast   = dc_wlast;
-
-  assign io_master_bready  = dc_bready;
-  assign dc_bvalid         = io_master_bvalid;
-  assign dc_bresp          = io_master_bresp;
-  assign dc_bid            = io_master_bid;
-
-  // =========================================================================
-  // Submodule Instantiations
-  // =========================================================================
-  {TOP_NAME}_pipe_core #(.RESET_PC(RESET_PC), .BP_ENTRIES(BP_ENTRIES)) u_core (
-    .clock             (clock),
-    .reset             (reset),
-    .io_interrupt      (io_interrupt),
-    .io_ifu_reqValid   (ifu_reqValid),
-    .io_ifu_addr       (ifu_addr),
-    .io_ifu_fence_i    (ifu_fence_i),
-    .io_ifu_respValid  (ifu_respValid),
-    .io_ifu_rdata      (ifu_rdata),
-    .io_ifu_respErr    (ifu_respErr),
-    .io_lsu_reqValid   (lsu_reqValid),
-    .io_lsu_addr       (lsu_addr),
-    .io_lsu_size       (lsu_size),
-    .io_lsu_wen        (lsu_wen),
-    .io_lsu_wdata      (lsu_wdata),
-    .io_lsu_wmask      (lsu_wmask),
-    .io_lsu_respValid  (lsu_respValid),
-    .io_lsu_rdata      (lsu_rdata),
-    .io_lsu_flush_req  (lsu_flush_req),
-    .io_lsu_flush_done (lsu_flush_done),
-    /* verilator lint_off PINCONNECTEMPTY */
-    .dbg_pc            (),
-    .dbg_retire_pc     (),
-    .dbg_next_pc       (),
-    .dbg_gprs          (),
-    .dbg_retire        (),
-    .dbg_halted        (),
-    .dbg_inst          (),
-    .dbg_retire_mmio   (),
-    .dbg_intr_taken    (),
-    .dbg_intr_cause    (),
-    .perf_cycles       (),
-    .perf_insts        (),
-    .perf_load_stalls  (),
-    .perf_br_total     (),
-    .perf_br_mispred   ()
-    /* verilator lint_on PINCONNECTEMPTY */
-  );
-
-  {TOP_NAME}_icache #(
-    .NUM_SETS       (NUM_SETS),
-    .NUM_WAYS       (NUM_WAYS),
-    .SYNC_READ      (SYNC_READ),
-    .CACHE_FLASH_EN (CACHE_FLASH_EN)
-  ) u_icache (
-    .clock          (clock),
-    .reset          (reset),
-    .req_valid      (ifu_reqValid),
-    .req_addr       (ifu_addr),
-    .fence_i        (ifu_fence_i),
-    .resp_valid     (ifu_respValid),
-    .resp_rdata     (ifu_rdata),
-    .resp_err       (ifu_respErr),
-    .io_axi_arready (ic_arready),
-    .io_axi_arvalid (ic_arvalid),
-    .io_axi_araddr  (ic_araddr),
-    .io_axi_arid    (ic_arid),
-    .io_axi_arlen   (ic_arlen),
-    .io_axi_arsize  (ic_arsize),
-    .io_axi_arburst (ic_arburst),
-    .io_axi_rready  (ic_rready),
-    .io_axi_rvalid  (ic_rvalid),
-    .io_axi_rresp   (ic_rresp),
-    .io_axi_rdata   (ic_rdata),
-    .io_axi_rlast   (ic_rlast),
-    .io_axi_rid     (ic_rid),
-    /* verilator lint_off PINCONNECTEMPTY */
-    .perf_ic_hits   (),
-    .perf_ic_misses (),
-    .dbg_axi_err    ()
-    /* verilator lint_on PINCONNECTEMPTY */
-  );
-
-  {TOP_NAME}_dcache #(
-    .NUM_SETS  (NUM_SETS),
-    .NUM_WAYS  (NUM_WAYS),
-    .SYNC_READ (SYNC_READ)
-  ) u_dcache (
-    .clock           (clock),
-    .reset           (reset),
-    .req_valid       (lsu_reqValid),
-    .req_addr        (lsu_addr),
-    .req_size        (lsu_size),
-    .req_wen         (lsu_wen),
-    .req_wdata       (lsu_wdata),
-    .req_wmask       (lsu_wmask),
-    .resp_valid      (lsu_respValid),
-    .resp_rdata      (lsu_rdata),
-    .flush_req       (lsu_flush_req),
-    .flush_done      (lsu_flush_done),
-    .io_axi_awready  (dc_awready),
-    .io_axi_awvalid  (dc_awvalid),
-    .io_axi_awaddr   (dc_awaddr),
-    .io_axi_awid     (dc_awid),
-    .io_axi_awlen    (dc_awlen),
-    .io_axi_awsize   (dc_awsize),
-    .io_axi_awburst  (dc_awburst),
-    .io_axi_wready   (dc_wready),
-    .io_axi_wvalid   (dc_wvalid),
-    .io_axi_wdata    (dc_wdata),
-    .io_axi_wstrb    (dc_wstrb),
-    .io_axi_wlast    (dc_wlast),
-    .io_axi_bready   (dc_bready),
-    .io_axi_bvalid   (dc_bvalid),
-    .io_axi_bresp    (dc_bresp),
-    .io_axi_bid      (dc_bid),
-    .io_axi_arready  (dc_arready),
-    .io_axi_arvalid  (dc_arvalid),
-    .io_axi_araddr   (dc_araddr),
-    .io_axi_arid     (dc_arid),
-    .io_axi_arlen    (dc_arlen),
-    .io_axi_arsize   (dc_arsize),
-    .io_axi_arburst  (dc_arburst),
-    .io_axi_rready   (dc_rready),
-    .io_axi_rvalid   (dc_rvalid),
-    .io_axi_rresp    (dc_rresp),
-    .io_axi_rdata    (dc_rdata),
-    .io_axi_rlast    (dc_rlast),
-    .io_axi_rid      (dc_rid),
-    /* verilator lint_off PINCONNECTEMPTY */
-    .perf_dc_hits    (),
-    .perf_dc_misses  (),
-    .dbg_mmio_access (),
-    .dbg_axi_err     ()
-    /* verilator lint_on PINCONNECTEMPTY */
-  );
-endmodule
-"""
+    return src
 
 
 def build_ysyx_top_wrapper() -> str:
@@ -466,9 +162,13 @@ def build_ysyx_top_wrapper() -> str:
 //   (clock, reset, io_interrupt, 29 io_master_*, 29 io_slave_*; zero dbg_*/perf_*).
 // - Default RESET_PC = 32'h3000_0000 (ysyxSoC Flash XIP boot); override via
 //   parameter for MROM (32'h2000_0000) or baremetal RAM (32'h8000_0000).
+// - Default MARCHID = 32'h018dc9d1 (decimal 26070001).
+// - Open address space: 100% of external addresses traverse io_master_*;
+//   io_interrupt maps to MEIP (mip[11], mie[11], mcause=0x8000_000B).
 // =========================================================================
 module {TOP_NAME} #(
   parameter [31:0]  RESET_PC       = 32'h3000_0000,
+  parameter [31:0]  MARCHID        = 32'h018dc9d1,
   parameter integer NUM_SETS       = 64,
   parameter integer NUM_WAYS       = 2,
   parameter integer SYNC_READ      = 0,
@@ -551,6 +251,7 @@ module {TOP_NAME} #(
 );
   {TOP_NAME}_pipe_top #(
     .RESET_PC       (RESET_PC),
+    .MARCHID        (MARCHID),
     .NUM_SETS       (NUM_SETS),
     .NUM_WAYS       (NUM_WAYS),
     .SYNC_READ      (SYNC_READ),
@@ -627,7 +328,32 @@ module {TOP_NAME} #(
     .io_slave_rresp    (io_slave_rresp),
     .io_slave_rdata    (io_slave_rdata),
     .io_slave_rlast    (io_slave_rlast),
-    .io_slave_rid      (io_slave_rid)
+    .io_slave_rid      (io_slave_rid),
+
+    /* verilator lint_off PINCONNECTEMPTY */
+    .dbg_pc            (),
+    .dbg_retire_pc     (),
+    .dbg_next_pc       (),
+    .dbg_gprs          (),
+    .dbg_retire        (),
+    .dbg_halted        (),
+    .dbg_inst          (),
+    .dbg_retire_mmio   (),
+    .dbg_intr_taken    (),
+    .dbg_intr_cause    (),
+    .dbg_clint_access  (),
+    .dbg_mmio_access   (),
+    .dbg_axi_err       (),
+    .perf_cycles       (),
+    .perf_insts        (),
+    .perf_load_stalls  (),
+    .perf_br_total     (),
+    .perf_br_mispred   (),
+    .perf_ic_hits      (),
+    .perf_ic_misses    (),
+    .perf_dc_hits      (),
+    .perf_dc_misses    ()
+    /* verilator lint_on PINCONNECTEMPTY */
   );
 endmodule
 """
@@ -641,7 +367,9 @@ def build_linux_top_wrapper() -> str:
 // - Zero dbg_*/perf_* top-level ports, zero latches, posedge-only clocking.
 // =========================================================================
 module {LINUX_TOP_NAME} #(
-  parameter integer CLINT_DIV = 8
+  parameter integer CLINT_DIV = 8,
+  parameter integer IC_SETS   = 256,
+  parameter integer DC_SETS   = 256
 ) (
   input          clock,
   input          reset,
@@ -742,7 +470,9 @@ module {LINUX_TOP_NAME} #(
   assign io_slave_rid     = 4'd0;
 
   {LINUX_TOP_NAME}_top #(
-    .CLINT_DIV (CLINT_DIV)
+    .CLINT_DIV (CLINT_DIV),
+    .IC_SETS   (IC_SETS),
+    .DC_SETS   (DC_SETS)
   ) u_linux_top (
     .clock                   (clock),
     .reset                   (reset),
@@ -841,7 +571,7 @@ def generate_rv32em_tapeout() -> pathlib.Path:
             ("rv32e_muldiv", f"{TOP_NAME}_muldiv"),
         ],
     )
-    pipe_top = build_open_addr_pipe_top()
+    pipe_top = transform_open_addr_pipe_top()
     top_wrapper = build_ysyx_top_wrapper()
 
     header = (

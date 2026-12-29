@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
+cd "$SCRIPT_DIR"
 
-NETLIST_GZ="${1:-$PWD/signoff/rv32e_pipe_asic_top_signoff.v.gz}"
+NETLIST_GZ="${1:-$SCRIPT_DIR/signoff/rv32e_pipe_asic_top_signoff.v.gz}"
 WORK="/tmp/ecc_b3_pipe/netlist_sim_work"
-PDK="$HOME/ysyx-workbench/third-party/icsprout55-pdk/IP/STD_cell/ics55_LLSC_H7C_V1p10C100"
+PDK="${ICS55_PDK_STDCELL:-$REPO_ROOT/third-party/icsprout55-pdk/IP/STD_cell/ics55_LLSC_H7C_V1p10C100}"
 STD_L="$PDK/ics55_LLSC_H7CL/verilog/ics55_LLSC_H7CL.v"
 STD_R="$PDK/ics55_LLSC_H7CR/verilog/ics55_LLSC_H7CR.v"
 

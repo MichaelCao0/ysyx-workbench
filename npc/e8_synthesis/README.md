@@ -7,7 +7,7 @@ ECC project was created in `third-party/ecc-cli/npc`; `ecc.toml` and `rtl/fileli
 Command:
 
 ```bash
-export PATH=$HOME/ysyx-workbench/third-party/oss-cad-suite/bin:$PATH
+export PATH="$(pwd)/third-party/oss-cad-suite/bin:$PATH"
 cd third-party/ecc-cli
 ./ecc run --project npc --overwrite
 ./ecc status --project npc
@@ -20,4 +20,4 @@ Power summary: total dynamic 776.7297 uW, leakage 2.0615 uW, total 0.7788 mW.
 Generated netlists: `Synthesis_yosys/output/npc_Synthesis.v.gz` (backend) and
 `npc_Synthesis_sim.v.gz` (simulation, copied here).
 
-Not yet done: gate-level netlist simulation and ECOS Studio physical design/sign-off.
+Follow-up completed: post-DRC gate-level netlist simulation (`npc/e8_netlist/README.md`) and full 13-step 55nm RTL-to-GDS physical signoff (`npc/e8_backend/README.md`).

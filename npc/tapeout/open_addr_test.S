@@ -1,18 +1,21 @@
 /*
- * Baremetal RV32E Open-Address-Space + External CLINT Interrupt + DECERR Test
+ * Baremetal RV32E Open-Address-Space + External MEIP Interrupt + DECERR Test
  * Runs on the exact single-file ysyx_26070001.v (RESET_PC = 0x8000_0000).
  * Uses ONLY RV32E registers (x0..x15).
  *
  * Verifies:
- *   1. External CLINT @ 0x0200_0000 (mtime @ +0xBFF8/+0xBFFC, mtimecmp @ +0x4000/+0x4004)
+ *   1. marchid == 0x018dc9d1 (decimal 26070001).
+ *   2. External CLINT @ 0x0200_0000 (mtime @ +0xBFF8/+0xBFFC, mtimecmp @ +0x4000/+0x4004)
  *      is accessed over io_master_* (NOT intercepted internally).
- *   2. External SoC io_interrupt triggers precise MTIP trap (mcause == 0x8000_0007),
- *      ISR clears mtimecmp over io_master_* and returns cleanly via mret.
- *   3. Arbitrary external MMIO @ 0x4000_0000 (word + narrow byte write/readback)
+ *   3. External SoC io_interrupt triggers precise MEIP trap (mip/mie bit 11,
+ *      mcause == 0x8000_000B), ISR clears external IRQ source over io_master_*
+ *      and returns cleanly via mret.
+ *   4. Arbitrary external MMIO @ 0x4000_0000 (word + narrow byte write/readback)
  *      traverses io_master_* cleanly as uncacheable MMIO.
- *   4. Reading unmapped 0x5000_0000 (AXI RRESP=DECERR) and writing unmapped
+ *   5. Reading unmapped 0x5000_0000 (AXI RRESP=DECERR) and writing unmapped
  *      0x5000_0004 (AXI BRESP=DECERR) complete cleanly without hanging the CPU.
- *   5. Prints "OPEN_ADDR_PASS\n" to external UART @ 0x1000_0000, writes 0x600DCAFE
+ *   6. fence.i flushes dirty stack cache line via 4-beat AXI4 write-back burst.
+ *   7. Prints "OPEN_ADDR_PASS\n" to external UART @ 0x1000_0000, writes 0x600DCAFE
  *      to finish sentinel @ 0x4000_0010, and halts via ebreak with a0 = 0.
  */
 
@@ -31,11 +34,16 @@ _start:
   lla   t0, trap_handler
   csrw  mtvec, t0
 
+  /* Verify marchid == 0x018dc9d1 (decimal 26070001) */
+  csrr  t0, marchid
+  li    t1, 0x018dc9d1
+  li    a0, 12
+  bne   t0, t1, test_fail
+
   /* =========================================================================
    * Step 1: Read external CLINT mtime (0x0200_BFF8 / 0x0200_BFFC) & program
    *         external CLINT mtimecmp (0x0200_4000 / 0x0200_4004) = mtime + 250
    * ========================================================================= */
-  li    a5, 0x02000000
   li    a4, 0x0200BFF8
 read_mtime:
   lw    a1, 4(a4)        /* mtime_hi */
@@ -64,9 +72,9 @@ read_mtime:
   bne   t0, a3, test_fail
 
   /* =========================================================================
-   * Step 2: Enable MTIE + MIE and wait for external io_interrupt
+   * Step 2: Enable MEIE (bit 11 = 0x800) + MIE (bit 3) and wait for io_interrupt
    * ========================================================================= */
-  li    t0, 0x80
+  li    t0, 0x800
   csrw  mie, t0
   li    t0, 0x8
   csrs  mstatus, t0
@@ -85,18 +93,19 @@ irq_received:
   csrc  mstatus, t0
   csrw  mie, zero
 
-  /* Verify exactly 1 interrupt with mcause == 0x80000007 */
+  /* Verify exactly 1 interrupt with mcause == 0x8000000B (MEIP) */
   li    t0, 1
   li    a0, 4
   bne   s0, t0, test_fail
 
-  li    t0, 0x80000007
+  li    t0, 0x8000000B
   li    a0, 5
   bne   s1, t0, test_fail
 
-  /* Verify io_interrupt (mip.MTIP bit 7) has cleared */
+  /* Verify io_interrupt (mip.MEIP bit 11 = 0x800) has cleared */
   csrr  t0, mip
-  andi  t0, t0, 0x80
+  li    t1, 0x800
+  and   t0, t0, t1
   li    a0, 6
   bnez  t0, test_fail
 
@@ -141,6 +150,9 @@ irq_received:
   li    t1, 0xCAFEBABE
   li    a0, 11
   bne   t2, t1, test_fail
+
+  /* Flush dirty stack cache line via 4-beat AXI4 write-back burst */
+  fence.i
 
   /* =========================================================================
    * Step 5: Print "OPEN_ADDR_PASS\n" via external UART, write sentinel, halt
@@ -194,7 +206,7 @@ trap_handler:
   sw    t1, 4(sp)
 
   csrr  s1, mcause
-  li    t0, 0x80000007
+  li    t0, 0x8000000B
   bne   s1, t0, trap_unexpected
 
   /* Clear external CLINT timer interrupt: mtimecmp = 0xFFFF_FFFF_FFFF_FFFF */

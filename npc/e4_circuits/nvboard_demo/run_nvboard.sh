@@ -10,7 +10,8 @@ if [[ ! -f "$NVBOARD_HOME/build/nvboard.a" ]]; then
   make -C "$NVBOARD_HOME" nvboard-archive
 fi
 python3 "$NVBOARD_HOME/scripts/auto_pin_bind.py" "$DIR/e4_nvboard.nxdc" "$OUT/auto_bind.cpp"
-/usr/local/bin/verilator --cc --exe --build -j 0 -Wno-fatal --top-module e4_nvboard_top \
+VERILATOR="${VERILATOR:-$(command -v verilator || echo /usr/local/bin/verilator)}"
+"$VERILATOR" --cc --exe --build -j 0 -Wno-fatal --top-module e4_nvboard_top \
   --Mdir "$OUT/obj_dir" -o "$OUT/Ve4_nvboard_top" \
   -CFLAGS "-I$NVBOARD_HOME/usr/include -I/usr/include/SDL2" \
   -LDFLAGS "$NVBOARD_HOME/build/nvboard.a -lSDL2 -lSDL2_image -lSDL2_ttf" \

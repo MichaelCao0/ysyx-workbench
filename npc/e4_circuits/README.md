@@ -5,10 +5,10 @@
 
 ## 一键验证
 
-在 WSL 中运行：
+在 WSL 仓库根目录中运行：
 
 ```bash
-cd /home/michaelcao/ysyx-workbench/npc/e4_circuits
+cd npc/e4_circuits
 bash run_all.sh
 ```
 

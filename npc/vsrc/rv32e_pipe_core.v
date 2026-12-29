@@ -5,11 +5,12 @@
 // - Wrong-path ICache miss gating on ex_flush/intr_take & ICache RRESP error propagation
 // - Full EX-to-EX / MEM-to-EX / WB-to-ID forwarding, load-use & CSR/system hazard stalls
 // - Full M-mode CSRs with WARL masks, RO CSR write trap, misaligned PC trap, clean trap/halt
-// - Precise Machine Timer Interrupt (MTIP, mcause=0x80000007) with DiffTest handshake
+// - Precise Machine Timer (MTIP, mcause=0x80000007) / External (MEIP, mcause=0x8000000B) IRQ
 module rv32e_pipe_core #(
-  parameter [31:0]  RESET_PC   = 32'h80000000,
-  parameter [31:0]  MARCHID    = 32'h6d696368,
-  parameter integer BP_ENTRIES = 128
+  parameter [31:0]  RESET_PC        = 32'h80000000,
+  parameter [31:0]  MARCHID         = 32'h6d696368,
+  parameter integer BP_ENTRIES      = 128,
+  parameter integer EXT_IRQ_AS_MEIP = 0
 ) (
   input          clock,
   input          reset,
@@ -180,11 +181,21 @@ module rv32e_pipe_core #(
 
   // =========================================================================
   // Interrupt & MEM Stall Signals
+  // - EXT_IRQ_AS_MEIP == 0: io_interrupt -> MTIP (bit 7, mcause=0x8000_0007),
+  //   mie writable mask = 32'h0000_0080 (preserves Stage B/Dir-B NEMU DiffTest).
+  // - EXT_IRQ_AS_MEIP != 0: io_interrupt -> MEIP (bit 11, mcause=0x8000_000B),
+  //   mie writable mask = 32'h0000_0880 (both MEIE bit 11 and MTIE bit 7).
   // =========================================================================
-  wire intr_pending  = csr_mstatus[3] && csr_mie[7] && io_interrupt;
-  wire intr_id_stall = intr_pending && !stop_fetch_r;
-  wire intr_take     = intr_pending && !stop_fetch_r &&
-                       !id_ex_valid && !ex_mem_valid && !mem_wb_valid;
+  wire        irq_meip      = (EXT_IRQ_AS_MEIP != 0) ? io_interrupt : 1'b0;
+  wire        irq_mtip      = (EXT_IRQ_AS_MEIP != 0) ? 1'b0         : io_interrupt;
+  wire        meip_pending  = csr_mstatus[3] && csr_mie[11] && irq_meip;
+  wire        mtip_pending  = csr_mstatus[3] && csr_mie[7]  && irq_mtip;
+  wire        intr_pending  = meip_pending || mtip_pending;
+  wire [31:0] intr_cause    = meip_pending ? 32'h8000_000B : 32'h8000_0007;
+  wire [31:0] mie_wr_mask   = (EXT_IRQ_AS_MEIP != 0) ? 32'h0000_0880 : 32'h0000_0080;
+  wire        intr_id_stall = intr_pending && !stop_fetch_r;
+  wire        intr_take     = intr_pending && !stop_fetch_r &&
+                              !id_ex_valid && !ex_mem_valid && !mem_wb_valid;
 
   wire mem_need_dcache = ex_mem_valid && !ex_mem_is_fatal && (ex_mem_is_load || ex_mem_is_store);
   wire mem_need_flush  = ex_mem_valid && !ex_mem_is_fatal && ex_mem_is_fence_i;
@@ -372,7 +383,7 @@ module rv32e_pipe_core #(
       12'h340: ex_csr_rdata = csr_mscratch;
       12'h341: ex_csr_rdata = csr_mepc;
       12'h342: ex_csr_rdata = csr_mcause;
-      12'h344: ex_csr_rdata = {24'd0, io_interrupt, 7'd0};
+      12'h344: ex_csr_rdata = {20'd0, irq_meip, 3'd0, irq_mtip, 7'd0};
       12'hB00: ex_csr_rdata = mcycle_r[31:0];
       12'hB80: ex_csr_rdata = mcycle_r[63:32];
       12'hB02: ex_csr_rdata = perf_insts_r[31:0];
@@ -723,16 +734,16 @@ module rv32e_pipe_core #(
           if_err_buf_r  <= io_ifu_respErr;
         end
       end else if (intr_take) begin
-        // Precise Machine Timer Interrupt entry (back-end completely drained)
+        // Precise Machine Interrupt entry (MEIP or MTIP; back-end completely drained)
         csr_mepc         <= if_id_valid ? if_id_pc : pc_r;
-        csr_mcause       <= 32'h8000_0007;
+        csr_mcause       <= intr_cause;
         csr_mstatus      <= 32'h0000_1800 | {24'd0, csr_mstatus[3], 3'b000, 1'b0, 3'b000};
         pc_r             <= csr_mtvec;
         if_id_valid      <= 1'b0;
         if_done_r        <= 1'b0;
         ras_sp_r         <= if_id_valid ? if_id_ras_sp : ras_sp_r;
         dbg_intr_taken_r <= 1'b1;
-        dbg_intr_cause_r <= 32'h8000_0007;
+        dbg_intr_cause_r <= intr_cause;
         dbg_next_pc_r    <= csr_mtvec;
       end else begin
         // -------------------------------------------------------------------
@@ -809,7 +820,7 @@ module rv32e_pipe_core #(
             end else if (ex_csr_wen) begin
               case (id_ex_csr_addr)
                 12'h300: csr_mstatus  <= 32'h0000_1800 | (ex_csr_wdata & 32'h0000_0088);
-                12'h304: csr_mie      <= ex_csr_wdata & 32'h0000_0080;
+                12'h304: csr_mie      <= ex_csr_wdata & mie_wr_mask;
                 12'h305: csr_mtvec    <= ex_csr_wdata & ~32'h3;
                 12'h340: csr_mscratch <= ex_csr_wdata;
                 12'h341: csr_mepc     <= ex_csr_wdata & ~32'h3;

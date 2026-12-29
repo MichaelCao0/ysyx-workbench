@@ -76,10 +76,12 @@ struct Axi4BurstChecker {
   uint64_t aw_handshakes = 0;
   uint64_t w_handshakes = 0;
   uint64_t b_handshakes = 0;
+  uint64_t coupled_aw_w = 0;
 };
 
 struct Axi4BurstSlave {
   bool rand_delay = false;
+  bool strict_apb_write = false;
   uint32_t lfsr = 0xACE1u;
 
   uint32_t ar_delay = 0;
@@ -237,11 +239,6 @@ static uint32_t slave_read_word(const uint32_t addr, bool* mapped_out) {
     return 0u;
   }
 
-  // External AM IOE (VGA/KBD sink for ioe_init in AM benchmarks)
-  if (aligned == kKbdAddr || aligned == kVgaCtlAddr || aligned == kVgaSyncAddr || in_fb(aligned, 4u)) {
-    return true;
-  }
-
   // External arbitrary test MMIO (0x4000_0000 .. 0x4000_00FF)
   if (aligned >= kTestMmioBase && aligned < kTestMmioBase + kTestMmioSize) {
     ++g_mmio4000.ar_cnt;
@@ -388,9 +385,15 @@ static void drive_external_inputs(Vysyx_26070001* const top) {
   top->io_master_rlast   = (g_slave.r_active && g_slave.r_beat == g_slave.r_len) ? 1 : 0;
   top->io_master_rid     = g_slave.r_id;
 
-  top->io_master_awready = (!g_slave.aw_active && !g_slave.b_active && g_slave.aw_delay == 0u) ? 1 : 0;
-  top->io_master_wready  = (((g_slave.aw_active) || (!g_slave.aw_active && !g_slave.w0_buffered)) &&
-                            !g_slave.b_active && g_slave.w_delay == 0u) ? 1 : 0;
+  if (!g_slave.strict_apb_write) {
+    top->io_master_awready = (!g_slave.aw_active && !g_slave.b_active && g_slave.aw_delay == 0u) ? 1 : 0;
+    top->io_master_wready  = (((g_slave.aw_active) || (!g_slave.aw_active && !g_slave.w0_buffered)) &&
+                              !g_slave.b_active && g_slave.w_delay == 0u) ? 1 : 0;
+  } else {
+    // Coupled mode driven after initial eval() in single_cycle() (AXI4ToAPB semantics)
+    top->io_master_awready = 0;
+    top->io_master_wready  = 0;
+  }
   top->io_master_bvalid  = (g_slave.b_active && g_slave.b_delay == 0u) ? 1 : 0;
   top->io_master_bresp   = g_slave.b_active ? g_slave.b_resp : 0u;
   top->io_master_bid     = g_slave.b_id;
@@ -459,6 +462,29 @@ static bool single_cycle(Vysyx_26070001* const top) {
   drive_external_inputs(top);
   top->clock = 0;
   top->eval();
+
+  if (g_slave.strict_apb_write) {
+    // Strict ysyxSoC/AXI4ToAPB coupled write handshake:
+    // Both awready and wready require awvalid && wvalid simultaneously on beat 0!
+    const bool awv0 = (top->io_master_awvalid != 0);
+    const bool wv0  = (top->io_master_wvalid != 0);
+    if (!g_slave.aw_active && !g_slave.b_active) {
+      const bool coupled = awv0 && wv0 && (g_slave.aw_delay == 0u);
+      top->io_master_awready = coupled ? 1 : 0;
+      top->io_master_wready  = coupled ? 1 : 0;
+    } else {
+      top->io_master_awready = 0;
+      top->io_master_wready  = (g_slave.aw_active && !g_slave.b_active && g_slave.w_delay == 0u) ? 1 : 0;
+    }
+    top->eval();
+    ++g_chk.checks;
+    if ((top->io_master_awvalid != 0) != awv0 || (top->io_master_wvalid != 0) != wv0) {
+      std::fprintf(stderr, "AXI4 VIOLATION (ready->valid combinational dependency) at cycle %llu\n",
+                   static_cast<unsigned long long>(g_cycles));
+      ++g_chk.violations;
+      return false;
+    }
+  }
 
   if (!check_axi4_protocol(top)) return false;
 
@@ -621,6 +647,9 @@ static bool single_cycle(Vysyx_26070001* const top) {
   }
 
   // AW handshake
+  if (awvalid && awready && wvalid && wready) {
+    ++g_chk.coupled_aw_w;
+  }
   if (awvalid && awready) {
     ++g_chk.aw_handshakes;
     ++g_chk.checks;
@@ -809,6 +838,8 @@ int main(int argc, char** argv) {
   for (int i = 1; i < argc; ++i) {
     if (std::strcmp(argv[i], "--rand-delay") == 0) {
       g_slave.rand_delay = true;
+    } else if (std::strcmp(argv[i], "--strict-apb-write") == 0) {
+      g_slave.strict_apb_write = true;
     } else if (std::strcmp(argv[i], "--echo-uart") == 0) {
       g_echo_uart = true;
     } else if (std::strcmp(argv[i], "--open-addr-check") == 0) {
@@ -828,7 +859,7 @@ int main(int argc, char** argv) {
   }
 
   if (img_path == nullptr) {
-    std::fprintf(stderr, "Usage: %s <image.bin> [--rand-delay] [--echo-uart] [--open-addr-check] [--microbench-check] [--max-cycles N]\n", argv[0]);
+    std::fprintf(stderr, "Usage: %s <image.bin> [--rand-delay] [--strict-apb-write] [--echo-uart] [--open-addr-check] [--microbench-check] [--max-cycles N]\n", argv[0]);
     return 2;
   }
 
@@ -896,6 +927,15 @@ int main(int argc, char** argv) {
 
   bool ok = halted && !axi_failed && (exit_a0 == 0u) && (g_chk.violations == 0u);
 
+  if (g_slave.strict_apb_write) {
+    if (g_chk.aw_handshakes == 0u || g_chk.coupled_aw_w != g_chk.aw_handshakes) {
+      std::fprintf(stderr, "STRICT_APB_WRITE FAIL: coupled_aw_w=%llu aw_handshakes=%llu\n",
+                   static_cast<unsigned long long>(g_chk.coupled_aw_w),
+                   static_cast<unsigned long long>(g_chk.aw_handshakes));
+      ok = false;
+    }
+  }
+
   if (open_addr_check) {
     const bool clint_ok = (g_clint.ar_cnt > 0u) && (g_clint.aw_cnt > 0u);
     const bool irq_ok = (g_clint.irq_rises >= 1u) && (g_clint.irq_cycles > 0u) && (top->io_interrupt == 0);
@@ -932,7 +972,7 @@ int main(int argc, char** argv) {
   }
 
   if (ok) {
-    std::printf("TAPEOUT SIM PASS: pc=0x%08x a0=0 cycles=%llu axi_checks=%llu violations=%llu (AR=%llu R=%llu AW=%llu W=%llu B=%llu ar_bursts=%llu aw_bursts=%llu)\n",
+    std::printf("TAPEOUT SIM PASS: pc=0x%08x a0=0 cycles=%llu axi_checks=%llu violations=%llu (AR=%llu R=%llu AW=%llu W=%llu B=%llu ar_bursts=%llu aw_bursts=%llu coupled_aw_w=%llu)\n",
                 halt_pc,
                 (unsigned long long)g_cycles,
                 (unsigned long long)g_chk.checks,
@@ -943,7 +983,8 @@ int main(int argc, char** argv) {
                 (unsigned long long)g_chk.w_handshakes,
                 (unsigned long long)g_chk.b_handshakes,
                 (unsigned long long)g_chk.ar_bursts,
-                (unsigned long long)g_chk.aw_bursts);
+                (unsigned long long)g_chk.aw_bursts,
+                (unsigned long long)g_chk.coupled_aw_w);
   } else {
     std::fprintf(stderr, "TAPEOUT SIM FAIL: halted=%d pc=0x%08x a0=0x%08x cycles=%llu axi_failed=%d violations=%llu decerr(r=%llu w=%llu)\n",
                  halted ? 1 : 0, halt_pc, exit_a0,

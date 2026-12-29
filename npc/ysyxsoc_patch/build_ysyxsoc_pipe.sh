@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
-NPC_DIR=$(cd "$SCRIPT_DIR/.." && pwd)
-ROOT=$(cd "$NPC_DIR/.." && pwd)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
+NPC_DIR="$REPO_ROOT/npc"
+ROOT="$REPO_ROOT"
 SOC="$ROOT/ysyxSoC"
 OUT="$NPC_DIR/build/ysyxsoc_pipe"
-VERILATOR="${VERILATOR:-/usr/local/bin/verilator}"
+VERILATOR="${VERILATOR:-$(command -v verilator || echo /usr/local/bin/verilator)}"
 mkdir -p "$OUT"
 
 # Strict -Wall lint check on our new/edited Verilog modules

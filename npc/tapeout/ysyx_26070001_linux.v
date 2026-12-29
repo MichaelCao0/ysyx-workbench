@@ -12,7 +12,9 @@
 // - Zero dbg_*/perf_* top-level ports, zero latches, posedge-only clocking.
 // =========================================================================
 module ysyx_26070001_linux #(
-  parameter integer CLINT_DIV = 8
+  parameter integer CLINT_DIV = 8,
+  parameter integer IC_SETS   = 256,
+  parameter integer DC_SETS   = 256
 ) (
   input          clock,
   input          reset,
@@ -113,7 +115,9 @@ module ysyx_26070001_linux #(
   assign io_slave_rid     = 4'd0;
 
   ysyx_26070001_linux_top #(
-    .CLINT_DIV (CLINT_DIV)
+    .CLINT_DIV (CLINT_DIV),
+    .IC_SETS   (IC_SETS),
+    .DC_SETS   (DC_SETS)
   ) u_linux_top (
     .clock                   (clock),
     .reset                   (reset),
@@ -191,18 +195,20 @@ module ysyx_26070001_linux #(
 endmodule
 
 /* verilator lint_off DECLFILENAME */
-// Top-level synthesizable RV32IMAC + Sv32 Linux SoC Processo
+// Top-level synthesizable RV32IMAC + Sv32 Linux SoC Processor
 // Integrates:
 // - ysyx_26070001_linux_core       (5-stage RV32IMAC + M/S/U + IF predecode + Tournament Gshare/Bimodal +
 //                        256-entry ASID/Priv BTB + 16-entry Spec/Checkpointed RAS + RVC fetch buffer)
 // - ysyx_26070001_linux_mmu        (32-entry I-TLB + 32-entry D-TLB + NRU + selective sfence.vma + Sv32 PTW)
 // - ysyx_26070001_linux_plic_clint (on-chip CLINT @ 0x0200_0000 + 32-source PLIC @ 0x0C00_0000)
-// - 16 KiB 2-way ICache (256 sets x 2 ways x 32B line, 1-cycle dual-word hit + 1-line next-line prefetch)
-// - 16 KiB 2-way WB-DCache (256 sets x 2 ways x 32B line, 1-cycle hit, 1-line non-blocking WB buffer,
-//                           PTW-coherent incl. WB-buffer read forwarding, fence.i flush)
+// - Parameterized 2-way ICache (default 256 sets = 16 KiB, 32B line, 1-cycle dual-word hit + 1-line next-line prefetch)
+// - Parameterized 2-way WB-DCache (default 256 sets = 16 KiB, 32B line, 1-cycle hit, 1-line non-blocking WB buffer,
+//                                  PTW-coherent incl. WB-buffer read forwarding, fence.i flush)
 // - Full-duplex AXI4 Master with independent zero-wait Read (AR/R) and Write (AW/W/B) arbiters
 module ysyx_26070001_linux_top #(
-  parameter integer CLINT_DIV = 8
+  parameter integer CLINT_DIV = 8,
+  parameter integer IC_SETS   = 256,
+  parameter integer DC_SETS   = 256
 ) (
   input         clock,
   input         reset,
@@ -609,16 +615,23 @@ module ysyx_26070001_linux_top #(
   );
 
   // =========================================================================
-  // 16 KiB 2-Way Set-Associative ICache (256 sets x 2 ways x 32 B/line)
-  // + 1-Line Next-Line Prefetch Stream Buffe
+  // Parameterized 2-Way Set-Associative ICache (IC_SETS x 2 ways x 32 B/line)
+  // + 1-Line Next-Line Prefetch Stream Buffer
   // =========================================================================
-  reg [255:0] ic_data0 [0:255];
-  reg [255:0] ic_data1 [0:255];
-  reg [18:0]  ic_tag0  [0:255];
-  reg [18:0]  ic_tag1  [0:255];
-  reg [255:0] ic_val0_r;
-  reg [255:0] ic_val1_r;
-  reg [255:0] ic_lru_r;
+  localparam integer IC_IDX_BITS = $clog2(IC_SETS);
+  localparam integer IC_TAG_BITS = 27 - IC_IDX_BITS;
+  localparam integer DC_IDX_BITS = $clog2(DC_SETS);
+  localparam integer DC_TAG_BITS = 27 - DC_IDX_BITS;
+  localparam [DC_IDX_BITS:0] DC_FLUSH_LAST = {1'b1, {DC_IDX_BITS{1'b1}}};
+  localparam [DC_IDX_BITS:0] DC_FLUSH_ONE  = {{DC_IDX_BITS{1'b0}}, 1'b1};
+
+  reg [255:0]           ic_data0 [0:IC_SETS-1];
+  reg [255:0]           ic_data1 [0:IC_SETS-1];
+  reg [IC_TAG_BITS-1:0] ic_tag0  [0:IC_SETS-1];
+  reg [IC_TAG_BITS-1:0] ic_tag1  [0:IC_SETS-1];
+  reg [IC_SETS-1:0]     ic_val0_r;
+  reg [IC_SETS-1:0]     ic_val1_r;
+  reg [IC_SETS-1:0]     ic_lru_r;
 
   localparam [1:0] IC_IDLE = 2'd0;
   localparam [1:0] IC_AR   = 2'd1;
@@ -635,7 +648,7 @@ module ysyx_26070001_linux_top #(
   reg         ic_err_acc_r;
   reg         ic_aborted_r;
 
-  // 1-Line ICache Prefetch Stream Buffe
+  // 1-Line ICache Prefetch Stream Buffer
   localparam [1:0] PF_IDLE = 2'd0;
   localparam [1:0] PF_AR   = 2'd1;
   localparam [1:0] PF_R    = 2'd2;
@@ -649,18 +662,18 @@ module ysyx_26070001_linux_top #(
   reg [255:0] pf_data_r;
 
   // =========================================================================
-  // 16 KiB 2-Way Set-Associative WB-DCache (256 sets x 2 ways x 32 B/line)
+  // Parameterized 2-Way Set-Associative WB-DCache (DC_SETS x 2 ways x 32 B/line)
   // + 1-Line Non-Blocking Write Buffer (PTW-Coherent!)
   // =========================================================================
-  reg [255:0] dc_data0 [0:255];
-  reg [255:0] dc_data1 [0:255];
-  reg [18:0]  dc_tag0  [0:255];
-  reg [18:0]  dc_tag1  [0:255];
-  reg [255:0] dc_val0_r;
-  reg [255:0] dc_val1_r;
-  reg [255:0] dc_dirty0_r;
-  reg [255:0] dc_dirty1_r;
-  reg [255:0] dc_lru_r;
+  reg [255:0]           dc_data0 [0:DC_SETS-1];
+  reg [255:0]           dc_data1 [0:DC_SETS-1];
+  reg [DC_TAG_BITS-1:0] dc_tag0  [0:DC_SETS-1];
+  reg [DC_TAG_BITS-1:0] dc_tag1  [0:DC_SETS-1];
+  reg [DC_SETS-1:0]     dc_val0_r;
+  reg [DC_SETS-1:0]     dc_val1_r;
+  reg [DC_SETS-1:0]     dc_dirty0_r;
+  reg [DC_SETS-1:0]     dc_dirty1_r;
+  reg [DC_SETS-1:0]     dc_lru_r;
 
   localparam [3:0] DC_IDLE       = 4'd0;
   localparam [3:0] DC_REFILL_AR  = 4'd1;
@@ -668,37 +681,38 @@ module ysyx_26070001_linux_top #(
   localparam [3:0] DC_UNC_AR     = 4'd3;
   localparam [3:0] DC_UNC_R      = 4'd4;
   localparam [3:0] DC_UNC_AW     = 4'd5;
-  localparam [3:0] DC_UNC_W      = 4'd6;
-  localparam [3:0] DC_UNC_B      = 4'd7;
-  localparam [3:0] DC_FLUSH_SCAN = 4'd8;
-  localparam [3:0] DC_FLUSH_AW   = 4'd9;
-  localparam [3:0] DC_FLUSH_W    = 4'd10;
-  localparam [3:0] DC_FLUSH_B    = 4'd11;
-  localparam [3:0] DC_FLUSH_DONE = 4'd12;
+  localparam [3:0] DC_UNC_B      = 4'd6;
+  localparam [3:0] DC_FLUSH_SCAN = 4'd7;
+  localparam [3:0] DC_FLUSH_AW   = 4'd8;
+  localparam [3:0] DC_FLUSH_B    = 4'd9;
+  localparam [3:0] DC_FLUSH_DONE = 4'd10;
 
-  reg [3:0]  dc_state_r;
-  reg        dc_is_ptw_r;
-  reg        dc_we_r;
-  reg [31:0] dc_pa_r;
-  reg [31:0] dc_wdata_r;
-  reg [3:0]  dc_wstrb_r;
-  reg [1:0]  dc_size_r;
-  reg        dc_vic_way_r;
-  reg [2:0]  dc_beat_r;
-  reg        dc_resp_sent_r;
-  reg        dc_err_acc_r;
-  reg [8:0]  dc_flush_idx_r; // [8]=way, [7:0]=set
+  reg [3:0]           dc_state_r;
+  reg                 dc_is_ptw_r;
+  reg                 dc_we_r;
+  reg [31:0]          dc_pa_r;
+  reg [31:0]          dc_wdata_r;
+  reg [3:0]           dc_wstrb_r;
+  reg [1:0]           dc_size_r;
+  reg                 dc_vic_way_r;
+  reg [2:0]           dc_beat_r;
+  reg                 dc_aw_done_r;
+  reg                 dc_w_done_r;
+  reg                 dc_resp_sent_r;
+  reg                 dc_err_acc_r;
+  reg [DC_IDX_BITS:0] dc_flush_idx_r; // [DC_IDX_BITS]=way, [DC_IDX_BITS-1:0]=set
 
   // 1-Line Non-Blocking Write Buffer FSM
   localparam [1:0] WB_IDLE = 2'd0;
   localparam [1:0] WB_AW   = 2'd1;
-  localparam [1:0] WB_W    = 2'd2;
-  localparam [1:0] WB_B    = 2'd3;
+  localparam [1:0] WB_B    = 2'd2;
 
   reg [1:0]   wb_state_r;
   reg [26:0]  wb_line_r;
   reg [255:0] wb_data_r;
   reg [2:0]   wb_beat_r;
+  reg         wb_aw_done_r;
+  reg         wb_w_done_r;
   wire        wb_busy = (wb_state_r != WB_IDLE);
 
   // =========================================================================
@@ -728,9 +742,9 @@ module ysyx_26070001_linux_top #(
   // =========================================================================
   // ICache & Prefetch Lookup (supports Hit-Under-Miss & Streaming Early Restart)
   // =========================================================================
-  wire [7:0]   ic_set      = ic_paddr_w[12:5];
-  wire [18:0]  ic_tag      = ic_paddr_w[31:13];
-  wire [26:0]  ic_line     = ic_paddr_w[31:5];
+  wire [IC_IDX_BITS-1:0] ic_set   = ic_paddr_w[4+IC_IDX_BITS:5];
+  wire [IC_TAG_BITS-1:0] ic_tag   = ic_paddr_w[31:5+IC_IDX_BITS];
+  wire [26:0]            ic_line  = ic_paddr_w[31:5];
   wire [2:0]   ic_woff     = ic_paddr_w[4:2];
   wire [2:0]   ic_woff_p1  = ic_woff + 3'd1;
   wire         ic_is_ram   = is_ram_hi(ic_paddr_w[31:27]);
@@ -768,25 +782,25 @@ module ysyx_26070001_linux_top #(
   wire [3:0]  d_wstrb_cur = core_dc_wstrb;
   wire [1:0]  d_size_cur  = d_sel_ptw ? 2'd2 : core_dc_size;
 
-  wire [7:0]   dc_set      = d_pa_cur[12:5];
-  wire [18:0]  dc_tag      = d_pa_cur[31:13];
-  wire [26:0]  dc_line     = d_pa_cur[31:5];
-  wire [2:0]   dc_woff     = d_pa_cur[4:2];
-  wire         dc_is_ram   = is_ram_hi(d_pa_cur[31:27]);
-  wire         dc_is_clint = is_clint_hi(d_pa_cur[31:16]);
-  wire         dc_is_plic  = is_plic_hi(d_pa_cur[31:22]);
-  wire         dc_hit0     = dc_val0_r[dc_set] && (dc_tag0[dc_set] == dc_tag);
-  wire         dc_hit1     = dc_val1_r[dc_set] && (dc_tag1[dc_set] == dc_tag);
-  wire         dc_wb_match = wb_busy && dc_is_ram && (dc_line == wb_line_r);
-  wire         dc_wb_rd_hit= d_req_any && !d_we_cur && dc_wb_match;
-  wire         dc_fast_hit = d_req_any && dc_is_ram && (dc_hit0 || dc_hit1);
-  wire         dc_onchip   = d_req_any && (dc_is_clint || dc_is_plic);
+  wire [DC_IDX_BITS-1:0] dc_set      = d_pa_cur[4+DC_IDX_BITS:5];
+  wire [DC_TAG_BITS-1:0] dc_tag      = d_pa_cur[31:5+DC_IDX_BITS];
+  wire [26:0]            dc_line     = d_pa_cur[31:5];
+  wire [2:0]             dc_woff     = d_pa_cur[4:2];
+  wire                   dc_is_ram   = is_ram_hi(d_pa_cur[31:27]);
+  wire                   dc_is_clint = is_clint_hi(d_pa_cur[31:16]);
+  wire                   dc_is_plic  = is_plic_hi(d_pa_cur[31:22]);
+  wire                   dc_hit0     = dc_val0_r[dc_set] && (dc_tag0[dc_set] == dc_tag);
+  wire                   dc_hit1     = dc_val1_r[dc_set] && (dc_tag1[dc_set] == dc_tag);
+  wire                   dc_wb_match = wb_busy && dc_is_ram && (dc_line == wb_line_r);
+  wire                   dc_wb_rd_hit= d_req_any && !d_we_cur && dc_wb_match;
+  wire                   dc_fast_hit = d_req_any && dc_is_ram && (dc_hit0 || dc_hit1);
+  wire                   dc_onchip   = d_req_any && (dc_is_clint || dc_is_plic);
 
-  wire         dc_miss_vic   = !dc_val0_r[dc_set] ? 1'b0 :
-                               (!dc_val1_r[dc_set] ? 1'b1 : dc_lru_r[dc_set]);
-  wire         dc_vic_dirty  = dc_miss_vic ? (dc_val1_r[dc_set] && dc_dirty1_r[dc_set])
-                                           : (dc_val0_r[dc_set] && dc_dirty0_r[dc_set]);
-  wire [18:0]  dc_vic_tag    = dc_miss_vic ? dc_tag1[dc_set] : dc_tag0[dc_set];
+  wire                   dc_miss_vic   = !dc_val0_r[dc_set] ? 1'b0 :
+                                         (!dc_val1_r[dc_set] ? 1'b1 : dc_lru_r[dc_set]);
+  wire                   dc_vic_dirty  = dc_miss_vic ? (dc_val1_r[dc_set] && dc_dirty1_r[dc_set])
+                                                     : (dc_val0_r[dc_set] && dc_dirty0_r[dc_set]);
+  wire [DC_TAG_BITS-1:0] dc_vic_tag    = dc_miss_vic ? dc_tag1[dc_set] : dc_tag0[dc_set];
 
   // Stall DC miss launch if it needs WB buffer while WB is busy, writes a line currently in WB,
   // or performs an uncached write while WB is busy
@@ -807,9 +821,9 @@ module ysyx_26070001_linux_top #(
   // =========================================================================
   // Completion & Handshake Wires
   // =========================================================================
-  wire [7:0]  dc_r_set    = dc_pa_r[12:5];
-  wire [2:0]  dc_r_woff   = dc_pa_r[4:2];
-  wire [7:0]  ic_r_set    = ic_req_pa_r[12:5];
+  wire [DC_IDX_BITS-1:0] dc_r_set    = dc_pa_r[4+DC_IDX_BITS:5];
+  wire [2:0]             dc_r_woff   = dc_pa_r[4:2];
+  wire [IC_IDX_BITS-1:0] ic_r_set    = ic_req_pa_r[4+IC_IDX_BITS:5];
 
   wire ic_r_last_fire = ic_ar_grant && (ic_state_r == IC_R) && io_master_rvalid &&
                         (ic_req_cached_r ? (io_master_rlast || (ic_beat_r == 3'd7)) : 1'b1);
@@ -838,28 +852,46 @@ module ysyx_26070001_linux_top #(
 
   wire         pf_trig_ic_hit = ic_way_hit || (ic_pf_hit && (ic_state_r == IC_IDLE));
   wire         pf_trig_ic_fin = ic_r_last_fire && ic_req_cached_r && !ic_r_err_final;
-  wire [26:0]  pf_base_line   = pf_trig_ic_hit ? ic_line : ic_req_pa_r[31:5];
-  wire [26:0]  pf_cand_line   = pf_base_line + 27'd1;
-  wire [7:0]   pf_cand_set    = pf_cand_line[7:0];
-  wire [18:0]  pf_cand_tag    = pf_cand_line[26:8];
-  wire         pf_cand_in_ic  = (ic_val0_r[pf_cand_set] && (ic_tag0[pf_cand_set] == pf_cand_tag)) ||
-                                (ic_val1_r[pf_cand_set] && (ic_tag1[pf_cand_set] == pf_cand_tag)) ||
-                                (ic_r_last_fire && ic_req_cached_r && !ic_r_err_final &&
-                                 (pf_cand_line == ic_req_pa_r[31:5]));
-  wire         pf_cand_in_pf  = pf_valid_r && (pf_line_r == pf_cand_line) && !ic_pf_hit;
-  wire         pf_cand_in_wb  = wb_busy && (wb_line_r == pf_cand_line);
-  wire         pf_cand_ok     = (pf_trig_ic_hit || pf_trig_ic_fin) && (pf_base_line[6:0] != 7'h7F) &&
-                                !pf_cand_in_ic && !pf_cand_in_pf && !pf_cand_in_wb &&
-                                (pf_state_r == PF_IDLE) && !fencei_req;
+  wire [26:0]            pf_base_line   = pf_trig_ic_hit ? ic_line : ic_req_pa_r[31:5];
+  wire [26:0]            pf_cand_line   = pf_base_line + 27'd1;
+  wire [IC_IDX_BITS-1:0] pf_cand_set    = pf_cand_line[IC_IDX_BITS-1:0];
+  wire [IC_TAG_BITS-1:0] pf_cand_tag    = pf_cand_line[26:IC_IDX_BITS];
+  wire                   pf_cand_in_ic  = (ic_val0_r[pf_cand_set] && (ic_tag0[pf_cand_set] == pf_cand_tag)) ||
+                                          (ic_val1_r[pf_cand_set] && (ic_tag1[pf_cand_set] == pf_cand_tag)) ||
+                                          (ic_r_last_fire && ic_req_cached_r && !ic_r_err_final &&
+                                           (pf_cand_line == ic_req_pa_r[31:5]));
+  wire                   pf_cand_in_pf  = pf_valid_r && (pf_line_r == pf_cand_line) && !ic_pf_hit;
+  wire                   pf_cand_in_wb  = wb_busy && (wb_line_r == pf_cand_line);
+  wire                   pf_cand_ok     = (pf_trig_ic_hit || pf_trig_ic_fin) && (pf_base_line[6:0] != 7'h7F) &&
+                                          !pf_cand_in_ic && !pf_cand_in_pf && !pf_cand_in_wb &&
+                                          (pf_state_r == PF_IDLE) && !fencei_req;
 
-  wire [7:0]  fl_set      = dc_flush_idx_r[7:0];
-  wire        fl_way      = dc_flush_idx_r[8];
-  wire [18:0] fl_tag      = fl_way ? dc_tag1[fl_set] : dc_tag0[fl_set];
-  wire        fl_is_dirty = fl_way ? (dc_val1_r[fl_set] && dc_dirty1_r[fl_set])
-                                   : (dc_val0_r[fl_set] && dc_dirty0_r[fl_set]);
-  wire [31:0] fl_wdata    = get_line_word(fl_way ? dc_data1[fl_set] : dc_data0[fl_set], dc_beat_r);
-  wire [31:0] wb_wdata    = get_line_word(wb_data_r, wb_beat_r);
-  wire [2:0]  dc_unc_axi_size = ((dc_size_r == 2'd1) && (dc_pa_r[1:0] == 2'b01)) ? 3'd2 : {1'b0, dc_size_r};
+  wire [DC_IDX_BITS-1:0] fl_set         = dc_flush_idx_r[DC_IDX_BITS-1:0];
+  wire                   fl_way         = dc_flush_idx_r[DC_IDX_BITS];
+  wire [DC_TAG_BITS-1:0] fl_tag         = fl_way ? dc_tag1[fl_set] : dc_tag0[fl_set];
+  wire                   fl_is_dirty    = fl_way ? (dc_val1_r[fl_set] && dc_dirty1_r[fl_set])
+                                                 : (dc_val0_r[fl_set] && dc_dirty0_r[fl_set]);
+  wire [31:0]            fl_wdata       = get_line_word(fl_way ? dc_data1[fl_set] : dc_data0[fl_set], dc_beat_r);
+  wire [31:0]            wb_wdata       = get_line_word(wb_data_r, wb_beat_r);
+  wire [2:0]             dc_unc_axi_size= ((dc_size_r == 2'd1) && (dc_pa_r[1:0] == 2'b01)) ? 3'd2 : {1'b0, dc_size_r};
+  wire [31:0]            dc_unc_axi_addr= (dc_unc_axi_size == 3'd2) ? {dc_pa_r[31:2], 2'b00} :
+                                          (dc_unc_axi_size == 3'd1) ? {dc_pa_r[31:1], 1'b0}  : dc_pa_r;
+
+  // AMBA AXI4 §A3.3.1 independent AW / W handshake tracking for WB, UNC, and FLUSH writes
+  wire wb_aw_fire         = wb_aw_grant    && (wb_state_r == WB_AW)       && !wb_aw_done_r && io_master_awready;
+  wire wb_w_fire          = wb_aw_grant    && (wb_state_r == WB_AW)       && !wb_w_done_r  && io_master_wready;
+  wire wb_aw_done_next    = wb_aw_done_r   || wb_aw_fire;
+  wire wb_w_done_next     = wb_w_done_r    || (wb_w_fire && (wb_beat_r == 3'd7));
+
+  wire unc_aw_fire        = unc_aw_grant   && (dc_state_r == DC_UNC_AW)   && !dc_aw_done_r && io_master_awready;
+  wire unc_w_fire         = unc_aw_grant   && (dc_state_r == DC_UNC_AW)   && !dc_w_done_r  && io_master_wready;
+  wire unc_aw_done_next   = dc_aw_done_r   || unc_aw_fire;
+  wire unc_w_done_next    = dc_w_done_r    || unc_w_fire;
+
+  wire flush_aw_fire      = flush_aw_grant && (dc_state_r == DC_FLUSH_AW) && !dc_aw_done_r && io_master_awready;
+  wire flush_w_fire       = flush_aw_grant && (dc_state_r == DC_FLUSH_AW) && !dc_w_done_r  && io_master_wready;
+  wire flush_aw_done_next = dc_aw_done_r   || flush_aw_fire;
+  wire flush_w_done_next  = dc_w_done_r    || (flush_w_fire && (dc_beat_r == 3'd7));
 
   // Next-cycle Read Arbiter Demand & Prefetch Launch Gating
   wire ar_free_next = (ar_owner_r == AR_NONE) ||
@@ -882,11 +914,11 @@ module ysyx_26070001_linux_top #(
   // Next-cycle Write Arbiter Demand
   wire aw_free_next   = (aw_owner_r == AW_NONE) || wb_b_fire || dc_unc_b_fire || flush_b_fire;
   wire dc_enter_flush = (dc_state_r == DC_FLUSH_SCAN) && fl_is_dirty;
-  wire wb_aw_next     = (wb_state_r == WB_AW) || (wb_state_r == WB_W) ||
+  wire wb_aw_next     = (wb_state_r == WB_AW) ||
                         ((wb_state_r == WB_B) && !wb_b_fire) || dc_enter_wb;
-  wire unc_aw_next    = (dc_state_r == DC_UNC_AW) || (dc_state_r == DC_UNC_W) ||
+  wire unc_aw_next    = (dc_state_r == DC_UNC_AW) ||
                         ((dc_state_r == DC_UNC_B) && !dc_unc_b_fire) || dc_enter_unc_aw;
-  wire flush_aw_next  = (dc_state_r == DC_FLUSH_AW) || (dc_state_r == DC_FLUSH_W) ||
+  wire flush_aw_next  = (dc_state_r == DC_FLUSH_AW) ||
                         ((dc_state_r == DC_FLUSH_B) && !flush_b_fire) || dc_enter_flush;
 
   // =========================================================================
@@ -927,7 +959,7 @@ module ysyx_26070001_linux_top #(
         io_master_arburst = 2'b01;
       end else if (dc_state_r == DC_UNC_AR) begin
         io_master_arvalid = 1'b1;
-        io_master_araddr  = dc_pa_r;
+        io_master_araddr  = dc_unc_axi_addr;
         io_master_arlen   = 8'd0;
         io_master_arsize  = dc_unc_axi_size;
         io_master_arburst = 2'b01;
@@ -950,45 +982,54 @@ module ysyx_26070001_linux_top #(
       end
     end
 
-    // Independent Write Channel (AW + W)
+    // Independent Write Channel (AW + W asserted simultaneously per AMBA AXI4 §A3.3.1)
     if (wb_aw_grant) begin
       if (wb_state_r == WB_AW) begin
-        io_master_awvalid = 1'b1;
-        io_master_awaddr  = {wb_line_r, 5'b00000};
-        io_master_awlen   = 8'd7;
-        io_master_awsize  = 3'd2;
-        io_master_awburst = 2'b01;
-      end else if (wb_state_r == WB_W) begin
-        io_master_wvalid  = 1'b1;
-        io_master_wdata   = wb_wdata;
-        io_master_wstrb   = 4'b1111;
-        io_master_wlast   = (wb_beat_r == 3'd7);
+        if (!wb_aw_done_r) begin
+          io_master_awvalid = 1'b1;
+          io_master_awaddr  = {wb_line_r, 5'b00000};
+          io_master_awlen   = 8'd7;
+          io_master_awsize  = 3'd2;
+          io_master_awburst = 2'b01;
+        end
+        if (!wb_w_done_r) begin
+          io_master_wvalid  = 1'b1;
+          io_master_wdata   = wb_wdata;
+          io_master_wstrb   = 4'b1111;
+          io_master_wlast   = (wb_beat_r == 3'd7);
+        end
       end
     end else if (unc_aw_grant) begin
       if (dc_state_r == DC_UNC_AW) begin
-        io_master_awvalid = 1'b1;
-        io_master_awaddr  = dc_pa_r;
-        io_master_awlen   = 8'd0;
-        io_master_awsize  = dc_unc_axi_size;
-        io_master_awburst = 2'b01;
-      end else if (dc_state_r == DC_UNC_W) begin
-        io_master_wvalid  = 1'b1;
-        io_master_wdata   = dc_wdata_r;
-        io_master_wstrb   = dc_wstrb_r;
-        io_master_wlast   = 1'b1;
+        if (!dc_aw_done_r) begin
+          io_master_awvalid = 1'b1;
+          io_master_awaddr  = dc_unc_axi_addr;
+          io_master_awlen   = 8'd0;
+          io_master_awsize  = dc_unc_axi_size;
+          io_master_awburst = 2'b01;
+        end
+        if (!dc_w_done_r) begin
+          io_master_wvalid  = 1'b1;
+          io_master_wdata   = dc_wdata_r;
+          io_master_wstrb   = dc_wstrb_r;
+          io_master_wlast   = 1'b1;
+        end
       end
     end else if (flush_aw_grant) begin
       if (dc_state_r == DC_FLUSH_AW) begin
-        io_master_awvalid = 1'b1;
-        io_master_awaddr  = {fl_tag, fl_set, 5'b00000};
-        io_master_awlen   = 8'd7;
-        io_master_awsize  = 3'd2;
-        io_master_awburst = 2'b01;
-      end else if (dc_state_r == DC_FLUSH_W) begin
-        io_master_wvalid  = 1'b1;
-        io_master_wdata   = fl_wdata;
-        io_master_wstrb   = 4'b1111;
-        io_master_wlast   = (dc_beat_r == 3'd7);
+        if (!dc_aw_done_r) begin
+          io_master_awvalid = 1'b1;
+          io_master_awaddr  = {fl_tag, fl_set, 5'b00000};
+          io_master_awlen   = 8'd7;
+          io_master_awsize  = 3'd2;
+          io_master_awburst = 2'b01;
+        end
+        if (!dc_w_done_r) begin
+          io_master_wvalid  = 1'b1;
+          io_master_wdata   = fl_wdata;
+          io_master_wstrb   = 4'b1111;
+          io_master_wlast   = (dc_beat_r == 3'd7);
+        end
       end
     end
   end
@@ -1102,9 +1143,9 @@ module ysyx_26070001_linux_top #(
   integer ci;
   always @(posedge clock) begin
     if (reset) begin
-      ic_val0_r       <= 256'd0;
-      ic_val1_r       <= 256'd0;
-      ic_lru_r        <= 256'd0;
+      ic_val0_r       <= {IC_SETS{1'b0}};
+      ic_val1_r       <= {IC_SETS{1'b0}};
+      ic_lru_r        <= {IC_SETS{1'b0}};
       ic_state_r      <= IC_IDLE;
       ic_req_pa_r     <= 32'd0;
       ic_req_cached_r <= 1'b0;
@@ -1124,11 +1165,11 @@ module ysyx_26070001_linux_top #(
       pf_err_r        <= 1'b0;
       pf_data_r       <= 256'd0;
 
-      dc_val0_r       <= 256'd0;
-      dc_val1_r       <= 256'd0;
-      dc_dirty0_r     <= 256'd0;
-      dc_dirty1_r     <= 256'd0;
-      dc_lru_r        <= 256'd0;
+      dc_val0_r       <= {DC_SETS{1'b0}};
+      dc_val1_r       <= {DC_SETS{1'b0}};
+      dc_dirty0_r     <= {DC_SETS{1'b0}};
+      dc_dirty1_r     <= {DC_SETS{1'b0}};
+      dc_lru_r        <= {DC_SETS{1'b0}};
       dc_state_r      <= DC_IDLE;
       dc_is_ptw_r     <= 1'b0;
       dc_we_r         <= 1'b0;
@@ -1138,14 +1179,18 @@ module ysyx_26070001_linux_top #(
       dc_size_r       <= 2'd2;
       dc_vic_way_r    <= 1'b0;
       dc_beat_r       <= 3'd0;
+      dc_aw_done_r    <= 1'b0;
+      dc_w_done_r     <= 1'b0;
       dc_resp_sent_r  <= 1'b0;
       dc_err_acc_r    <= 1'b0;
-      dc_flush_idx_r  <= 9'd0;
+      dc_flush_idx_r  <= {(DC_IDX_BITS+1){1'b0}};
 
       wb_state_r      <= WB_IDLE;
       wb_line_r       <= 27'd0;
       wb_data_r       <= 256'd0;
       wb_beat_r       <= 3'd0;
+      wb_aw_done_r    <= 1'b0;
+      wb_w_done_r     <= 1'b0;
 
       ar_owner_r      <= AR_NONE;
       aw_owner_r      <= AW_NONE;
@@ -1164,11 +1209,13 @@ module ysyx_26070001_linux_top #(
       perf_br_mispred    <= 64'd0;
       perf_irq_count     <= 64'd0;
 
-      for (ci = 0; ci < 256; ci = ci + 1) begin
-        ic_tag0[ci] <= 19'd0;
-        ic_tag1[ci] <= 19'd0;
-        dc_tag0[ci] <= 19'd0;
-        dc_tag1[ci] <= 19'd0;
+      for (ci = 0; ci < IC_SETS; ci = ci + 1) begin
+        ic_tag0[ci] <= {IC_TAG_BITS{1'b0}};
+        ic_tag1[ci] <= {IC_TAG_BITS{1'b0}};
+      end
+      for (ci = 0; ci < DC_SETS; ci = ci + 1) begin
+        dc_tag0[ci] <= {DC_TAG_BITS{1'b0}};
+        dc_tag1[ci] <= {DC_TAG_BITS{1'b0}};
       end
     end else begin
       // ---------------------------------------------------------------------
@@ -1207,27 +1254,23 @@ module ysyx_26070001_linux_top #(
       case (wb_state_r)
         WB_IDLE: begin
           if (dc_enter_wb) begin
-            wb_line_r  <= {dc_vic_tag, dc_set};
-            wb_data_r  <= dc_miss_vic ? dc_data1[dc_set] : dc_data0[dc_set];
-            wb_beat_r  <= 3'd0;
-            wb_state_r <= WB_AW;
+            wb_line_r    <= {dc_vic_tag, dc_set};
+            wb_data_r    <= dc_miss_vic ? dc_data1[dc_set] : dc_data0[dc_set];
+            wb_beat_r    <= 3'd0;
+            wb_aw_done_r <= 1'b0;
+            wb_w_done_r  <= 1'b0;
+            wb_state_r   <= WB_AW;
           end
         end
 
         WB_AW: begin
-          if (wb_aw_grant && io_master_awready) begin
-            wb_beat_r  <= 3'd0;
-            wb_state_r <= WB_W;
+          if (wb_aw_fire) wb_aw_done_r <= 1'b1;
+          if (wb_w_fire) begin
+            if (wb_beat_r == 3'd7) wb_w_done_r <= 1'b1;
+            else                   wb_beat_r   <= wb_beat_r + 3'd1;
           end
-        end
-
-        WB_W: begin
-          if (wb_aw_grant && io_master_wready) begin
-            if (wb_beat_r == 3'd7) begin
-              wb_state_r <= WB_B;
-            end else begin
-              wb_beat_r <= wb_beat_r + 3'd1;
-            end
+          if (wb_aw_done_next && wb_w_done_next) begin
+            wb_state_r <= WB_B;
           end
         end
 
@@ -1361,12 +1404,12 @@ module ysyx_26070001_linux_top #(
                 if (!ic_r_err_final) begin
                   if (ic_vic_way_r == 1'b0) begin
                     ic_data0[ic_r_set]  <= set_line_word(ic_fill_line_r, ic_beat_r, io_master_rdata);
-                    ic_tag0[ic_r_set]   <= ic_req_pa_r[31:13];
+                    ic_tag0[ic_r_set]   <= ic_req_pa_r[31:5+IC_IDX_BITS];
                     ic_val0_r[ic_r_set] <= 1'b1;
                     ic_lru_r[ic_r_set]  <= 1'b1;
                   end else begin
                     ic_data1[ic_r_set]  <= set_line_word(ic_fill_line_r, ic_beat_r, io_master_rdata);
-                    ic_tag1[ic_r_set]   <= ic_req_pa_r[31:13];
+                    ic_tag1[ic_r_set]   <= ic_req_pa_r[31:5+IC_IDX_BITS];
                     ic_val1_r[ic_r_set] <= 1'b1;
                     ic_lru_r[ic_r_set]  <= 1'b0;
                   end
@@ -1395,7 +1438,7 @@ module ysyx_26070001_linux_top #(
             // Wait until WB buffer, in-flight ICache demand, and ICache prefetch settle
             if (!wb_busy && (ic_state_r == IC_IDLE) && (pf_state_r == PF_IDLE)) begin
               pf_valid_r     <= 1'b0;
-              dc_flush_idx_r <= 9'd0;
+              dc_flush_idx_r <= {(DC_IDX_BITS+1){1'b0}};
               dc_state_r     <= DC_FLUSH_SCAN;
             end
           end else if (dc_wb_rd_hit) begin
@@ -1422,6 +1465,8 @@ module ysyx_26070001_linux_top #(
             dc_wstrb_r   <= d_wstrb_cur;
             dc_size_r      <= d_size_cur;
             dc_beat_r      <= 3'd0;
+            dc_aw_done_r   <= 1'b0;
+            dc_w_done_r    <= 1'b0;
             dc_resp_sent_r <= 1'b0;
             dc_err_acc_r   <= 1'b0;
             if (dc_is_ram) begin
@@ -1464,12 +1509,12 @@ module ysyx_26070001_linux_top #(
             if (dc_refill_last) begin
               if (!(dc_err_acc_r || (io_master_rresp != 2'b00))) begin
                 if (dc_vic_way_r == 1'b0) begin
-                  dc_tag0[dc_r_set]     <= dc_pa_r[31:13];
+                  dc_tag0[dc_r_set]     <= dc_pa_r[31:5+DC_IDX_BITS];
                   dc_val0_r[dc_r_set]   <= 1'b1;
                   dc_dirty0_r[dc_r_set] <= dc_we_r;
                   dc_lru_r[dc_r_set]    <= 1'b1;
                 end else begin
-                  dc_tag1[dc_r_set]     <= dc_pa_r[31:13];
+                  dc_tag1[dc_r_set]     <= dc_pa_r[31:5+DC_IDX_BITS];
                   dc_val1_r[dc_r_set]   <= 1'b1;
                   dc_dirty1_r[dc_r_set] <= dc_we_r;
                   dc_lru_r[dc_r_set]    <= 1'b0;
@@ -1503,13 +1548,9 @@ module ysyx_26070001_linux_top #(
         end
 
         DC_UNC_AW: begin
-          if (unc_aw_grant && io_master_awready) begin
-            dc_state_r <= DC_UNC_W;
-          end
-        end
-
-        DC_UNC_W: begin
-          if (unc_aw_grant && io_master_wready) begin
+          if (unc_aw_fire) dc_aw_done_r <= 1'b1;
+          if (unc_w_fire)  dc_w_done_r  <= 1'b1;
+          if (unc_aw_done_next && unc_w_done_next) begin
             dc_state_r <= DC_UNC_B;
           end
         end
@@ -1520,35 +1561,31 @@ module ysyx_26070001_linux_top #(
           end
         end
 
-        // fence.i: writeback all dirty DCache lines & invalidate entire ICache + Prefetch buffe
+        // fence.i: writeback all dirty DCache lines & invalidate entire ICache + Prefetch buffer
         DC_FLUSH_SCAN: begin
           if (fl_is_dirty) begin
-            dc_beat_r  <= 3'd0;
-            dc_state_r <= DC_FLUSH_AW;
-          end else if (dc_flush_idx_r == 9'h1FF) begin
-            ic_val0_r  <= 256'd0;
-            ic_val1_r  <= 256'd0;
+            dc_beat_r    <= 3'd0;
+            dc_aw_done_r <= 1'b0;
+            dc_w_done_r  <= 1'b0;
+            dc_state_r   <= DC_FLUSH_AW;
+          end else if (dc_flush_idx_r == DC_FLUSH_LAST) begin
+            ic_val0_r  <= {IC_SETS{1'b0}};
+            ic_val1_r  <= {IC_SETS{1'b0}};
             pf_valid_r <= 1'b0;
             dc_state_r <= DC_FLUSH_DONE;
           end else begin
-            dc_flush_idx_r <= dc_flush_idx_r + 9'd1;
+            dc_flush_idx_r <= dc_flush_idx_r + DC_FLUSH_ONE;
           end
         end
 
         DC_FLUSH_AW: begin
-          if (flush_aw_grant && io_master_awready) begin
-            dc_beat_r  <= 3'd0;
-            dc_state_r <= DC_FLUSH_W;
+          if (flush_aw_fire) dc_aw_done_r <= 1'b1;
+          if (flush_w_fire) begin
+            if (dc_beat_r == 3'd7) dc_w_done_r <= 1'b1;
+            else                   dc_beat_r   <= dc_beat_r + 3'd1;
           end
-        end
-
-        DC_FLUSH_W: begin
-          if (flush_aw_grant && io_master_wready) begin
-            if (dc_beat_r == 3'd7) begin
-              dc_state_r <= DC_FLUSH_B;
-            end else begin
-              dc_beat_r <= dc_beat_r + 3'd1;
-            end
+          if (flush_aw_done_next && flush_w_done_next) begin
+            dc_state_r <= DC_FLUSH_B;
           end
         end
 
@@ -1556,13 +1593,13 @@ module ysyx_26070001_linux_top #(
           if (flush_b_fire) begin
             if (fl_way) dc_dirty1_r[fl_set] <= 1'b0;
             else        dc_dirty0_r[fl_set] <= 1'b0;
-            if (dc_flush_idx_r == 9'h1FF) begin
-              ic_val0_r  <= 256'd0;
-              ic_val1_r  <= 256'd0;
+            if (dc_flush_idx_r == DC_FLUSH_LAST) begin
+              ic_val0_r  <= {IC_SETS{1'b0}};
+              ic_val1_r  <= {IC_SETS{1'b0}};
               pf_valid_r <= 1'b0;
               dc_state_r <= DC_FLUSH_DONE;
             end else begin
-              dc_flush_idx_r <= dc_flush_idx_r + 9'd1;
+              dc_flush_idx_r <= dc_flush_idx_r + DC_FLUSH_ONE;
               dc_state_r     <= DC_FLUSH_SCAN;
             end
           end

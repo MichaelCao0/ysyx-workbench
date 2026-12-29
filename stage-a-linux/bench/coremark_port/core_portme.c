@@ -121,16 +121,16 @@ void portable_fini(core_portable *p) {
 
     ee_printf("------------------------------------------------------------\n");
     ee_printf("[CoreMark RV32IMAC Linux HW-Counter Report]\n");
-    ee_printf("  Iterations       : %u (1 MHz normalized tick base)\n", iters);
-    ee_printf("  Delta Cycles     : %llu (rdcycle)\n", (unsigned long long)d_cyc);
-    ee_printf("  Delta Insts      : %llu (rdinstret)\n", (unsigned long long)d_inst);
-    ee_printf("  Delta CLINT Time : %llu ticks @ 10 MHz\n", (unsigned long long)d_time);
-    ee_printf("  IPC              : %.4f\n", ipc);
-    ee_printf("  Cycles / Iter    : %.2f\n", cyc_iter);
-    ee_printf("  Insts  / Iter    : %.2f\n", ins_iter);
-    ee_printf("  CoreMark / MHz   : %.4f\n", cm_mhz);
-    ee_printf("  Projected @108MHz: %.2f CoreMark (55nm worst-case)\n", cm_mhz * 108.0);
-    ee_printf("  Projected @239MHz: %.2f CoreMark (55nm typical)\n", cm_mhz * 239.0);
+    ee_printf("  Iterations         : %u (1 MHz normalized tick base)\n", iters);
+    ee_printf("  Delta Cycles       : %llu (rdcycle)\n", (unsigned long long)d_cyc);
+    ee_printf("  Delta Insts        : %llu (rdinstret)\n", (unsigned long long)d_inst);
+    ee_printf("  Delta CLINT Time   : %llu ticks @ 10 MHz\n", (unsigned long long)d_time);
+    ee_printf("  IPC                : %.4f\n", ipc);
+    ee_printf("  Cycles / Iter      : %.2f\n", cyc_iter);
+    ee_printf("  Insts  / Iter      : %.2f\n", ins_iter);
+    ee_printf("  CoreMark / MHz     : %.4f\n", cm_mhz);
+    ee_printf("  Projected @106.0MHz: %.2f CoreMark (rv32imac 55nm MAX_125 syn, strict 20%% I/O)\n", cm_mhz * 106.0);
+    ee_printf("  Projected @183.3MHz: %.2f CoreMark (rv32imac 55nm TYP_25 syn, strict 20%% I/O)\n", cm_mhz * 183.3);
     ee_printf("------------------------------------------------------------\n");
     p->portable_id = 0;
 }

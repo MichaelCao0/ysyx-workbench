@@ -95,16 +95,14 @@ module rv32e_dcache #(
   localparam [3:0] ST_MMIO_AR       = 4'd9;
   localparam [3:0] ST_MMIO_R        = 4'd10;
   localparam [3:0] ST_MMIO_AW       = 4'd11;
-  localparam [3:0] ST_MMIO_W        = 4'd12;
-  localparam [3:0] ST_MMIO_B        = 4'd13;
-  localparam [3:0] ST_RESP          = 4'd14;
-  localparam [3:0] ST_FLUSH_SCAN    = 4'd15;
+  localparam [3:0] ST_MMIO_B        = 4'd12;
+  localparam [3:0] ST_RESP          = 4'd13;
+  localparam [3:0] ST_FLUSH_SCAN    = 4'd14;
 
   // Background Write-Buffer FSM states
   localparam [1:0] WBS_IDLE = 2'd0;
   localparam [1:0] WBS_AW   = 2'd1;
-  localparam [1:0] WBS_W    = 2'd2;
-  localparam [1:0] WBS_B    = 2'd3;
+  localparam [1:0] WBS_B    = 2'd2;
 
   // Way 0 arrays (always instantiated)
   reg                valid_w0_r [0:NUM_SETS-1];
@@ -199,9 +197,13 @@ module rv32e_dcache #(
   reg [27:0]         wb_line_addr_r;
   reg [31:0]         wb_data_r [0:3];
   reg [1:0]          wb_beat_r;
+  reg                wb_aw_done_r;
+  reg                wb_w_done_r;
   reg                wb_is_flush_r;
   reg                wb_flush_way_r;
   reg [IDX_BITS-1:0] wb_flush_idx_r;
+  reg                mmio_aw_done_r;
+  reg                mmio_w_done_r;
 
   // Registered AXI4 outputs
   reg        awvalid_r;
@@ -367,6 +369,17 @@ module rv32e_dcache #(
   // WB hazard checks for current miss
   wire wb_addr_match_req = wb_valid_r && (wb_line_addr_r == req_addr[31:4]);
   wire wb_addr_match_cur = wb_valid_r && (wb_line_addr_r == cur_waddr_r[29:2]);
+
+  // AMBA AXI4 §A3.3.1 independent AW / W handshake tracking (simultaneous AWVALID && WVALID)
+  wire wbs_aw_fire       = (wb_state_r == WBS_AW) && awvalid_r && io_axi_awready;
+  wire wbs_w_fire        = (wb_state_r == WBS_AW) && wvalid_r  && io_axi_wready;
+  wire wbs_aw_done_next  = wb_aw_done_r || wbs_aw_fire;
+  wire wbs_w_done_next   = wb_w_done_r  || (wbs_w_fire && (wb_beat_r == 2'd3));
+
+  wire mmio_aw_fire      = (state_r == ST_MMIO_AW) && awvalid_r && io_axi_awready;
+  wire mmio_w_fire       = (state_r == ST_MMIO_AW) && wvalid_r  && io_axi_wready;
+  wire mmio_aw_done_next = mmio_aw_done_r || mmio_aw_fire;
+  wire mmio_w_done_next  = mmio_w_done_r  || mmio_w_fire;
 
   assign resp_valid = fast_hit || sync_hit_resp || (state_r == ST_RESP);
   assign resp_rdata = fast_hit ? fast_rdata :
@@ -691,9 +704,13 @@ module rv32e_dcache #(
       wb_data_r[2]      <= 32'd0;
       wb_data_r[3]      <= 32'd0;
       wb_beat_r         <= 2'd0;
+      wb_aw_done_r      <= 1'b0;
+      wb_w_done_r       <= 1'b0;
       wb_is_flush_r     <= 1'b0;
       wb_flush_way_r    <= 1'b0;
       wb_flush_idx_r    <= {IDX_BITS{1'b0}};
+      mmio_aw_done_r    <= 1'b0;
+      mmio_w_done_r     <= 1'b0;
       awvalid_r         <= 1'b0;
       awaddr_r          <= 32'd0;
       awlen_r           <= 8'd0;
@@ -722,30 +739,27 @@ module rv32e_dcache #(
         WBS_IDLE: ;
 
         WBS_AW: begin
-          if (awvalid_r && io_axi_awready) begin
-            awvalid_r  <= 1'b0;
-            wvalid_r   <= 1'b1;
-            wdata_r    <= wb_data_r[0];
-            wstrb_r    <= 4'hF;
-            wlast_r    <= 1'b0;
-            wb_beat_r  <= 2'd0;
-            wb_state_r <= WBS_W;
+          // AMBA AXI4 §A3.3.1: AWVALID and WVALID asserted simultaneously from beat 0;
+          // complete AW and all 4 W beats independently (same-cycle, AW-first, or W-first).
+          if (wbs_aw_fire) begin
+            awvalid_r    <= 1'b0;
+            wb_aw_done_r <= 1'b1;
           end
-        end
-
-        WBS_W: begin
-          if (wvalid_r && io_axi_wready) begin
+          if (wbs_w_fire) begin
             if (wb_beat_r == 2'd3) begin
-              wvalid_r   <= 1'b0;
-              wlast_r    <= 1'b0;
-              bready_r   <= 1'b1;
-              wb_state_r <= WBS_B;
+              wvalid_r    <= 1'b0;
+              wlast_r     <= 1'b0;
+              wb_w_done_r <= 1'b1;
             end else begin
               wb_beat_r <= wb_beat_r + 2'd1;
               wdata_r   <= wb_data_r[wb_beat_r + 2'd1];
               wstrb_r   <= 4'hF;
               wlast_r   <= (wb_beat_r == 2'd2);
             end
+          end
+          if (wbs_aw_done_next && wbs_w_done_next) begin
+            bready_r   <= 1'b1;
+            wb_state_r <= WBS_B;
           end
         end
 
@@ -847,10 +861,17 @@ module rv32e_dcache #(
                     wb_data_r[2]   <= idle_fill_way ? w1_req_line2 : data_w0_r[{req_idx, 2'd2}];
                     wb_data_r[3]   <= idle_fill_way ? w1_req_line3 : data_w0_r[{req_idx, 2'd3}];
                     wb_state_r     <= WBS_AW;
+                    wb_beat_r      <= 2'd0;
+                    wb_aw_done_r   <= 1'b0;
+                    wb_w_done_r    <= 1'b0;
                     awvalid_r      <= 1'b1;
                     awaddr_r       <= {idle_vic_tag, req_idx, 4'b0000};
                     awlen_r        <= 8'd3;
                     awsize_r       <= 3'b010;
+                    wvalid_r       <= 1'b1;
+                    wdata_r        <= idle_fill_way ? w1_req_line0 : data_w0_r[{req_idx, 2'd0}];
+                    wstrb_r        <= 4'hF;
+                    wlast_r        <= 1'b0;
                     if (!idle_fill_way) begin
                       valid_w0_r[req_idx] <= 1'b0;
                       dirty_w0_r[req_idx] <= 1'b0;
@@ -882,11 +903,17 @@ module rv32e_dcache #(
                   wait_for_mmio_r <= 1'b1;
                   state_r         <= ST_WAIT_WB;
                 end else begin
-                  awvalid_r <= 1'b1;
-                  awaddr_r  <= req_mmio_word ? {req_addr[31:2], 2'b00} : req_addr;
-                  awlen_r   <= 8'd0;
-                  awsize_r  <= req_mmio_word ? 3'b010 : {1'b0, req_size};
-                  state_r   <= ST_MMIO_AW;
+                  awvalid_r      <= 1'b1;
+                  awaddr_r       <= req_mmio_word ? {req_addr[31:2], 2'b00} : req_addr;
+                  awlen_r        <= 8'd0;
+                  awsize_r       <= req_mmio_word ? 3'b010 : {1'b0, req_size};
+                  wvalid_r       <= 1'b1;
+                  wdata_r        <= fast_wdata_sh;
+                  wstrb_r        <= fast_wmask_sh;
+                  wlast_r        <= 1'b1;
+                  mmio_aw_done_r <= 1'b0;
+                  mmio_w_done_r  <= 1'b0;
+                  state_r        <= ST_MMIO_AW;
                 end
               end else begin
                 arvalid_r <= 1'b1;
@@ -944,6 +971,12 @@ module rv32e_dcache #(
               awaddr_r        <= req_mmio_word_r ? {req_addr_r[31:2], 2'b00} : req_addr_r;
               awlen_r         <= 8'd0;
               awsize_r        <= req_mmio_word_r ? 3'b010 : {1'b0, req_size_r};
+              wvalid_r        <= 1'b1;
+              wdata_r         <= sub_wdata;
+              wstrb_r         <= sub_wmask;
+              wlast_r         <= 1'b1;
+              mmio_aw_done_r  <= 1'b0;
+              mmio_w_done_r   <= 1'b0;
               state_r         <= ST_MMIO_AW;
             end else begin
               // Cache miss waited for WB buffer to become free / drain matching line
@@ -965,10 +998,17 @@ module rv32e_dcache #(
                   wb_data_r[2]   <= fill_way_r ? w1_cur_line2 : data_w0_r[{cur_idx, 2'd2}];
                   wb_data_r[3]   <= fill_way_r ? w1_cur_line3 : data_w0_r[{cur_idx, 2'd3}];
                   wb_state_r     <= WBS_AW;
+                  wb_beat_r      <= 2'd0;
+                  wb_aw_done_r   <= 1'b0;
+                  wb_w_done_r    <= 1'b0;
                   awvalid_r      <= 1'b1;
                   awaddr_r       <= {wait_vic_tag, cur_idx, 4'b0000};
                   awlen_r        <= 8'd3;
                   awsize_r       <= 3'b010;
+                  wvalid_r       <= 1'b1;
+                  wdata_r        <= fill_way_r ? w1_cur_line0 : data_w0_r[{cur_idx, 2'd0}];
+                  wstrb_r        <= 4'hF;
+                  wlast_r        <= 1'b0;
                   if (!fill_way_r) begin
                     valid_w0_r[cur_idx] <= 1'b0;
                     dirty_w0_r[cur_idx] <= 1'b0;
@@ -1004,10 +1044,17 @@ module rv32e_dcache #(
             wb_flush_idx_r <= evict_idx_r;
             wb_line_addr_r <= {evict_tag_r, evict_idx_r};
             wb_state_r     <= WBS_AW;
+            wb_beat_r      <= 2'd0;
+            wb_aw_done_r   <= 1'b0;
+            wb_w_done_r    <= 1'b0;
             awvalid_r      <= 1'b1;
             awaddr_r       <= {evict_tag_r, evict_idx_r, 4'b0000};
             awlen_r        <= 8'd3;
             awsize_r       <= 3'b010;
+            wvalid_r       <= 1'b1;
+            wdata_r        <= wb_data_r[0];
+            wstrb_r        <= 4'hF;
+            wlast_r        <= 1'b0;
             if (evict_for_flush_r) begin
               wait_for_flush_r <= 1'b1;
               state_r          <= ST_WAIT_WB;
@@ -1097,10 +1144,17 @@ module rv32e_dcache #(
                 wb_data_r[2]   <= cur_fill_way ? w1_cur_line2 : data_w0_r[{cur_idx, 2'd2}];
                 wb_data_r[3]   <= cur_fill_way ? w1_cur_line3 : data_w0_r[{cur_idx, 2'd3}];
                 wb_state_r     <= WBS_AW;
+                wb_beat_r      <= 2'd0;
+                wb_aw_done_r   <= 1'b0;
+                wb_w_done_r    <= 1'b0;
                 awvalid_r      <= 1'b1;
                 awaddr_r       <= {cur_vic_tag, cur_idx, 4'b0000};
                 awlen_r        <= 8'd3;
                 awsize_r       <= 3'b010;
+                wvalid_r       <= 1'b1;
+                wdata_r        <= cur_fill_way ? w1_cur_line0 : data_w0_r[{cur_idx, 2'd0}];
+                wstrb_r        <= 4'hF;
+                wlast_r        <= 1'b0;
                 if (!cur_fill_way) begin
                   valid_w0_r[cur_idx] <= 1'b0;
                   dirty_w0_r[cur_idx] <= 1'b0;
@@ -1242,20 +1296,18 @@ module rv32e_dcache #(
         end
 
         ST_MMIO_AW: begin
-          if (awvalid_r && io_axi_awready) begin
-            awvalid_r <= 1'b0;
-            wvalid_r  <= 1'b1;
-            wdata_r   <= sub_wdata;
-            wstrb_r   <= sub_wmask;
-            wlast_r   <= 1'b1;
-            state_r   <= ST_MMIO_W;
+          // AMBA AXI4 §A3.3.1: AWVALID and WVALID asserted simultaneously;
+          // latch AW and W handshakes independently (same-cycle, AW-first, or W-first).
+          if (mmio_aw_fire) begin
+            awvalid_r      <= 1'b0;
+            mmio_aw_done_r <= 1'b1;
           end
-        end
-
-        ST_MMIO_W: begin
-          if (wvalid_r && io_axi_wready) begin
-            wvalid_r <= 1'b0;
-            wlast_r  <= 1'b0;
+          if (mmio_w_fire) begin
+            wvalid_r      <= 1'b0;
+            wlast_r       <= 1'b0;
+            mmio_w_done_r <= 1'b1;
+          end
+          if (mmio_aw_done_next && mmio_w_done_next) begin
             bready_r <= 1'b1;
             state_r  <= ST_MMIO_B;
           end
@@ -1269,12 +1321,18 @@ module rv32e_dcache #(
               resp_data_r <= 32'd0;
               state_r     <= ST_RESP;
             end else if (unaligned_r && !sub_step_r) begin
-              sub_step_r <= 1'b1;
-              awvalid_r  <= 1'b1;
-              awaddr_r   <= {next_hi_waddr, 2'b00};
-              awlen_r    <= 8'd0;
-              awsize_r   <= 3'b010;
-              state_r    <= ST_MMIO_AW;
+              sub_step_r     <= 1'b1;
+              awvalid_r      <= 1'b1;
+              awaddr_r       <= {next_hi_waddr, 2'b00};
+              awlen_r        <= 8'd0;
+              awsize_r       <= 3'b010;
+              wvalid_r       <= 1'b1;
+              wdata_r        <= w64_shifted[63:32];
+              wstrb_r        <= m8_shifted[7:4];
+              wlast_r        <= 1'b1;
+              mmio_aw_done_r <= 1'b0;
+              mmio_w_done_r  <= 1'b0;
+              state_r        <= ST_MMIO_AW;
             end else begin
               resp_data_r <= 32'd0;
               state_r     <= ST_RESP;
@@ -1322,10 +1380,17 @@ module rv32e_dcache #(
                 wb_data_r[2]   <= flush_way_r ? w1_flush_line2 : data_w0_r[{flush_idx_r, 2'd2}];
                 wb_data_r[3]   <= flush_way_r ? w1_flush_line3 : data_w0_r[{flush_idx_r, 2'd3}];
                 wb_state_r     <= WBS_AW;
+                wb_beat_r      <= 2'd0;
+                wb_aw_done_r   <= 1'b0;
+                wb_w_done_r    <= 1'b0;
                 awvalid_r      <= 1'b1;
                 awaddr_r       <= {flush_cur_tag, flush_idx_r, 4'b0000};
                 awlen_r        <= 8'd3;
                 awsize_r       <= 3'b010;
+                wvalid_r       <= 1'b1;
+                wdata_r        <= flush_way_r ? w1_flush_line0 : data_w0_r[{flush_idx_r, 2'd0}];
+                wstrb_r        <= 4'hF;
+                wlast_r        <= 1'b0;
                 if (flush_at_last) begin
                   flush_last_r <= 1'b1;
                 end else if (flush_idx_r == LAST_SET) begin

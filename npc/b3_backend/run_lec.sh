@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export PATH="$HOME/ysyx-workbench/third-party/oss-cad-suite/bin:$PATH"
-ROOT="$HOME/ysyx-workbench"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
+export PATH="$REPO_ROOT/third-party/oss-cad-suite/bin:$PATH"
+ROOT="$REPO_ROOT"
 VSRC="$ROOT/npc/vsrc"
-B3="$ROOT/npc/b3_backend"
-PDK="$ROOT/third-party/icsprout55-pdk/IP/STD_cell/ics55_LLSC_H7C_V1p10C100"
+B3="$SCRIPT_DIR"
+PDK="${ICS55_PDK_STDCELL:-$ROOT/third-party/icsprout55-pdk/IP/STD_cell/ics55_LLSC_H7C_V1p10C100}"
+FAIL_CNT=0
 LIB_R="$PDK/ics55_LLSC_H7CR/liberty/ics55_LLSC_H7CR_typ_tt_1p2_25_nldm.lib"
 LIB_L="$PDK/ics55_LLSC_H7CL/liberty/ics55_LLSC_H7CL_typ_tt_1p2_25_nldm.lib"
 OUT_DIR="${1:-$B3/reports/lec}"
@@ -79,6 +82,9 @@ run_submod_lec() {
   "
   local rc=$?
   set -e
+  if [ "$rc" -ne 0 ]; then
+    FAIL_CNT=$((FAIL_CNT + 1))
+  fi
   echo "--- Summary ($name, rc=$rc) ---"
   grep -E "Equivalence|Found a total|Unproven" "$rpt" | tail -n 10 || tail -n 10 "$rpt"
 }
@@ -93,7 +99,8 @@ run_top_lec() {
   echo "=== [LEC] Top: rv32e_pipe_asic_top ($tag, seq=$induct_seq) ==="
   if [ ! -f "$gate_v" ]; then
     echo "SKIP: $gate_v not found"
-    return 1
+    FAIL_CNT=$((FAIL_CNT + 1))
+    return 0
   fi
 
   local gate_src="$gate_v"
@@ -139,6 +146,9 @@ run_top_lec() {
   "
   local rc=$?
   set -e
+  if [ "$rc" -ne 0 ]; then
+    FAIL_CNT=$((FAIL_CNT + 1))
+  fi
   echo "--- Summary ($tag, rc=$rc) ---"
   grep -E "Equivalence|Found a total|Unproven" "$rpt" | tail -n 10 || tail -n 10 "$rpt"
 }

@@ -165,7 +165,7 @@ int main(int argc, char **argv) {
     uint64_t d_inst = i1 - i0;
     uint64_t d_time = t1 - t0;
 
-    /* Full Dhrystone 2.1 state self-check (19 invariants) */
+    /* Full Dhrystone 2.1 state self-check (22 invariants) */
     int errors = 0;
     if (Int_Glob != 5) { printf("FAIL: Int_Glob=%d (expect 5)\n", Int_Glob); errors++; }
     if (Bool_Glob != 1) { printf("FAIL: Bool_Glob=%d (expect 1)\n", Bool_Glob); errors++; }
@@ -225,21 +225,21 @@ int main(int argc, char **argv) {
 
     printf("------------------------------------------------------------\n");
     printf("[Dhrystone 2.1 RV32IMAC Linux HW-Counter Report]\n");
-    printf("  Runs             : %d\n", Number_Of_Runs);
-    printf("  Delta Cycles     : %llu (rdcycle)\n", (unsigned long long)d_cyc);
-    printf("  Delta Insts      : %llu (rdinstret)\n", (unsigned long long)d_inst);
-    printf("  Delta CLINT Time : %llu ticks @ 10 MHz\n", (unsigned long long)d_time);
-    printf("  IPC              : %.4f\n", ipc);
-    printf("  Cycles / Run     : %.2f\n", cyc_run);
-    printf("  Insts  / Run     : %.2f\n", ins_run);
-    printf("  Dhrystones / MHz : %.2f\n", dhry_mhz);
-    printf("  DMIPS / MHz      : %.4f\n", dmips_mhz);
-    printf("  Projected @108MHz: %.2f DMIPS (55nm worst-case)\n", dmips_mhz * 108.0);
-    printf("  Projected @239MHz: %.2f DMIPS (55nm typical)\n", dmips_mhz * 239.0);
+    printf("  Runs               : %d\n", Number_Of_Runs);
+    printf("  Delta Cycles       : %llu (rdcycle)\n", (unsigned long long)d_cyc);
+    printf("  Delta Insts        : %llu (rdinstret)\n", (unsigned long long)d_inst);
+    printf("  Delta CLINT Time   : %llu ticks @ 10 MHz\n", (unsigned long long)d_time);
+    printf("  IPC                : %.4f\n", ipc);
+    printf("  Cycles / Run       : %.2f\n", cyc_run);
+    printf("  Insts  / Run       : %.2f\n", ins_run);
+    printf("  Dhrystones / MHz   : %.2f\n", dhry_mhz);
+    printf("  DMIPS / MHz        : %.4f\n", dmips_mhz);
+    printf("  Projected @106.0MHz: %.2f DMIPS (rv32imac 55nm MAX_125 syn, strict 20%% I/O)\n", dmips_mhz * 106.0);
+    printf("  Projected @183.3MHz: %.2f DMIPS (rv32imac 55nm TYP_25 syn, strict 20%% I/O)\n", dmips_mhz * 183.3);
     if (errors == 0) {
-        printf("  Self-check       : PASS (all 22 state invariants verified)\n");
+        printf("  Self-check         : PASS (all 22 state invariants verified)\n");
     } else {
-        printf("  Self-check       : FAIL (%d mismatches)\n", errors);
+        printf("  Self-check         : FAIL (%d mismatches)\n", errors);
     }
     printf("------------------------------------------------------------\n");
 

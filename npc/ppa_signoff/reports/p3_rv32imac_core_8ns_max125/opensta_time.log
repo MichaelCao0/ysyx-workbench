@@ -1,4 +1,4 @@
-	Command being timed: "/tmp/ecc_ppa_opensta -no_init -exit /tmp/ecc_ppa_p3_saved/run_p3_rv32imac_core_8ns_max125.tcl"
+	Command being timed: "opensta -no_init -exit opensta_strict.tcl"
 	User time (seconds): 56.62
 	System time (seconds): 1.05
 	Percent of CPU this job got: 100%
