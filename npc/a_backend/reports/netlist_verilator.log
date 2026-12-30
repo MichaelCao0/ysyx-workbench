@@ -1,0 +1,1 @@
+VERILATOR NETLIST PASS marker=0x5a1ac0de phase_mask=0x3f sv32_pa=0xcafebabe cycles=751 ic=288 dc_rd=11 dc_wr=24 ptw=3 fencei=1 ic_addr_err=0

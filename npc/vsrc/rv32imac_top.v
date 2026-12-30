@@ -9,9 +9,14 @@
 //                                  PTW-coherent incl. WB-buffer read forwarding, fence.i flush)
 // - Full-duplex AXI4 Master with independent zero-wait Read (AR/R) and Write (AW/W/B) arbiters
 module rv32imac_top #(
-  parameter integer CLINT_DIV = 8,
-  parameter integer IC_SETS   = 256,
-  parameter integer DC_SETS   = 256
+  parameter integer CLINT_DIV          = 8,
+  parameter integer IC_SETS            = 256,
+  parameter integer DC_SETS            = 256,
+  parameter integer BTB_ENTRIES        = 256,
+  parameter integer BHT_GSHARE_ENTRIES = 2048,
+  parameter integer BHT_BIMOD_ENTRIES  = 1024,
+  parameter integer RAS_ENTRIES        = 16,
+  parameter integer TLB_ENTRIES        = 32
 ) (
   input         clock,
   input         reset,
@@ -267,9 +272,14 @@ module rv32imac_top #(
   wire        p_br_total, p_br_mispred, p_irq;
 
   // =========================================================================
-  // Instantiate Core, 32-Entry MMU, and On-Chip CLINT/PLIC
+  // Instantiate Core, Parameterized MMU, and On-Chip CLINT/PLIC
   // =========================================================================
-  rv32imac_core u_core (
+  rv32imac_core #(
+    .BTB_ENTRIES        (BTB_ENTRIES),
+    .BHT_GSHARE_ENTRIES (BHT_GSHARE_ENTRIES),
+    .BHT_BIMOD_ENTRIES  (BHT_BIMOD_ENTRIES),
+    .RAS_ENTRIES        (RAS_ENTRIES)
+  ) u_core (
     .clock                    (clock),
     .reset                    (reset),
     .csr_satp_o               (csr_satp),
@@ -351,7 +361,7 @@ module rv32imac_top #(
     .perf_irq_o               (p_irq)
   );
 
-  rv32imac_mmu #(.TLB_ENTRIES(32)) u_mmu (
+  rv32imac_mmu #(.TLB_ENTRIES(TLB_ENTRIES)) u_mmu (
     .clock             (clock),
     .reset             (reset),
     .csr_satp          (csr_satp),

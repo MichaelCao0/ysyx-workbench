@@ -1,0 +1,39 @@
+[status]
+  workspace id: default
+  status: failed
+  workspace: /tmp/a_backend_rtl2gds/default
+  inspect: ecc status --workspace default
+  log: ecc log --workspace default
+
+  steps:
+    synthesis (yosys) success 0:5:4
+      log: ecc log synthesis --workspace default
+    lec (yosys_lec) incomplete 0:23:6
+      log: ecc log lec --workspace default
+    floorplan (ecc) success 0:0:5
+      log: ecc log floorplan --workspace default
+    placement (dreamplace) success 0:3:20
+      log: ecc log placement --workspace default
+    cts (ecc) success 0:1:29
+      log: ecc log cts --workspace default
+    legalization (dreamplace) success 0:0:39
+      log: ecc log legalization --workspace default
+    timing_optimization (sizer) success 0:3:7
+      log: ecc log timing_optimization --workspace default
+    routing (ecc) success 0:3:48
+      log: ecc log routing --workspace default
+    filler (ecc) success 0:1:12
+      log: ecc log filler --workspace default
+    rcx (ecc) success 0:4:10
+      log: ecc log rcx --workspace default
+    sta (ecc) success 7:33:10
+      log: ecc log sta --workspace default
+    lvs (ecc) success 0:1:35
+      log: ecc log lvs --workspace default
+    postroutelec (yosys_lec) unstart
+      log: ecc log postroutelec --workspace default
+    drc (ecc) success 0:1:12
+      log: ecc log drc --workspace default
+    harden (ecc) success 0:20:34
+      log: ecc log harden --workspace default
+

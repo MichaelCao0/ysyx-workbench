@@ -367,9 +367,14 @@ def build_linux_top_wrapper() -> str:
 // - Zero dbg_*/perf_* top-level ports, zero latches, posedge-only clocking.
 // =========================================================================
 module {LINUX_TOP_NAME} #(
-  parameter integer CLINT_DIV = 8,
-  parameter integer IC_SETS   = 256,
-  parameter integer DC_SETS   = 256
+  parameter integer CLINT_DIV          = 8,
+  parameter integer IC_SETS            = 256,
+  parameter integer DC_SETS            = 256,
+  parameter integer BTB_ENTRIES        = 256,
+  parameter integer BHT_GSHARE_ENTRIES = 2048,
+  parameter integer BHT_BIMOD_ENTRIES  = 1024,
+  parameter integer RAS_ENTRIES        = 16,
+  parameter integer TLB_ENTRIES        = 32
 ) (
   input          clock,
   input          reset,
@@ -470,9 +475,14 @@ module {LINUX_TOP_NAME} #(
   assign io_slave_rid     = 4'd0;
 
   {LINUX_TOP_NAME}_top #(
-    .CLINT_DIV (CLINT_DIV),
-    .IC_SETS   (IC_SETS),
-    .DC_SETS   (DC_SETS)
+    .CLINT_DIV          (CLINT_DIV),
+    .IC_SETS            (IC_SETS),
+    .DC_SETS            (DC_SETS),
+    .BTB_ENTRIES        (BTB_ENTRIES),
+    .BHT_GSHARE_ENTRIES (BHT_GSHARE_ENTRIES),
+    .BHT_BIMOD_ENTRIES  (BHT_BIMOD_ENTRIES),
+    .RAS_ENTRIES        (RAS_ENTRIES),
+    .TLB_ENTRIES        (TLB_ENTRIES)
   ) u_linux_top (
     .clock                   (clock),
     .reset                   (reset),

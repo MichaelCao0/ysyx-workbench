@@ -1,0 +1,51 @@
+[design]
+name = "rv32imac_slim"
+top = "rv32imac_asic_slim"
+clock_port = "clock"
+frequency_mhz = 40.0
+
+[pdk]
+name = "ics55"
+root = "/home/michaelcao/ysyx-workbench/third-party/icsprout55-pdk"
+
+[flow]
+preset = "rtl2gds"
+
+[params]
+pdk = "ics55"
+design = "rv32imac_slim"
+top_module = "rv32imac_asic_slim"
+max_fanout = 20
+target_density = 0.2
+target_overflow = 0.1
+global_right_padding = 0
+cell_padding_x = 300
+routability_opt_flag = 1
+run_analysis = true
+clock = "clock"
+frequency_max = 40.0
+bottom_layer = "MET2"
+top_layer = "MET5"
+sta_max_paths = 50
+pdk_root = "/home/michaelcao/ysyx-workbench/third-party/icsprout55-pdk"
+
+[params.die]
+size = [
+    519.0,
+    519.2,
+]
+area = 269464.80000000005
+
+[params.core]
+size = [
+    515.0,
+    515.2,
+]
+area = 265328.0
+bounding_box = "(2 , 2) (517.0 , 517.2)"
+utilitization = 0.4
+margin = [
+    2,
+    2,
+]
+aspect_ratio = 0.9996147919876732

@@ -1,0 +1,28 @@
+Design : rv32imac_asic_slim
+Operating Conditions: ICS_N55_H7BR_ff_mos_RCbest_1.32_-40
+Analysis Effort : low
+Wire Load Model : ZeroWireload
+Global Operating Voltage = 1.32
+
+Dynamic Power Units = 1mW
+Leakage Power Units = 1nW
+
+Cell Internal Power  =    3.7410 mW
+Net Switching Power  =    1.1942 mW
+Total Dynamic Power  =    4.9352 mW
+Cell Leakage Power   =   52.6895 uW
+
+                 Internal         Switching           Leakage            Total
+Power Group      Power            Power               Power              Power   (   %    )  Attrs
+--------------------------------------------------------------------------------------------------
+io_pad             0.0000            0.0000            0.0000            0.0000  (   0.00%)
+memory             0.0000            0.0000            0.0000            0.0000  (   0.00%)
+black_box          0.0000            0.0000            0.0000            0.0000  (   0.00%)
+clock_network      0.3043            0.8823         2246.4524            1.1888  (  23.83%)  i
+register           3.3443        1.8083e-02         3063.1639            3.3654  (  67.47%)
+sequential         0.0000            0.0000            0.0000            0.0000  (   0.00%)
+combinational  9.2397e-02            0.2938        47379.8703            0.4336  (   8.69%)
+--------------------------------------------------------------------------------------------------
+Total              3.7410 mW         1.1942 mW     52689.4865 nW         4.9879 mW
+
+i - Including register clock pin internal power
